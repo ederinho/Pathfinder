@@ -12,9 +12,10 @@ export function sanctuaryPilot({oracle,books,door,atlas}) {
     spots:Object.entries({oracle,books,door}).map(([id,actions])=>({id,actions,...visuals[id],file:asset+visuals[id].file})),atlas});
 }
 
-export function locationScene({name,key,spots,atlas,back,balances}) {
+export function locationScene({name,key,art,spots,atlas,back,balances}) {
   const scene=document.createElement('section');
   scene.className='sanctuary-pilot'+(key==='hall'?' guild-hall-scene':'');
+  if(art)scene.style.setProperty('--art','url('+art+')');
   scene.setAttribute('aria-labelledby','sanctuary-title');
   const plane=document.createElement('div');
   plane.className='sanctuary-plane';
@@ -23,7 +24,7 @@ export function locationScene({name,key,spots,atlas,back,balances}) {
     const hotspot=document.createElement('button');
     hotspot.type='button';
     hotspot.dataset.hotspot=id;
-    hotspot.className='sanctuary-target '+(key==='hall'?'hall-target':'sanctuary-'+id);
+    hotspot.className='sanctuary-target '+(key!=='sanctuary'?'hall-target':'sanctuary-'+id);
     if(x!==undefined){hotspot.style.left=x+'%';hotspot.style.top=y+'%';}
     if(actor)hotspot.classList.add('hall-actor');
     hotspot.setAttribute('aria-label',label);

@@ -192,7 +192,8 @@ with sync_playwright() as p:
                     page.locator('[data-tab=world]').click()
                     page.locator('[data-dest=guild]').click()
                     page.locator('[data-dest=market]').click()
-                    page.get_by_role('button',name='Pogawędka z Rovanem').click()
+                    page.locator('#world [data-hotspot=rovan]').click()
+                    page.locator('.scene-context').get_by_role('button',name='Pogawędka z Rovanem').click()
                     dialogue.get_by_role('button',name='Wysłuchaj powitania').click()
                     dialogue.get_by_role('button',name='Przejdź do rozmowy').click()
                     dialogue.get_by_role('button',name='Cisza',exact=True).click()
@@ -228,8 +229,9 @@ with sync_playwright() as p:
         page.locator('[data-tab=bestiary]').click()
         expect(page.locator('#beasts [data-knowledge=observed]')).to_contain_text('Złotnica')
         page.locator('[data-tab=world]').click()
-        if page.locator('#world .map-return').is_visible():
-            page.locator('#world .map-return').click()
+        atlas=page.locator('#world').get_by_role('button',name='Atlas',exact=True)
+        if atlas.is_visible():
+            atlas.click()
         if page.locator('[data-dest=guild]').is_visible():
             page.locator('[data-dest=guild]').click()
         page.get_by_role('button',name='Wznów kampanię').click()

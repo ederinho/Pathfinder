@@ -1,6 +1,5 @@
-import {silhouette} from './immersion-art-921.js';
+import {panorama,silhouette} from './immersion-art-921.js';
 import {locationScene,sanctuaryPilot} from './sanctuary-pilot-921.js';
-import {immersionRoom} from './immersion-world-921.js';
 import {campaignDay,campaignPosition,canContinueAuthored} from './authored-campaign-921.js';
 import {showAuthoredCampaign,showLocalConversation} from './authored-campaign-ui-921.js';
 import {openServerSettings} from './server-921.js';
@@ -18,7 +17,7 @@ const district = {
  workshop:{name:'Warsztat Torvena',actions:[]},
  herbalist:{name:'Dom Miry',actions:[]},
  bridge:{name:'Stary most',actions:[]},
- mill:{name:'Stary młyn',actions:[]},
+ mill:{name:'Stary młyn wodny',actions:[]},
  stone:{name:'Kamień pod korzeniami',actions:[]},
 };
 const villageRooms={workshop:'II.03',herbalist:'II.05',bridge:'II.07',mill:'II.15',stone:'II.09'};
@@ -36,7 +35,7 @@ const root=document.getElementById('world');
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b};
 let current='guild';
-try{const stored=localStorage.getItem('pathfinder-world-location-v1');if(Object.hasOwn(locations,stored)&&(stored!=='road'||readStory().finished))current=stored}catch{}
+try{const stored=localStorage.getItem('pathfinder-world-location-v1');if(Object.hasOwn(locations,stored))current=stored}catch{}
 let mapOpen=current==='guild'?'region':false,travelTimer=null;
 let mapOpenedFromRoom=false;
 function canTravel(id){
@@ -122,7 +121,7 @@ const viewStack=[];
 let activeTab='journal', returning=false;
 function syncHud(){
  const worldVisible=activeTab==='world';
- document.body.classList.toggle('sanctuary-active',worldVisible&&!mapOpen&&['sanctuary','hall'].includes(current));
+ document.body.classList.toggle('sanctuary-active',worldVisible&&!mapOpen&&current!=='guild');
  sceneReturn.hidden=worldVisible||current==='guild';
  previousView.hidden=worldVisible||!viewStack.length;
  sceneReturn.textContent='Wróć: '+locations[current].name;
@@ -191,10 +190,91 @@ function renderGuildHall(focus){
  root.replaceChildren(scene);
  if(focus){title.tabIndex=-1;title.focus({preventScroll:true});}
 }
+const roomMarkers={
+ market:{rovan:[66,77],equipment:[45,73],hall:[47,40]},
+ archive:{edran:[47,70],alden:[29,79],chronicle:[68,67],hall:[86,40]},
+ chamber:{diary:[28,69],character:[58,60],hall:[86,46]},
+ courtyard:{tarek:[70,74],hall:[28,48],atlas:[86,50]},
+ road:{workshop:[54,43],herbalist:[27,45],bridge:[84,49],mill:[71,69],stone:[27,76],neri:[50,77],expedition:[66,29]},
+ workshop:{torven:[54,72],road:[84,40]},
+ herbalist:{mira:[39,73],road:[83,38]},
+ bridge:{road:[29,60]},
+ mill:{road:[78,61]},
+ stone:{road:[75,63]},
+};
+
+function renderPanoramicRoom(focus){
+ const room=current, loc=locations[room];
+ const spots=[];
+ const marker='./living-locations-v1/ui/hotspot-dot.webp';
+ const rune='./living-locations-v1/ui/hotspot-rune.webp';
+ const action=(label,activate)=>({label,activate});
+ function add(id,label,actions,{travel=false,npc}={}){
+  if(!actions.length)return;
+  const [x,y]=roomMarkers[room][id];
+  const actor=npc&&silhouette(npc);
+  spots.push({id,x,y,label,actions,file:actor||(travel?rune:marker),actor:Boolean(actor)});
+ }
+ const atlas=(level='town')=>{showMap(level);mapOpenedFromRoom=true;};
+ const conversation=(id,name)=>canSpeakLocally(id)
+  ?[action('Pogawędka z '+name,()=>showLocalConversation(id,()=>root.querySelector('[data-hotspot="'+id+'"]')?.focus({preventScroll:true})))]
+  :[];
+ const route=(id,label=locations[id].name)=>{
+  if(canTravel(id))add(id,label,[action('Idź: '+locations[id].name,()=>enterRoom(id))],{travel:true});
+ };
+ if(room==='market'){
+  add('rovan','Rovan',[
+   ...conversation('rovan','Rovanem'),action('Odwiedź Rovana',()=>activate('merchantWorldEntry')),
+  ],{npc:'rovan'});
+  add('equipment','Ekwipunek',[action('Ekwipunek',()=>activate('equipment','character'))]);
+ }
+ if(room==='archive'){
+  add('edran','Edran',[
+   ...conversation('edran','Edranem'),action('Odwiedź Kronikarza',()=>activate('chroniclerOpen')),
+  ],{npc:canSpeakLocally('edran')?'edran':undefined});
+  add('alden','Alden',conversation('alden','Aldenem'),{npc:'alden'});
+  add('chronicle','Kronika',[action('Otwórz kronikę',()=>activate('history','history'))]);
+ }
+ if(room==='chamber'){
+  add('diary','Pamiętnik',[
+   action('Pamiętnik i kwatera',openRoom),action('Kompas · cele i kamienie milowe',openCompass),
+   action('Znajomości w Gildii',openRelations),
+  ]);
+  add('character','Postać Wędrowca',[action('Postać Wędrowca',()=>activate('profile','character'))]);
+ }
+ if(room==='courtyard'){
+  add('tarek','Tarek',conversation('tarek','Tarkiem'),{npc:'tarek'});
+  add('atlas','Mapa świata',[action('Otwórz atlas',()=>atlas('region'))],{travel:true});
+ }
+ if(room==='road'){
+  for(const [id,label,npc,spoken] of [
+   ['workshop','Warsztat Torvena','torven','Torvenem'],['herbalist','Dom Miry','mira','Mirą'],
+  ]){
+   const actions=conversation(npc,spoken);
+   if(canTravel(id))actions.unshift(action('Idź: '+locations[id].name,()=>enterRoom(id)));
+   add(id,label,actions,{travel:true});
+  }
+  route('bridge');route('mill');route('stone','Kamień');
+  add('neri','Neri',conversation('neri','Neri'),{npc:'neri'});
+  const chapter=readBeyond().chapter;
+  if(!chapter.finished&&readAuthoredCampaign()?.graphVersion!==2)
+   add('expedition','Wyprawa',[action(chapter.node==='bridge'&&chapter.line===0?'Rozpocznij wyprawę':'Wznów wyprawę',()=>openStory(()=>render(),true))]);
+ }
+ if(room==='workshop')add('torven','Torven',conversation('torven','Torvenem'),{npc:'torven'});
+ if(room==='herbalist')add('mira','Mira',conversation('mira','Mirą'),{npc:'mira'});
+ const village=Object.hasOwn(villageRooms,room);
+ if(village)route('road','Brzeziny');
+ else if(room!=='road')route('hall','Sala Gildii');
+ const {scene,title}=locationScene({name:loc.name,key:room,art:panorama(room),spots,
+  atlas:()=>atlas(village||room==='road'?'region':'town'),back:leaveRoom});
+ root.replaceChildren(scene);
+ if(focus){title.tabIndex=-1;title.focus({preventScroll:true});}
+}
 function render(focus=false){
  if(!canTravel(current))remember('guild');
  syncHud();
  root.dataset.location=mapOpen?'':current;
+ if(current==='guild'&&!mapOpen)mapOpen='town';
  if(mapOpen){renderMap();return}
  if(current==='hall'){renderGuildHall(focus);return;}
  if(current==='sanctuary'){
@@ -210,38 +290,7 @@ function render(focus=false){
   if(focus){title.tabIndex=-1;title.focus({preventScroll:true});}
   return;
  }
- const loc=locations[current];root.replaceChildren();
- const path=el('div',undefined,'world-breadcrumb');path.append(el('span','ŚWIAT / '+(current==='guild'?'GILDIA':loc.name.toUpperCase())));path.append(button(previousRooms.length?'‹ Wróć':current==='road'?'‹ Mapa świata':'‹ Ostatnia Latarnia',leaveRoom));const header=el('header',undefined,'immersion-room-header');
- const scene=el('section',undefined,'world-scene world-'+current+' immersion-heading');
- scene.append(el('h2',loc.name,'world-title'));header.append(path,scene);root.append(header);
- const interior=el('div',undefined,'immersion-interior');root.append(interior);
- const taps={};
- const routeIds={
-  market:['hall'],archive:['hall'],chamber:['hall'],sanctuary:['hall'],
-  courtyard:['hall'],road:Object.keys(villageRooms),workshop:['road'],herbalist:['road'],bridge:['road'],mill:['road'],stone:['road'],
- }[current]??[];
- for(const id of routeIds)if(canTravel(id))taps[id]=()=>enterRoom(id);
- if(current==='guild'){const story=readStory(),chapter=el('section',undefined,'world-story');chapter.append(el('small','KAMPANIA AUTORSKA · NIEZALEŻNA OD ŻYCIA','gold'),el('h3','Prolog — Ostatnia Latarnia'),el('p',story.finished?'Prolog ukończony · tajemnica Brzezin czeka.':'Dzień fabularny '+storyNodes[story.node].day+' z 66 · bez limitu realnego czasu.'));if(!story.finished||canContinueAuthored(readAuthoredCampaign()))chapter.append(button(campaignLabel(story),()=>enterCampaign(story),'world-action'));root.append(chapter)}
- const actions=el('section',undefined,'world-actions');
- if(current==='road'){const c=readBeyond().chapter;actions.append(el('h3','Rozdział I · Brzeziny'),el('p',c.finished?'Rozdział ukończony · Przynależność': 'Czas fabularny, bez powiązania z kalendarzem.'));if(!c.finished&&readAuthoredCampaign()?.graphVersion!==2)actions.append(button(c.node==='bridge'&&c.line===0?'Rozpocznij wyprawę':'Wznów wyprawę',()=>openStory(()=>render(),true),'world-action'));root.append(actions)}
- const localNpcs={courtyard:[['tarek','Tarkiem']],workshop:[['torven','Torvenem']],herbalist:[['mira','Mirą']],market:[['rovan','Rovanem']],
-   archive:[['edran','Edranem'],['alden','Aldenem']],road:[['neri','Neri'],['torven','Torvenem'],['mira','Mirą']]}[current] ?? [];
- for(const [id,name] of localNpcs)if(canSpeakLocally(id)){
-   taps[id]=()=>showLocalConversation(id,()=>interior.querySelector('[data-hotspot="'+id+'"]')?.focus({preventScroll:true}));
-   actions.append(button('Pogawędka z '+name,taps[id],'world-action'));
- }
- if(current==='market')taps.shop=()=>activate('merchantWorldEntry');
- if(current==='archive')taps.chronicle=()=>activate('history','history');
- if(current==='chamber'){taps.diary=openRoom;taps.character=()=>activate('profile','character');}
- if(current==='courtyard')taps.atlas=()=>showMap();
- for(const id of routeIds)if(taps[id])actions.append(button('Idź: '+locations[id].name,taps[id],'world-action immersion-route'));
- if(current==='courtyard')actions.append(button('Otwórz atlas',taps.atlas,'world-action'));
- interior.append(immersionRoom(current,taps,canSpeakLocally),actions);
- if(current==='chamber'){actions.append(button('Pamiętnik i kwatera',openRoom,'world-action'),button('Kompas · cele i kamienie milowe',openCompass,'world-action'),button('Znajomości w Gildii',openRelations,'world-action'))}
-if(loc.actions.length){actions.append(el('h3','Co chcesz zrobić?'));for(const [name,id,tab] of loc.actions){const b=button(name,()=>activate(id,tab),'world-action');if(id==='toggleOffers'||id==='quests')b.dataset.guildTile=id==='toggleOffers'?'board':'ledger';if(!tab&&!document.getElementById(id)&&!['kaelWorldEntry','oracleWorldEntry'].includes(id)){b.disabled=true;b.title='Dostępne w aplikacji Android';}actions.append(b);}}
- root.append(button('‹ Wróć na mapę',()=>showMap(current==='road'||Object.hasOwn(villageRooms,current)?'region':'town'),'world-action map-return'));
- root.append(el('p','Podróż nie zużywa waluty ani czasu fabularnego. Usługi NPC rozliczane są na dotychczasowych zasadach.','muted world-note'));
- if(focus){const h=scene.querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true});window.scrollTo(0,0)}
+ renderPanoramicRoom(focus);
 }
 const settings=document.getElementById('settingsDialog');const aiSettings=document.getElementById('cinematicAISettings');if(window.Capacitor?.isNativePlatform?.()){aiSettings.hidden=false;aiSettings.onclick=()=>{settings.close();openServerSettings()}}
 render();
