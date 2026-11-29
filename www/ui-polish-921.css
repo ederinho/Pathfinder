@@ -159,3 +159,14 @@ dialog .form-step textarea { max-height:26dvh; }
 .journal-contract-copy h4, .noticeboard-slip h4 { overflow-wrap:anywhere; }
 .chronicle-reader header > div { min-width:0; }
 .chronicle-reader header h2 { overflow-wrap:anywhere; }
+
+#originsDialog .origin-pages .form-step { min-width:0; }
+#originsDialog .origin-pages .view-page-controls { gap:4px; }
+#originsDialog .origin-pages .origin-stats label { margin-block:2px; }
+.monster-dialog .monster-overview :is(.monster-picture,.monster-fallback) {
+  max-height:21dvh; width:auto; object-fit:contain; margin:auto;
+}
+.monster-dialog .view-page-content :is(h2,h3,p,label) { margin-block:5px; overflow-wrap:anywhere; }
+.monster-dialog .view-page-content textarea { max-height:23dvh; }
+#originsDialog .origin-pages { display:block; }
+#originsDialog .origin-pages > .form-step-navigation { padding:3px 0; border:0; background:none; }
