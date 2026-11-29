@@ -236,7 +236,7 @@ with sync_playwright() as p:
         dialogue.get_by_role('button',name='Otwórz Tablicę Gildii').click()
         board=page.locator('#guildBoard')
         expect(board.locator('[data-story-offer=brzeziny-route]')).to_be_visible()
-        board.locator('[data-story-offer=brzeziny-route]').get_by_role('button',name='Odczytaj').click()
+        board.locator('[data-story-offer=brzeziny-route]').click()
         page.get_by_role('dialog',name='Droga na nowo').get_by_role('button',name='Przyjmij zlecenie fabularne').click()
         expect(board.locator('[data-story-offer=brzeziny-route]')).to_have_count(0)
         board.get_by_role('button',name='Zamknij tablicę').click()

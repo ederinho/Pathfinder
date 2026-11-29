@@ -1,0 +1,137 @@
+#guildBoard[open] {
+  position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  padding:0; border:0; border-radius:0; display:grid; place-items:center; overflow:clip;
+  background:radial-gradient(ellipse at center,#342014,#160e0c 78%);
+  color:#f6dfb6; box-shadow:none; font-family:Georgia,serif;
+}
+#guildBoard > .physical-guild-board {
+  position:relative; box-sizing:border-box; margin:0; padding:0; border:0; border-radius:0;
+  width:min(94vw,calc((100dvh - 12px) * 1396 / 850)); aspect-ratio:1396 / 850;
+  background:url('./visual-guild-v01/board/noticeboard-close.webp') center/contain no-repeat;
+}
+#guildBoardTitle {
+  position:absolute; inset:15% 20% auto; margin:0; text-align:center;
+  color:#ffebc8; text-shadow:0 2px 4px #170e07; font-size:clamp(1rem,2.65vw,1.6rem);
+}
+#guildBoard #offers {
+  position:absolute; inset:30% 17% 8%; display:block; margin:0; padding:0;
+  background:none; border:0; box-shadow:none; border-image:none; min-height:0;
+}
+#guildBoard #offers::before,#guildBoard #offers::after { display:none; }
+#guildBoard #offers .view-page-content {
+  width:100%; height:100%; display:grid; gap:4% 4%; padding:0;
+  grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr));
+  justify-items:center; align-items:center;
+}
+#guildBoard #offers button.noticeboard-slip {
+  width:min(100%,calc((100dvh - 12px) * .31)); height:100%; min-height:44px;
+  position:relative; display:flex; gap:2px; flex-direction:column; justify-content:center; align-items:center;
+  padding:9% 13%; margin:0; border:0; color:#2f190d; box-shadow:none; text-align:center;
+  background:var(--notice) center/contain no-repeat; transform:rotate(-1.6deg);
+  filter:drop-shadow(2px 3px 3px #130900b0);
+}
+#guildBoard #offers button.noticeboard-slip::before,#guildBoard #offers button.noticeboard-slip::after { display:none; }
+#guildBoard #offers button.noticeboard-slip:nth-child(even) { transform:rotate(1.7deg); }
+#guildBoard #offers button.noticeboard-slip:is(:hover,:focus-visible) {
+  transform:rotate(0) scale(1.035); filter:drop-shadow(0 0 6px #ffc670);
+}
+.guild-slip-title {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  overflow-wrap:anywhere; color:#2f190d; font:700 clamp(.66rem,2.2dvh,1.05rem)/1.1 Georgia,serif;
+}
+.guild-slip-kind,.guild-slip-reward { color:#432918; font:clamp(.51rem,1.9dvh,.81rem)/1.05 Georgia,serif; }
+#guildBoard .noticeboard-slip .noticeboard-seal {
+  position:absolute; bottom:5%; right:15%; width:clamp(10px,3.7dvh,25px); height:auto;
+}
+#guildBoard #offers .view-page-controls:not([hidden]) {
+  position:absolute; bottom:-16%; left:50%; transform:translateX(-50%);
+  white-space:nowrap; flex-wrap:nowrap; gap:5px; padding:0 5px; background:#20130ce8; border-radius:4px;
+}
+#guildBoard #offers .view-page-controls button {
+  color:#f6dfb6; border:1px solid #97744d; background:#21150de8;
+  min-width:44px; min-height:44px; padding:2px 5px; font-size:.78rem;
+}
+#guildBoard .noticeboard-empty {
+  position:absolute; inset:25% 6% auto; padding:10px; margin:0;
+  background:#2d1b13e6; color:#f6dfb6; text-align:center;
+}
+.guild-board-tools {
+  position:absolute; top:max(8px,env(safe-area-inset-top)); right:max(8px,env(safe-area-inset-right)); display:flex; gap:5px;
+}
+.guild-board-tools button,#guildWalletClose {
+  min-height:44px; border:1px solid #a98251; color:#f6dfb6; background:#23160dee;
+}
+#guildBoardStatus:not(:empty) {
+  position:absolute; bottom:0; left:max(8px,env(safe-area-inset-left)); max-width:35%; margin:0;
+  background:#21140ee8; padding:5px; color:#f6dfb6; pointer-events:none;
+}
+#guildWalletDialog { width:min(93vw,32rem); color:#f6dfb6; background:#291b12; }
+#guildWalletDialog header { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+#guildWalletDialog h2,#guildWalletDialog h3 { margin:4px 0; }
+
+dialog.guild-contract-dialog[open],#contractDetail.guild-contract-dialog[open] {
+  width:min(calc(100vw - 20px),470px); height:min(calc(100dvh - 18px),490px);
+  max-width:none; max-height:none; padding:0; display:block; border:0; box-shadow:none;
+  background:none; color:#301a0d; overflow:clip;
+}
+.guild-contract-dialog .guild-contract {
+  box-sizing:border-box; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:3px;
+  width:100%; height:100%; margin:0; padding:clamp(13px,4.3dvh,30px) clamp(26px,9vw,49px);
+  border:0; color:#301a0d; background:#e4c89b url('./visual-guild-v01/board/contract-large.webp') center/cover;
+  clip-path:polygon(1% 3%,23% 1%,61% 2%,98% 0,99% 28%,99% 74%,98% 98%,63% 99%,35% 98%,2% 100%,1% 55%);
+}
+.guild-contract-dialog .guild-contract h3 {
+  color:#301a0d; text-shadow:none; margin:0; padding:0; font:700 clamp(1rem,3.8dvh,1.6rem)/1.12 Georgia,serif;
+  overflow-wrap:anywhere;
+}
+.guild-contract-dialog .guild-contract-body {
+  min-width:0; min-height:0; overflow:hidden; white-space:pre-line; overflow-wrap:anywhere;
+  font:clamp(.87rem,3.65dvh,1.04rem)/1.28 Georgia,serif; color:#301a0d;
+}
+.guild-contract-pager,.guild-contract footer { display:flex; align-items:center; justify-content:center; gap:6px; }
+.guild-contract-pager[hidden] { display:none; }
+.guild-contract-dialog .guild-contract button {
+  min-height:44px; min-width:44px; margin:0; border:0; background:transparent
+    url('./living-locations-v1/ui/button-normal.webp') center / 100% 100% no-repeat;
+  color:#ffebc2; text-shadow:0 1px 2px #211307;
+}
+.guild-contract-dialog .guild-contract button:is(.primary,:focus-visible,:hover) {
+  background-image:url('./living-locations-v1/ui/button-active.webp');
+}
+@media (orientation:portrait) {
+  #guildBoard > .physical-guild-board { width:98vw; aspect-ratio:1.18; background-size:cover; }
+  #guildBoard #offers { inset:29% 10% 10%; }
+  #guildBoard #offers .view-page-controls:not([hidden]) { bottom:-26%; }
+  #guildBoardStatus:not(:empty) { max-width:90%; }
+  .guild-slip-title { font-size:clamp(.61rem,3vw,.85rem); }
+  .guild-slip-kind,.guild-slip-reward { font-size:clamp(.54rem,2.15vw,.69rem); }
+}
+
+#guildBoardClose {
+  width:auto; min-width:44px; max-width:none; padding-inline:8px;
+}
+#guildBoardStatus:empty { display:none; }
+.guild-slip-title { font-size:clamp(.68rem,3.05dvh,1.08rem); }
+#guildBoard #offers button.noticeboard-slip { filter:none; }
+@media (orientation:portrait) {
+  .guild-slip-title { font-size:clamp(.65rem,3.2vw,.88rem); }
+}
+
+#guildBoard .guild-board-tools #guildBoardClose {
+  width:auto; min-width:44px; max-width:none; padding-inline:8px; white-space:nowrap;
+}
+.guild-contract-dialog .guild-contract > header {
+  position:static; min-height:0; padding:0; background:none; border:0; box-shadow:none;
+}
+.guild-contract-dialog .guild-contract > footer {
+  position:static; min-height:0; padding:0; background:none; border:0; box-shadow:none;
+}
+#contractDetail.guild-contract-dialog .guild-contract button,
+dialog.guild-contract-dialog .guild-contract :is(footer,.guild-contract-pager) button {
+  padding-inline:14px; filter:none; box-shadow:none; color:#ffebc2;
+  background:transparent url('./living-locations-v1/ui/button-normal.webp') center/100% 100% no-repeat;
+}
+#contractDetail.guild-contract-dialog .guild-contract button.primary,
+dialog.guild-contract-dialog .guild-contract button.primary {
+  background-image:url('./living-locations-v1/ui/button-active.webp');
+}

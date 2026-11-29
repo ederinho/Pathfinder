@@ -1,0 +1,25 @@
+# Guild Experience · etap 02
+
+## Punkt odniesienia
+
+Właściciel zaakceptował kierunek wizualny etapu 01 po sprawdzeniu Pathfinder Dev 0.25.2 (2502) na fizycznym Androidzie. Lokalna gałąź `backup/visual-pilot-accepted-2502` wskazuje commit `49e321a3f5c4dccbfce17298ca50f3c377ca6395`. Oryginalny stash pilota zachowuje wcześniejszą pracę w toku.
+
+## Materiały i stan bieżący
+
+- Visual Pilot zawiera zatwierdzoną referencję Sanktuarium oraz demonstrację drewnianej tablicy, sześciu kartek i podniesionego pergaminu. Manifest produkcyjny tego ZIP-u dotyczy sześciu zasobów etapu 01.
+- Otrzymano instrukcję, manifest, referencje, prototyp i Master Implementation Plan etapu 02. Podstawą wyglądu Tablicy jest board-approved.webp. W źródłach produkcyjnych wykorzystano osiem zasobów Tablicy, istniejące tekstury przycisków pilota oraz pieczęcie z Tablicy v0.3.
+- Punkty integracji obejmują renderowanie Sali Gildii w `www/world-921.js`, hotspoty w `www/immersion-world-921.js` oraz Tablicę i obsługę kontraktów w `www/app-921.js`. Kontrakty powinny nadal przechodzić przez istniejący zapis przed usunięciem oferty z Tablicy.
+- Wcześniejsze eksperymenty ze sceną Sali i Tablicą znajdują się w stashu. Mogą służyć do porównania z zatwierdzonym projektem etapu 02.
+
+## Końcowa lista poprawek po odbiorze pilota
+
+Pozycje odłożone do końcowego dopracowania, bez przypisywania ich do zakresu etapu 02.
+
+- Pełnoekranowy tryb immersyjny Androida z obsługą bezpiecznych marginesów.
+- Spójność sylwetek i portretów NPC.
+- Spójność tła lokacji podczas dialogów.
+- Dopracowanie rozmieszczenia przycisków przy krawędziach ekranu.
+
+## Bramka odbiorowa
+
+Etap 02 obejmuje Tablicę, pergamin i Skarbiec w Pathfinder Dev 0.25.3 (2503). Odbiór obejmuje porównanie Tablicy z referencją, dostęp do funkcji, stronicowanie, odłożenie i przyjęcie oferty po zapisie oraz regresję offline. Pełnoekranowa Sala Gildii i pozostałe sceny należą do etapu 03 i wymagają wcześniejszego odbioru etapu 02.

@@ -1,3 +1,4 @@
+import {physicalBoard,physicalContract} from './guild-physical-921.js';
 import {formSteps} from './form-wizard-921.js';
 import {textPages,viewPages} from './view-pages-921.js';
 import {canMeet,normalizeLocalWorld,rememberConversation,conversationOptions,availableOverheard} from './living-world-921.js';
@@ -168,25 +169,17 @@ async function acceptOffer(i){
 function paper(title,subtitle,xp,i){let a=el('article',undefined,'paper');a.append(questArt(i),el('small',subtitle,'paperlabel'),el('h3',title),el('strong','✦ '+xp+' EXP','reward'));return a}
 function showOffer(i){
  const t=templates[i],l=lore[i],d=$('contractDetail');
- const sheet=el('article',undefined,'paper');
- const header=el('header');
- header.append(el('h3',l[0]),action('Odłóż',()=>d.close()));
- const details=el('div');
  const accept=action('Przyjmij kontrakt',async()=>{
+  if(accept.disabled)return;
   accept.disabled=true;
   try{await acceptOffer(i);}finally{accept.disabled=false;}
  },'primary');
- const instructions=questInstructions(t[0],t[1]);
- viewPages(details,[
-  el('p',l[1],'story'),el('p','Cel: '+t[0]),instructions,
-  el('p','Wystawiający: Gildia Wędrowców · '+stats[t[1]]),
-  el('p','Nagroda: '+t[2]+' EXP · '+contractGold(t[2])+' złota'),
-  el('p','Do północy · kara: '+Math.ceil(t[2]*.2)+' EXP z przyszłych nagród'),
- ],2);
- sheet.append(header,details,accept);
- d.classList.add('board-reading');
- d.addEventListener('close',()=>d.classList.remove('board-reading'),{once:true});
- d.replaceChildren(sheet);d.showModal();
+ physicalContract(d,l[0],[
+  'Wystawiający: Gildia Wędrowców · '+stats[t[1]], l[1], 'Cel: '+t[0],
+  ...Array.from(questInstructions(t[0],t[1]).querySelectorAll('li'),item=>item.textContent),
+  'Termin: do północy · kara: '+Math.ceil(t[2]*.2)+' EXP z przyszłych nagród',
+  'Nagroda: '+t[2]+' EXP · '+contractGold(t[2])+' złota',
+ ],accept,{el,action});
 }
 function showQuest(q,pageState={page:0}){let d=$('contractDetail'),done=completion(q),l=questLore(q);d.replaceChildren();const title=textPages(l[0],110);const a=paper(title.length===1?l[0]:title[0].trimEnd()+'…',types[q.type],q.xp,q.stat);a.append(closeQuest(d));const content=el('div');const pages=[...(title.length===1?[]:title.map(part=>el('p',part,'quest-full-title'))),...textPages(l[1],180).filter(Boolean).map(part=>el('p',part,'story')),questInstructions(q.name,q.stat,q.steps),el('p','Cel: '+q.name),el('p',[q.stat,...q.extra].map(i=>stats[i]).join(' · '))];if(q.type==='contract'&&!done)pages.push(el('p','Nagroda gildii: '+contractGold(q.xp)+' złota','gold'));if(q.deadline&&!done)pages.push(timer(q),el('p','Kara: '+Math.ceil(q.xp*.2)+' EXP z przyszłych nagród'));for(let step of q.steps){let label=el('label'),ch=el('input');ch.type='checkbox';ch.checked=step.done;ch.disabled=!!done;ch.onchange=()=>{step.done=ch.checked;save();d.close();render();showQuest(q,pageState)};label.append(ch,document.createTextNode(' '+step.name));pages.push(label)}a.append(content);viewPages(content,pages,1,pageState);let finish=action(done?'Cofnij ukończenie':'Odbierz nagrodę',()=>{if(restoring||!data.quests.includes(q)||completion(q)!==done)return;if(done){if(!confirm(done.guildGold===undefined?'Cofnąć nagrodę EXP?':'Cofnąć EXP i nagrody gildii?'))return;if(!canUndo(data,done)){alert('Nie można cofnąć: część nagrody została już wydana.');return}data.log=data.log.filter(l=>l!==done)}else{if(settleExpired()){d.close();render();return}if(q.steps.some(s=>!s.done))return;let before=progressSnapshot(),withheld=Math.min(debt(),q.xp),earned=q.xp-withheld;let entry={id:q.id,name:q.name,...questRecord(q,templateTitle(q.name)),stat:q.stat,extra:[...q.extra],xp:earned,withheld,time:Date.now()};if(q.type==='contract')entry.guildGold=contractGold(q.xp);data.log.push(entry);announce(before,earned)}save();d.close();render()},done?'primary':'primary visual-confirm');finish.disabled=!done&&q.steps.some(s=>!s.done);const actions=el('div',undefined,'paged-actions');a.append(actions);actions.append(finish);if(q.type!=='contract')actions.append(action('Edytuj',()=>{d.close();editQuest(q)}));actions.append(action(q.type==='contract'&&!done?'Anuluj kontrakt':'Usuń',()=>{if(confirm(q.deadline&&!done?'Zwolnić z przysięgi bez kary?':'Usunąć zadanie? Zdobyte EXP pozostanie w kronice.')){if(q.deadline&&!done)events().push({id:q.id,name:q.name,time:Date.now(),penalty:0,cancelled:true});data.quests=data.quests.filter(x=>x!==q);save();d.close();render()}},'visual-danger'));d.append(a);d.showModal();tick()}
 let journalView='quests';function setJournalView(view,scroll=true){journalView=view;for(const id of ['quests','journey','campaigns'])$(id).hidden=id!==view;$('customQuestAction').hidden=view!=='quests';document.querySelectorAll('[data-jview]').forEach(b=>{b.classList.toggle('selected',b.dataset.jview===view);b.setAttribute('aria-pressed',String(b.dataset.jview===view))});if(scroll){$('journal').scrollTop=0;window.scrollTo(0,0)}}export function drawGuildBalances(grid,w=wallet(data)){
@@ -198,21 +191,23 @@ let journalView='quests';function setJournalView(view,scroll=true){journalView=v
   tile.append(amount,el('small',label));grid.append(tile);
  }
 }
-function renderWallet(){
- const root=$('guildWallet'),w=wallet(data),expanded=root.querySelector('details')?.open||false;
+function renderWallet(force=false){
+ const w=wallet(data),hall=$('hallGuildBalances');
+ if(hall)drawGuildBalances(hall,w);
+ if(!force&&!$('guildWalletDialog').open)return;
+ const root=$('guildWallet');
  root.replaceChildren();
  const grid=el('div',undefined,'guild-wallet-grid');
  drawGuildBalances(grid,w);
- const hall=$('hallGuildBalances');
- if(hall)drawGuildBalances(hall,w);
  const next=el('progress');next.max=5;next.value=w.contracts%5;next.setAttribute('aria-label','Postęp do kolejnej Pieczęci Gildii');
- const history=el('details',undefined,'guild-wallet-details');
- history.open=expanded;
- history.append(el('summary','Skarbiec'),el('small','Kolejna Pieczęć: '+w.contracts%5+'/5 · Odłamek co 20 kontraktów','muted'),next,el('h3','Ostatnie transakcje · '+w.transactions.length));
+ const history=el('div');
+ root.append(grid,el('small','Kolejna Pieczęć: '+w.contracts%5+'/5 · Odłamek co 20 kontraktów','muted'),next,
+  el('h3','Historia transakcji · '+w.transactions.length),history);
  if(!w.transactions.length)history.append(el('p','Pierwsza nagroda przed Tobą.','muted'));
- for(const t of w.transactions.slice(0,12)){const amounts=[t.gold?((t.gold>0?'+':'')+t.gold+' złota'):'',t.seals?((t.seals>0?'+':'')+t.seals+' pieczęć'):'',t.shards?((t.shards>0?'+':'')+t.shards+' odłamek'):''].filter(Boolean);history.append(el('p',day(t.time)+' · '+t.name+' · '+(amounts.join(' · ')||'bezpłatnie'),'muted'))}
- history.append(el('p','Cofnięcie kontraktu jest możliwe, o ile nie spowoduje ujemnego salda. Waluty działają lokalnie.','muted'));
- root.append(grid,history);
+ else viewPages(history,w.transactions.map(t=>{
+  const amounts=[t.gold?((t.gold>0?'+':'')+t.gold+' złota'):'',t.seals?((t.seals>0?'+':'')+t.seals+' pieczęć'):'',t.shards?((t.shards>0?'+':'')+t.shards+' odłamek'):''].filter(Boolean);
+  return el('p',day(t.time)+' · '+t.name+' · '+(amounts.join(' · ')||'bezpłatnie'),'muted');
+ }),1,walletPage);
 }
 function boardEmblem(file,className){
  const img=el('img',undefined,className);
@@ -228,45 +223,26 @@ function boardDescription(title,description){
  if(detail.startsWith(name+' · '))return description.split(' · ').slice(1).join(' · ');
  return description;
 }
-function boardCard({title,category,kind,issuer,seal,requirements,reward,term,button}){
- const card=el('article',undefined,'noticeboard-slip');
- const heading=el('div',undefined,'noticeboard-slip-heading');
- const copy=el('div',undefined,'noticeboard-slip-copy');
- copy.append(el('small',category,'noticeboard-category'),el('h4',title));
- heading.append(boardEmblem('contract-category-'+kind,'noticeboard-mark'),copy,
-  boardEmblem('guild-seal-'+seal,'noticeboard-seal'));
- const footer=el('div',undefined,'noticeboard-slip-footer');
- const facts=el('div',undefined,'noticeboard-slip-facts');
- facts.append(el('strong',reward),el('span',term));
- const read=kind==='standard'?button:action('Odczytaj',()=>{
-  const sheet=el('dialog',undefined,'board-reading');
-  sheet.setAttribute('aria-label',title);
-  const header=el('header');
-  header.append(el('h3',title),action('Odłóż',()=>sheet.close()));
-  const detail=el('div',undefined,'board-reading-detail');
-  const paragraphs=[
-   'Wystawiający: '+issuer,requirements,term,reward,
-  ].filter(Boolean);
-  viewPages(detail,paragraphs.flatMap(paragraph=>textPages(paragraph,270)).map(part=>el('p',part)),1);
-  sheet.append(header,detail,button);
+function boardCard({title,category,kind,issuer,seal,requirements,reward,term,open,button}){
+ const card=action('',open??(()=>{
+  const sheet=el('dialog');
   sheet.addEventListener('close',()=>sheet.remove(),{once:true});
   document.body.append(sheet);
-  sheet.showModal();
- });
- read.setAttribute('aria-label',read.textContent);
- read.title=title;
- footer.append(facts,read);
- card.addEventListener('click',event=>{
-  if(!event.target.closest('button'))read.click();
- });
- card.append(heading,el('p','Wystawiający: '+issuer,'noticeboard-issuer'));
- if(requirements && kind==='standard')card.append(el('p',requirements,'noticeboard-requirements'));
- card.append(footer);
+  physicalContract(sheet,title,[
+   'Wystawiający: '+issuer,requirements,'Termin: '+term,'Nagroda: '+reward,
+  ],button,{el,action});
+ }),'noticeboard-slip');
+ card.setAttribute('aria-label','Odczytaj: '+title);
+ card.title=title;
+ card.append(el('span',category,'guild-slip-kind'),el('strong',title,'guild-slip-title'),
+  el('small',reward,'guild-slip-reward'));
+ if(kind!=='standard')card.append(boardEmblem('guild-seal-'+seal,'noticeboard-seal'));
  return card;
 }
 const boardPage={page:0};
-let redrawBoardPage;
-window.addEventListener('resize',()=>redrawBoardPage?.());
+const walletPage={page:0};
+$('guildWalletOpen').onclick=()=>{renderWallet(true);$('guildWalletDialog').showModal()};
+$('guildWalletClose').onclick=()=>$('guildWalletDialog').close();
 function renderBoard(){
  renderWallet();
  setJournalView(journalView,false);
@@ -279,6 +255,7 @@ function renderBoard(){
   section.append(el('h3','Zlecenia fabularne · Brzeziny'));
   for(const offer of storyOffers){
    const accept=action('Przyjmij zlecenie fabularne',async()=>{
+    if(accept.disabled)return;
     accept.disabled=true;
     try{
      await economyCommit(next=>acceptBrzezinyOffer(next,offer.id));
@@ -301,6 +278,7 @@ function renderBoard(){
   const title=kael?item.story:item.name;
   const reward=kael?item.xp+' EXP · '+contractGold(item.xp)+' złota':'1 Odłamek po ukończeniu';
   const accept=action(kael?'Przyjmij kontrakt':'Przyjmij kampanię',async()=>{
+   if(accept.disabled)return;
    accept.disabled=true;
    try{
     await economyCommit(n=>acceptGuildOffer(n,offer.id));
@@ -322,7 +300,7 @@ function renderBoard(){
   const [name,stat,xp]=templates[i],title=lore[i][0];
   const requirements=[boardDescription(title,name),stats[stat]].filter(Boolean).join(' · ');
   standard.append(boardCard({title,category:'Kontrakt standardowy',kind:'standard',issuer:'Gildia Wędrowców',seal:'guild',
-   requirements,reward:xp+' EXP · '+contractGold(xp)+' złota',term:'Do północy',button:action('Odczytaj',()=>showOffer(i))}));
+   requirements,reward:xp+' EXP · '+contractGold(xp)+' złota',term:'Do północy',open:()=>showOffer(i)}));
  }
  if(available.length)groups.push(standard);
  const weekly=el('section',undefined,'noticeboard-group');
@@ -330,6 +308,7 @@ function renderBoard(){
  const weeklyAvailable=weeklyOffers(data);
  for(const offer of weeklyAvailable){
   const button=action('Przyjmij kontrakt',async()=>{
+   if(button.disabled)return;
    button.disabled=true;
    try{await economyCommit(n=>acceptWeekly(n,offer.key));button.closest('dialog')?.close();offerAccepted()}
    catch{alert('Nie zapisano zlecenia.');button.disabled=false}
@@ -339,10 +318,8 @@ function renderBoard(){
    term:'Bez terminu po przyjęciu',button}));
  }
  if(weeklyAvailable.length)groups.push(weekly);
- redrawBoardPage=null;
- if(groups.length)redrawBoardPage=viewPages(board,groups.flatMap(group=>[...group.querySelectorAll('.noticeboard-slip')]),
-  ()=>innerWidth>innerHeight&&innerWidth>=720&&innerHeight>=360?3:innerHeight>=500?2:1,boardPage);
- else board.append(el('p','Nie ma nowych ofert. Wróć po kolejnej zmianie albo odwiedź postacie w Świecie.','noticeboard-empty'));
+ physicalBoard(board,groups.flatMap(group=>[...group.querySelectorAll('.noticeboard-slip')]),boardPage);
+ if(!groups.length)board.append(el('p','Nie ma nowych ofert. Wróć po kolejnej zmianie albo odwiedź postacie w Świecie.','noticeboard-empty'));
  renderJournalContracts();
 }
 let selectedJournalQuest=null;

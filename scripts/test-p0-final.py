@@ -34,7 +34,7 @@ with sync_playwright() as runner:
     next_offer=board.get_by_role('button',name='Następna',exact=True)
     available=set()
     for _ in range(30):
-        available.update(board.locator('.noticeboard-slip h4').all_text_contents())
+        available.update(board.locator('.noticeboard-slip .guild-slip-title').all_text_contents())
         if not next_offer.is_enabled():
             break
         next_offer.click()

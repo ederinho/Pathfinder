@@ -68,15 +68,15 @@ with sync_playwright() as runner:
         board=page.locator('#guildBoard')
         card=board.locator('.noticeboard-slip').first
         expect(card).to_be_visible()
-        card.locator('h4').click()
+        card.click()
         sheet=visible_dialog(page)
-        expect(sheet).to_have_class('board-reading')
+        expect(sheet).to_have_class('board-reading guild-contract-dialog')
         shot('podniesione-ogloszenie')
         sheet.get_by_role('button',name='Odłóż',exact=True).click()
         expect(card).to_be_visible()
         shot('tablica')
         if width==640:
-            card.locator('h4').click()
+            card.click()
             sheet=page.locator('#contractDetail')
             page.evaluate('''() => {
               window.qaOriginalPut=IDBObjectStore.prototype.put;
@@ -90,7 +90,7 @@ with sync_playwright() as runner:
             page.evaluate("document.getElementById('contractDetail').close()")
             page.evaluate("() => document.querySelector('#archiveRetry').click()")
             expect(page.locator('#archiveStatus')).to_have_text('Zapis lokalny · IndexedDB')
-            card.locator('h4').click()
+            card.click()
             sheet.get_by_role('button',name='Przyjmij kontrakt').click()
             expect(sheet).not_to_be_visible()
         board.get_by_role('button',name='Zamknij tablicę').click()
