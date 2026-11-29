@@ -1,5 +1,5 @@
 self.PATHFINDER_OFFLINE = {
-  "revision": "4d010b1a95cf6d8af26b",
+  "revision": "c93dbbfa07d52ee7f6bb",
   "files": [
     "app-921.js",
     "archive-921.js",
@@ -39,6 +39,8 @@ self.PATHFINDER_OFFLINE = {
     "book-ai-921.js",
     "brzeziny-921.js",
     "chronicle-921.js",
+    "chronicle-library-921.css",
+    "chronicle-library-921.js",
     "cinematic-921.css",
     "core-921.js",
     "council-921.js",

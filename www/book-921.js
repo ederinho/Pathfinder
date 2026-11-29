@@ -1,4 +1,4 @@
-import {viewPages} from './view-pages-921.js';
+import {playerPageSize,viewPages} from './view-pages-921.js';
 import {hallConversation} from './living-world-data-921.js';
 import {campaignDay,campaignPosition,recordedCampaign} from './authored-campaign-921.js';
 import {deedRecord,validWeek,periodLabel} from './living-chronicle-921.js';
@@ -31,52 +31,78 @@ export function worldBook(d){
   if(position!=='book-two-end' && position!=='book-three-end' && !position?.startsWith('III.'))chapters.push(...readPath(chapterNodes,start,chapter));
  }
  if(d.localWorld?.overheard.includes('IX.A02'))chapters.push({title:'Zasłyszane przy kominku',paragraphs:hallConversation.map(line=>line.speaker+': '+line.text)});
- return chapters;
+ return chapters.map(page=>({...page,id:page.id??(page.day?'day-'+page.day:/^Dzień \d+$/.test(page.title)?'day-'+page.title.slice(6):'overheard-IX.A02')}));
 }
-export function personalBook(d,templateTitle=()=>null){const groups=new Map();const add=(time,paragraph)=>{if(!Number.isFinite(time))return;const k=chronKey(time);if(!groups.has(k))groups.set(k,[]);groups.get(k).push({time,paragraph})};for(const l of d.log||[]){const m=deedRecord(l,d.quests||[],templateTitle);add(l.time,'W Kronice zapisano dokonanie: '+(m.questTitle!==l.name?'„'+m.questTitle+'” — ':'')+l.name+'.')}for(const r of d.reports||[])add(r.time,r.story);const daily=[...groups].map(([date,items])=>({date,title:date,paragraphs:items.sort((a,b)=>a.time-b.time).map(x=>x.paragraph)})),literary=(d.book?.chapters||[]).map(c=>({date:c.sourceWeek||c.week,title:(c.sourceWeek?periodLabel(d,c.sourceWeek):'Rozdział wcześniejszy · '+c.week)+' · '+c.title,paragraphs:[c.prose]}));return [...daily,...literary].sort((a,b)=>a.date.localeCompare(b.date))}
+export function personalBook(d,templateTitle=()=>null){const groups=new Map();const add=(time,paragraph)=>{if(!Number.isFinite(time))return;const k=chronKey(time);if(!groups.has(k))groups.set(k,[]);groups.get(k).push({time,paragraph})};for(const l of d.log||[]){const m=deedRecord(l,d.quests||[],templateTitle);add(l.time,'W Kronice zapisano dokonanie: '+(m.questTitle!==l.name?'„'+m.questTitle+'” — ':'')+l.name+'.')}for(const r of d.reports||[])add(r.time,r.story);const daily=[...groups].map(([date,items])=>({date,title:date,paragraphs:items.sort((a,b)=>a.time-b.time).map(x=>x.paragraph)})),literary=(d.book?.chapters||[]).map(c=>({id:'approved-'+c.week,date:c.sourceWeek||c.week,title:(c.sourceWeek?periodLabel(d,c.sourceWeek):'Rozdział wcześniejszy · '+c.week)+' · '+c.title,paragraphs:[c.prose]}));return [...daily,...literary].sort((a,b)=>a.date.localeCompare(b.date))}
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function bookHtml(title,chapters){return '<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+escape(title)+'</title><style>body{font:18px/1.75 Georgia,serif;color:#2f281f;background:#f5eddb;max-width:42em;margin:0 auto;padding:2em}header{text-align:center;min-height:70vh;display:grid;place-content:center;border:2px solid #92754a}h1,h2{font-weight:normal}section{margin:3em 0}p{white-space:pre-wrap}nav li{margin:.5em 0}@media print{body{background:white;color:black;padding:0;font-size:12pt}header,section{break-after:page}header{min-height:85vh}section:last-child{break-after:auto}p{orphans:3;widows:3}}</style><header><small>PATHFINDER</small><h1>'+escape(title)+'</h1><p>✦</p></header><nav><h2>Spis treści</h2><ol>'+chapters.map((c,i)=>'<li><a href="#c'+i+'">'+escape(c.title)+'</a></li>').join('')+'</ol></nav>'+chapters.map((c,i)=>'<section id="c'+i+'"><h2>'+escape(c.title)+'</h2>'+c.paragraphs.map(p=>'<p>'+escape(p)+'</p>').join('')+'</section>').join('')+'</html>'}
 export function bookText(title,chapters){return title+'\n\n'+chapters.map(c=>c.title+'\n\n'+c.paragraphs.join('\n\n')).join('\n\n———\n\n')}
 async function shareBook(title,chapters,format){const filename='pathfinder-'+(title==='Kronika świata'?'swiat':'osobista')+'-'+Date.now()+'.'+format,content=format==='html'?bookHtml(title,chapters):bookText(title,chapters);if(window.Capacitor?.isNativePlatform?.()){const {Filesystem,Share}=window.Capacitor.Plugins||{};if(!Filesystem?.writeFile||!Share?.share)throw Error('Eksport niedostępny');const result=await Filesystem.writeFile({path:filename,data:content,directory:'CACHE',encoding:'utf8'});await Share.share({files:[result.uri],dialogTitle:'Zachowaj Kronikę'});}else{const u=URL.createObjectURL(new Blob([content],{type:format==='html'?'text/html;charset=utf-8':'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}}
 const readingPositions = new Map();
 const contentsPages = new Map();
-export function openReader(title, chapters, index, {el,action}) {
+
+export function openReader(title, chapters, index, {el,action,bookId=title}) {
+ if(!chapters[index])return;
  const dialog=el('dialog',undefined,'chronicle-reader');
  dialog.setAttribute('aria-label',title);
- const heading=el('header');
- const book=el('small',title),name=el('h2');
- const close=action('Zamknij czytnik',()=>dialog.close());
- heading.append(el('div'),close); heading.firstElementChild.append(book,name);
+ const heading=el('header'), headingText=el('div');
+ const name=el('h2');
+ headingText.append(el('small',title),name);
+ heading.append(headingText,action('Zamknij czytnik',()=>dialog.close()));
  const text=el('article',undefined,'chronicle-reader-text');
  text.tabIndex=0;
  text.setAttribute('aria-label','Tekst rozdziału');
- const nav=el('div',undefined,'view-page-controls');
+ const nav=el('footer',undefined,'view-page-controls chronicle-reader-nav');
  const prev=action('Poprzedni wpis',()=>move(index-1));
  const next=action('Następny wpis',()=>move(index+1));
- nav.append(prev,next);
- function save(){readingPositions.set(title+':'+chapters[index].title,text.scrollTop);}
+ const progress=el('span');
+ nav.append(prev,progress,next);
+ const key=()=>JSON.stringify([bookId,chapters[index].id??index]);
+ let anchor;
+ function measure(){
+  const top=text.getBoundingClientRect().top;
+  const paragraphs=[...text.children];
+  const line=Math.max(0,paragraphs.findIndex(p=>p.getBoundingClientRect().bottom>top));
+  const rect=paragraphs[line]?.getBoundingClientRect();
+  anchor={line,part:rect?Math.max(0,(top-rect.top)/Math.max(1,rect.height)):0};
+  const max=text.scrollHeight-text.clientHeight;
+  progress.textContent=(index+1)+' / '+chapters.length+' · '+(max>0?Math.round(text.scrollTop/max*100):100)+'%';
+ }
+ function restore(position){
+  const para=position&&text.children[position.line];
+  if(para){
+   const rect=para.getBoundingClientRect();
+   text.scrollTop+=rect.top-text.getBoundingClientRect().top+rect.height*position.part;
+  }else text.scrollTop=0;
+  measure();
+ }
+ function save(){readingPositions.set(key(),anchor);}
  function move(to){
-  save(); index=to; draw(); text.focus();
+  if(!chapters[to])return;
+  save();index=to;draw();text.focus();
  }
  function draw(){
   const chapter=chapters[index];
   name.textContent=chapter.title;
   text.replaceChildren(...chapter.paragraphs.map(p=>el('p',p,'book-prose selectable')));
-  text.scrollTop=readingPositions.get(title+':'+chapter.title)??0;
+  restore(readingPositions.get(key()));
   prev.disabled=index===0;
   next.disabled=index===chapters.length-1;
  }
+ text.addEventListener('scroll',measure,{passive:true});
+ const resize=new ResizeObserver(()=>{if(anchor)restore(anchor);});
  dialog.append(heading,text,nav);
- dialog.addEventListener('close',()=>{save();dialog.remove();},{once:true});
+ dialog.addEventListener('close',()=>{save();resize.disconnect();dialog.remove();},{once:true});
  document.body.append(dialog);
  dialog.showModal();
- draw();text.focus();
+ draw();resize.observe(text);text.focus();
 }
-export function renderBook(root,d,{el,action,onStart,onSaveChapter,templateTitle}){const panel=el('section',undefined,'book-cover'),c=cycle(d),world=worldBook(d),personal=personalBook(d,templateTitle);panel.append(el('small','PATHFINDER · DWIE KSIĘGI','gold'),el('h2','Kronika Wędrowca'),el('p','66 dni własnej drogi · opowieść w twoim tempie'));const bar=el('progress');bar.max=66;bar.value=c.day;bar.setAttribute('aria-label','Dni cyklu osobistego');panel.append(el('strong',c.started?'Dzień osobisty '+c.day+' / 66':'Rozpocznij własne 66 dni'),bar);if(c.started){panel.append(el('p',c.active+' dni z dokonaniami · '+c.ritualDays+' dni z rytuałem','muted'));if(c.finished)panel.append(el('p','Pierwszy cykl dobiegł końca. Twoje rytuały pozostają z tobą.'))}else panel.append(action('Rozpocznij cykl osobisty',async()=>{if(confirm('Rozpocząć 66-dniowy cykl od dzisiaj? Nie ma kar za przerwy.'))try{await onStart()}catch{alert('Nie zapisano początku cyklu.')}}));panel.append(el('p','Czas fabularny: '+(d.beyond?.chapter.finished?7:d.storyWorld?.finished?chapterNodes[d.beyond?.chapter.node||'bridge'].day:d.storyWorld?.node==='arrival'&&d.authoredCampaign?campaignDay(d.authoredCampaign):storyNodes[d.storyWorld?.node||'arrival'].day)+' / 66 · fabuła bez blokady czasu','muted'));
- for(const [title,chapters] of [['Kronika świata',world],['Księga własnej drogi',personal]]){const card=el('details',undefined,'book-volume');card.append(el('summary',title+' · '+chapters.length+' zapisanych dni'));const note=el('p',title==='Kronika świata'?'Poznane fragmenty i dokonane wybory. Dawne zapisy odtwarzamy według aktualnego tekstu.':'Dokonania, zaakceptowane raporty i zatwierdzone rozdziały AI. Prywatny pamiętnik i rozmowy AI nie są automatycznie dołączane.','muted');card.append(note);if(title==='Księga własnej drogi')card.append(action('Napisz rozdział z narratorem AI',()=>openBookAI(d,onSaveChapter,templateTitle)));if(chapters.length){
+export function renderBook(root,d,{el,action,onStart,onSaveChapter,templateTitle}){const panel=el('section',undefined,'book-cover'),c=cycle(d),world=worldBook(d),personal=personalBook(d,templateTitle).filter(chapter=>chapter.id?.startsWith('approved-'));panel.append(el('small','PATHFINDER · DWIE KSIĘGI','gold'),el('h2','Kronika Wędrowca'),el('p','66 dni własnej drogi · opowieść w twoim tempie'));const bar=el('progress');bar.max=66;bar.value=c.day;bar.setAttribute('aria-label','Dni cyklu osobistego');panel.append(el('strong',c.started?'Dzień osobisty '+c.day+' / 66':'Rozpocznij własne 66 dni'),bar);if(c.started){panel.append(el('p',c.active+' dni z dokonaniami · '+c.ritualDays+' dni z rytuałem','muted'));if(c.finished)panel.append(el('p','Pierwszy cykl dobiegł końca. Twoje rytuały pozostają z tobą.'))}else panel.append(action('Rozpocznij cykl osobisty',async()=>{if(confirm('Rozpocząć 66-dniowy cykl od dzisiaj? Nie ma kar za przerwy.'))try{await onStart()}catch{alert('Nie zapisano początku cyklu.')}}));panel.append(el('p','Czas fabularny: '+(d.beyond?.chapter.finished?7:d.storyWorld?.finished?chapterNodes[d.beyond?.chapter.node||'bridge'].day:d.storyWorld?.node==='arrival'&&d.authoredCampaign?campaignDay(d.authoredCampaign):storyNodes[d.storyWorld?.node||'arrival'].day)+' / 66 · fabuła bez blokady czasu','muted'));
+ for(const [title,chapters] of [['Kronika świata',world],['Księga własnej drogi',personal]]){const card=el('details',undefined,'book-volume');card.append(el('summary',title+' · '+chapters.length+' zapisanych dni'));const note=el('p',title==='Kronika świata'?'Poznane fragmenty i dokonane wybory. Dawne zapisy odtwarzamy według aktualnego tekstu.':'Zatwierdzone rozdziały osobistej powieści. Szkice otworzysz w narzędziu narratora.','muted');card.append(note);if(title==='Księga własnej drogi')card.append(action('Napisz rozdział z narratorem AI',()=>openBookAI(d,onSaveChapter,templateTitle)));if(chapters.length){
   const contents=el('div',undefined,'book-contents');
   if(!contentsPages.has(title))contentsPages.set(title,{page:0});
   viewPages(contents,chapters.map((ch,index)=>action(ch.title,
-    ()=>openReader(title,chapters,index,{el,action}),'book-chapter')),innerHeight<440?3:6,contentsPages.get(title));
+    ()=>openReader(title,chapters,index,{el,action}),'book-chapter')),playerPageSize(58,1,6),contentsPages.get(title));
   card.append(contents);
- }for(const f of ['html','txt']){const b=action('Eksport '+f.toUpperCase(),async()=>{if(!confirm('Eksport jest nieszyfrowany. Zachowaj plik prywatnie. Kontynuować?'))return;b.disabled=true;try{await shareBook(title,chapters,f)}catch{alert('Nie udało się wyeksportować księgi.')}finally{b.disabled=false}});b.disabled=!chapters.length;card.append(b)}panel.append(card)}root.prepend(panel)}
+ }else{card.append(el('p','Brak rozdziałów w tej księdze.','muted'));
+ }for(const f of ['html','txt']){const b=action('Eksport '+f.toUpperCase(),async()=>{if(!confirm('Eksport księgi jest nieszyfrowany i nie zastępuje kopii zapasowej. Plik może zawierać prywatny tekst rozdziałów. Kontynuować?'))return;b.disabled=true;try{await shareBook(title,chapters,f)}catch{alert('Nie udało się wyeksportować księgi.')}finally{b.disabled=false}});b.disabled=!chapters.length;card.append(b)}panel.append(card)}root.prepend(panel)}

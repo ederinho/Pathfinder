@@ -1,4 +1,4 @@
-import {viewPages} from './view-pages-921.js';
+import {playerPageSize,viewPages} from './view-pages-921.js';
 import {openReader} from './book-921.js';
 import {chronKey} from './core-921.js';
 // Calendar-day windows, not rolling 24-hour windows. Never mutate the save.
@@ -73,10 +73,9 @@ export function renderChronicle(root,data,ui,h){
   const paragraphs=r.story.split(/\n\s*\n/).filter(part=>part.trim());
   const earned=log.filter(l=>l.id.startsWith('report:'+r.id+':'));
   if(earned.length)paragraphs.push('Rozliczenie raportu: +'+sum(earned)+' EXP');
-  return {title:'Rozdział '+String(rs.length-i).padStart(2,'0')+' · '+date(r.time),paragraphs};
+  return {id:r.id,title:'Rozdział '+String(rs.length-i).padStart(2,'0')+' · '+date(r.time),paragraphs};
  });
- for(const [index,report] of reports.entries())
-  body.append(action(report.title,()=>openReader('Opowieści Kronikarza',reports,index,{el,action})));
+ viewPages(body,reports.map((report,index)=>action(report.title,()=>openReader('Opowieści Kronikarza',reports,index,{el,action}))),playerPageSize(60,1,5),ui.reportPage??={page:0});
  }));
  root.append(fold('deeds','Księga dokonań · '+(hs.length+es.length),body=>{
  const items=[...hs.map(l=>({l,time:l.time})),...es.map(e=>({e,time:e.time}))].sort((a,b)=>b.time-a.time);
@@ -94,7 +93,7 @@ export function renderChronicle(root,data,ui,h){
     paragraphs.push(e.cancelled?'Przysięga została rozwiązana. Kronikarz zamknął ten kontrakt bez kary.':'Noc zamknęła niedopełnioną przysięgę. Nowy dzień przynosi kolejną szansę.');
     paragraphs.push(e.cancelled?'Anulowano bez kary':'Dług gildii: '+e.penalty+' EXP');
    }
-   return {title,paragraphs};
+   return {id:l?'deed:'+l.id:'event:'+e.id+':'+time,title,paragraphs};
   });
   viewPages(body,chapters.map((chapter,index)=>action(chapter.title,
    ()=>openReader('Księga dokonań',chapters,index,{el,action}))),1);

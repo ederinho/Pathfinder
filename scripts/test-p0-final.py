@@ -86,7 +86,7 @@ with sync_playwright() as runner:
     expect(last).to_be_checked()
     page.keyboard.press('Escape')
     page.locator('[data-tab=history]').click()
-    page.locator('#diaryArchive summary').click()
+    page.get_by_role('button',name='Archiwum Dawne prywatne wpisy').click()
     archive = page.locator('#oldDiary')
     next_page = archive.get_by_role('button', name='Następna')
     for _ in range(29):

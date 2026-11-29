@@ -1,3 +1,4 @@
+import {chronicleLibrary} from './chronicle-library-921.js';
 import {physicalBoard,physicalContract} from './guild-physical-921.js';
 import {formSteps} from './form-wizard-921.js';
 import {textPages,viewPages,playerPageSize} from './view-pages-921.js';
@@ -40,7 +41,13 @@ window.addEventListener('beforeunload',e=>{if($('archiveStatus').textContent!=='
 
 function el(tag,txt,cls){let e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}function bar(x){let p=el('progress');p.max=100;p.value=x%100;return p}function completion(q){return data.log.find(l=>l.id===q.id&&(q.type!=='daily'||day(l.time)===day()))}function resetDaily(){let changed=false;for(let q of data.quests)if(q.type==='daily'&&q.stepDay!==day()){q.steps.forEach(s=>s.done=false);q.stepDay=day();changed=true}if(changed)save()}
 const chronUI={year:new Date().getFullYear(),month:new Date().getMonth(),range:1,selected:null,open:new Set(),limit:20};
-function renderChronicles(){renderChronicle($('chronicles'),data,chronUI,{el,action,stats,allocation,chronKey,chronMetrics,day,redraw:renderChronicles,questTitle:l=>deedRecord(l,data.quests,templateTitle).questTitle});if(data.storyWorld?.finished){const note=el('p','✦ Kampania autorska · Prolog ukończony','cinematic-story-note');$('chronicles').prepend(note)}if(data.beyond?.chapter.finished)$('chronicles').prepend(el('p','✦ Kampania autorska · Brzeziny · dzień 7 · Przynależność','cinematic-story-note'));renderBook($('chronicles'),data,{el,action,onStart:()=>economyCommit(n=>startCycle(n)),onSaveChapter:c=>economyCommit(n=>saveBookChapter(n,c)),templateTitle})}
+const diaryArchive=$("diaryArchive");
+function renderChronicles(){
+ const root=$('chronicles');
+ renderChronicle(root,data,chronUI,{el,action,stats,allocation,chronKey,chronMetrics,day,redraw:renderChronicles,questTitle:l=>deedRecord(l,data.quests,templateTitle).questTitle});
+ renderBook(root,data,{el,action,onStart:()=>economyCommit(n=>startCycle(n)),onSaveChapter:c=>economyCommit(n=>saveBookChapter(n,c)),templateTitle});
+ chronicleLibrary(root,diaryArchive,{el,action});
+}
 function render(){if(restoring)return;renderOrigins();renderJourney();settleExpired();resetDaily();renderBestiary();renderChronicles();let total=data.log.reduce((s,l)=>s+l.xp,0),level=1+Math.floor(total/100),rank=level<5?'Nowicjusz':level<10?'Adept':level<25?'Weteran':'Legenda';renderBoard();renderCharacter(total,level,rank);renderAttributeStats()}
 // Prevent WebView long-press and drag behavior on game scenery, not on editable controls.
 document.addEventListener('contextmenu',e=>{if(e.target instanceof Element&&!e.target.closest('input,textarea,[contenteditable=true],.selectable,a'))e.preventDefault()});
@@ -448,12 +455,12 @@ d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
 function renderJourney(){let root=$('journey');if(!root)return;data.rituals??=[];data.diary??=[];root.replaceChildren(el('h2','Rytuały wędrowca'));const personal=cycle(data);const tracker=el('section',undefined,'book-cover');tracker.append(el('strong',personal.started?'Dzień osobisty '+personal.day+' / 66':'66 dni własnej drogi'),el('p',personal.started?personal.ritualDays+' dni z rytuałem · bez kar za przerwy':'Rozpocznij cykl niezależny od fabuły.','muted'));if(!personal.started)tracker.append(action('Rozpocznij cykl',async()=>{if(confirm('Rozpocząć cykl od dzisiaj?'))try{await economyCommit(n=>startCycle(n))}catch{alert('Nie zapisano cyklu.')}}));root.append(tracker);let active=data.rituals.filter(r=>!r.paused&&r.days.includes(new Date().getDay()));let info=action('i',()=>{hint.hidden=!hint.hidden;info.setAttribute('aria-expanded',String(!hint.hidden))},'info-dot'),hint=el('p','Rytuały odnawiają się zgodnie z wybranymi dniami. Za pominięcie nie ma kar. EXP za ukończenie może zostać podzielone między atrybuty.','muted');hint.hidden=true;info.setAttribute('aria-label','Informacje o rytuałach');info.setAttribute('aria-expanded','false');let heading=el('div',undefined,'ritual-status');heading.append(el('p',active.filter(ritualDone).length+' / '+active.length+' wykonanych','gold'),info);root.append(heading,hint,action('Dodaj rytuał',()=>ritualEditor()));const activeEntries=[];for(let r of active){let a=el('article');a.append(el('strong',r.name),el('p',[r.stat,...(r.extra||[])].map(i=>stats[i]).join(' + ')+' · '+r.xp+' EXP łącznie'),action(ritualDone(r)?'✓ Wykonano':'Wykonaj',()=>ritualReward(r),'primary'));a.lastChild.disabled=ritualDone(r);activeEntries.push(a)}if(activeEntries.length){const pages=el('div');root.append(pages);viewPages(pages,activeEntries,playerPageSize(107,1,4),currentRitualPage);}let manage=el('details');manage.append(el('summary','Zarządzaj rytuałami'));for(let r of data.rituals){let a=el('article');a.append(el('strong',r.name+(r.paused?' · zawieszony':'')),action('Edytuj',()=>ritualEditor(r)),action(r.paused?'Wznów':'Zawieś',()=>{let n=structuredClone(data);n.rituals.find(x=>x.id===r.id).paused=!r.paused;journeyCommit(n)}),action('Usuń',()=>{if(confirm('Usunąć rytuał? EXP pozostanie.')){let n=structuredClone(data);n.rituals=n.rituals.filter(x=>x.id!==r.id);journeyCommit(n)}}));manage.append(a)}if(manage.children.length>1){const entries=[...manage.children].slice(1),pages=el('div');manage.append(pages);viewPages(pages,entries,playerPageSize(107,1,4),manageRitualPage);}root.append(manage);renderOldDiary()}
 const oldDiaryPage={page:0};
 function renderOldDiary(){
- const root=$('oldDiary'), entries=[...data.diary].sort((a,b)=>b.time-a.time);
- $('diaryArchive').hidden=!entries.length;
+ const root=diaryArchive.querySelector('#oldDiary'), entries=[...data.diary].sort((a,b)=>b.time-a.time);
+ diaryArchive.hidden=!entries.length;
  viewPages(root,entries.map((entry,index)=>{
   const card=el('article');
   card.append(action('Odczytaj wpis · '+day(entry.time),()=>openReader('Archiwum dawnych wpisów',
-   entries.map((item,i)=>({title:'Wpis '+(entries.length-i)+' · '+day(item.time),paragraphs:item.text.split(/\n\s*\n/)})),index,{el,action})),
+   entries.map((item,i)=>({id:item.id,title:'Wpis '+(entries.length-i)+' · '+day(item.time),paragraphs:item.text.split(/\n\s*\n/)})),index,{el,action})),
    action('Kopiuj wpis',async()=>{try{await navigator.clipboard.writeText(entry.text)}catch{alert('Nie udało się skopiować.')}}),
    action('Usuń',()=>{if(confirm('Usunąć ten dawny wpis?')){let next=structuredClone(data);next.diary=next.diary.filter(item=>item.id!==entry.id);journeyCommit(next)}}));
   return card;

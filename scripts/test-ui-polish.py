@@ -24,7 +24,7 @@ with sync_playwright() as p:
   for id in ['sound','music','ambient','effects','privacy','ai','backup','updates','general']:
    settings.locator('[data-settings-open='+id+']').click()
    expect(settings.locator('[data-settings-page='+id+']')).to_be_visible()
-   if id=='updates':expect(settings.locator('[data-app-version]')).to_have_text('v0.25.7 · Build 2507')
+   if id=='updates':expect(settings.locator('[data-app-version]')).to_have_text('v0.25.8 · Build 2508')
    settings.get_by_role('button',name='‹ Kategorie').click()
   if out:q.screenshot(path=out/f'ustawienia-{w}x{h}.png')
   settings.locator('#settingsClose').click()
@@ -46,8 +46,8 @@ with sync_playwright() as p:
     expect(dialogue).not_to_have_attribute('data-position',position)
   dialogue.get_by_role('button',name='Wróć do świata').click()
   q.locator('[data-tab=history]').click()
+  q.get_by_role('button',name='Kronika świata Poznana fabuła i wybory').click()
   world=q.locator('.book-volume').first
-  world.locator('summary').click()
   world.get_by_role('button',name='Dzień 1',exact=True).click()
   reader=q.locator('.chronicle-reader')
   expect(reader).to_be_visible()
