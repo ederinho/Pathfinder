@@ -1,5 +1,5 @@
 self.PATHFINDER_OFFLINE = {
-  "revision": "c93dbbfa07d52ee7f6bb",
+  "revision": "084044b033fe29600ce5",
   "files": [
     "app-921.js",
     "archive-921.js",
@@ -10,6 +10,7 @@ self.PATHFINDER_OFFLINE = {
     "art-direction/market.webp",
     "art-direction/sanctuary.webp",
     "art-direction-921.css",
+    "atmosphere-921.css",
     "authored-campaign-921.js",
     "authored-campaign-data-921.js",
     "authored-campaign-ui-921.js",

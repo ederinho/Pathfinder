@@ -1,3 +1,4 @@
+import {playNpcLine} from './living-audio-921.js';
 import {mountDialoguePages} from './dialogue-layout-921.js';
 import {viewPages} from './view-pages-921.js';
 import {narrativeBackdrop} from './immersion-art-921.js';
@@ -141,6 +142,7 @@ export function showAuthoredCampaign(onClose) {
     }
     pager?.stop();
     panel.replaceChildren(title,text,actions,status);
+    if(dialog.open)playNpcLine(dialog,state.id+':'+dialog.dataset.position,line?.type==='direction'?null:speaker,line?.text);
     pager=mountDialoguePages(text,line?.text??'',{animate:true,final:visible=>{actions.hidden=!visible;}});
     panel.scrollTop = 0;
     title.focus();
@@ -187,6 +189,7 @@ export async function showLocalConversation(npc,onClose) {
   function text(value,speaker=profile.name) {
     line.style.fontStyle='';title.textContent=speaker;panel.scrollTop=0;
     pager?.stop();
+    playNpcLine(dialog,speaker+'|'+value,value==='…'?null:speaker,value);
     pager=mountDialoguePages(line,value,{animate:true,final:visible=>{actions.hidden=!visible;}});
   }
   function choices(...controls) { if(controls.length>4)viewPages(actions,controls,3);else actions.replaceChildren(...controls);actions.querySelector('button')?.focus(); }

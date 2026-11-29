@@ -62,6 +62,18 @@ export function locationScene({name,key,art,spots,atlas,back,balances}) {
   }
   toolbar.append(map,reveal);
   if(balances)scene.append(balances);
+  const atmosphere=document.createElement('div');
+  atmosphere.className='location-atmosphere';
+  atmosphere.dataset.location=key;
+  atmosphere.setAttribute('aria-hidden','true');
+  for(let i=0;i<12;i++){
+    const mote=document.createElement('i');
+    mote.style.setProperty('--x',(i*37%94+3)+'%');
+    mote.style.setProperty('--y',(i*19%80+8)+'%');
+    mote.style.setProperty('--delay',(-i*.83)+'s');
+    atmosphere.append(mote);
+  }
+  plane.prepend(atmosphere);
   scene.append(plane,title,toolbar);
   return {scene,title};
 }

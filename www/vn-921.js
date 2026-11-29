@@ -1,3 +1,4 @@
+import {playNpcLine,silenceNpc} from './living-audio-921.js';
 import {fitDialogue} from './dialogue-layout-921.js';
 import {replacePortrait} from './visual-assets-v01.js';
 import {sceneArtwork} from './awakening-art-921.js';
@@ -23,12 +24,13 @@ function render(resize=false){
  stage.dataset.sceneKey=sceneKey;
  const panel=el('section',undefined,'vn-panel');panel.classList.toggle('pilot-narrator',introducing);const title=el('h2',introducing?'Narrator':s.name,'vn-speaker');const line=el('p','','vn-line');line.setAttribute('aria-label',n.lines[cursor.line]);const actions=el('div',undefined,'vn-choices');actions.setAttribute('aria-label','Odpowiedzi');
  const count=readStory().encounters[s.npc]||0,known=count>0;full=known&&cursor.node===s.start&&cursor.line===0&&s.returning?s.returning:n.lines[cursor.line];if(active==='kaelWorldEntry'&&cursor.node===s.start&&cursor.line===0&&readBeyond().chapter.finished)full='Witaj z powrotem. Wieści z Brzezin dotarły do Gildii. Dobrze, że mieszkańcy mogą znów liczyć dni.';if(introducing)full=entrance[entranceIndex];panel.append(title,line,actions);d.replaceChildren(top,stage,panel);d.scrollTop=0;
+ playNpcLine(d,JSON.stringify([d.dataset.theme,cursor.node,cursor.line,entranceIndex]),(introducing?'Narrator':s.name),full);
  const pages=fitDialogue(full,line);
  if(resize)pageIndex=Math.max(0,pages.findLastIndex(page=>page.offset<=pageOffset));
  pageIndex=Math.min(pageIndex,pages.length-1);pageOffset=pages[pageIndex].offset;full=pages[pageIndex].text;line.setAttribute('aria-label',full);units=Array.from(full);shown=0;
  let revealed=false,choicesAt=Infinity;const morePages=pageIndex+1<pages.length;const following=morePages||introducing?true:advance(s,cursor);
  const hint=btn('Dotknij, aby pominąć tekst',tap,'vn-tap-hint');
- function tap(){if(ending||!cursor)return;if(!revealed){reveal();return}if(following){if(morePages){pageIndex++}else{pageIndex=0;if(introducing){entranceIndex=entranceIndex+1<entrance.length?entranceIndex+1:null}else{cursor=following}}render()}}
+ function tap(){if(ending||!cursor)return;if(!revealed){silenceNpc(d);reveal();return}if(following){if(morePages){pageIndex++}else{pageIndex=0;if(introducing){entranceIndex=entranceIndex+1<entrance.length?entranceIndex+1:null}else{cursor=following}}render()}}
  d.onclick=e=>{if(e.target.closest('button,a,input,textarea,select,label,[role=button]'))return;tap()};
  function reveal(){if(revealed)return;revealed=true;stop();shown=units.length;line.textContent=full;actions.replaceChildren();if(following){hint.textContent=pilot&&morePages?'Dalej · '+(pageIndex+1)+'/'+pages.length+' ›':'Dalej ›'}else{hint.textContent='Wybierz odpowiedź';hint.disabled=true;choicesAt=performance.now()+450;n.choices.forEach((v,i)=>{if(v.requires&&count<v.requires)return;const b=btn(v.label,async()=>{if(ending||!cursor||performance.now()<choicesAt)return;const r=choose(s,cursor,i);if(!r)return;if(r.cursor){cursor=r.cursor;pageIndex=0;render()}else if(r.end||r.service){const cb=launch;const npc=s.npc;ending=true;d.querySelectorAll('button').forEach(x=>x.disabled=true);try{if(npc)await recordEncounter(npc)}catch{}finally{ending=false}exit(true);if(r.service)cb?.(r.service)}},'vn-choice');if(pilot){b.dataset.pilotIcon=v.end?'exit':dialogueIcon(v.label);if(v.end)b.classList.add('pilot-end');}actions.append(b)})}}
  if(pageIndex>0)panel.append(btn('‹ Wstecz',()=>{pageIndex--;render()},'pilot-page-button'));panel.append(hint);if(introducing)panel.append(btn('Pomiń wprowadzenie',()=>{entranceIndex=null;pageIndex=0;render()},'pilot-skip-intro'));

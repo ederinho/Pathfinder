@@ -1,0 +1,33 @@
+.location-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+  background: radial-gradient(ellipse at 58% 60%,#db8d3221,transparent 58%);
+  animation: location-glow 8s ease-in-out infinite alternate;
+}
+.location-atmosphere:is([data-location=sanctuary],[data-location=stone]) {
+  background: radial-gradient(ellipse at 57% 42%,#b8a2e528,transparent 54%);
+  color: #d8c3ff;
+}
+.location-atmosphere i {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  color: inherit;
+  box-shadow: 0 0 5px currentColor;
+  opacity: .15;
+  animation: location-mote 8s var(--delay) ease-in-out infinite;
+}
+@keyframes location-glow { from { opacity: .38; } to { opacity: .84; } }
+@keyframes location-mote {
+  0%,100% { opacity: .12; transform: translateY(0); }
+  45% { opacity: .67; transform: translateY(-17px); }
+}
+:is(.fx-off,.living-battery,.atmosphere-paused) .location-atmosphere { display: none; }
+@media (prefers-reduced-motion: reduce) { .location-atmosphere { display: none; } }
+.atmosphere-paused :is(.embers,.atlas-atmosphere) { display: none; }

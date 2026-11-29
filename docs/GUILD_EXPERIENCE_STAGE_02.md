@@ -29,6 +29,12 @@ Pozycje odłożone do końcowego dopracowania, bez przypisywania ich do zakresu 
 - Etap 06 — sprawdzić pozostałe przypadki przewijania paneli, zwłaszcza w rozbudowanych widokach biblioteki i przy otwartej klawiaturze. Zachować płynne przewijanie tekstu czytnika oraz edycję dłuższych pól.
 - Etap 06 — sprawdzić natywny eksport TXT i HTML obu ksiąg na fizycznym Androidzie, w tym arkusz udostępniania, zawartość plików, anulowanie i obsługę błędów.
 
+- Etap 07 — przetestować na fizycznym Androidzie zatrzymanie i wznowienie audio po przejściu w tło, przełączanie lokacji, wyciszenie, animacje i zachowanie preferencji.
+- Etap 07 — przeprowadzić odsłuch na głośniku i słuchawkach, w tym balans czterech kanałów, czytelność pseudomowy i brak przesterowania.
+- Etap 07 — porównać płynność, pamięć i zużycie baterii podczas sesji 15–30 minut z efektami włączonymi i wyłączonymi.
+- Etap 07 — porównać oprawę wizualną i dźwiękową Atmosphere z zatwierdzonym prototypem po uzyskaniu dostępu do pakietu. Sprawdzić poświaty, drobiny, przejścia, motywy i pseudomowę.
+- Etap 07 — przetestować na fizycznym Androidzie wszystkie 13 profili dźwiękowych: Ostatnią Latarnię, Salę Gildii, Kram Rovana, Sanktuarium Wyroczni, Archiwum Edrana, Kwaterę Wędrowca, Dziedziniec, Brzeziny, Warsztat Torvena, Dom Miry, Stary most, Stary młyn i Kamień pod korzeniami. Zweryfikować motyw i otoczenie w każdej lokacji, płynność przełączeń oraz brak zmiany profilu przy otwieraniu menu.
+
 ## Bramka odbiorowa
 
 Etap 02 obejmuje Tablicę, pergamin i Skarbiec w Pathfinder Dev 0.25.3 (2503). Odbiór obejmuje porównanie Tablicy z referencją, dostęp do funkcji, stronicowanie, odłożenie i przyjęcie oferty po zapisie oraz regresję offline. Pełnoekranowa Sala Gildii i pozostałe sceny należą do etapu 03 i wymagają wcześniejszego odbioru etapu 02.

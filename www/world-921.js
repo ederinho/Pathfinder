@@ -1,3 +1,4 @@
+import {setAudioLocation} from './living-audio-921.js';
 import {panorama,silhouette} from './immersion-art-921.js';
 import {locationScene,sanctuaryPilot} from './sanctuary-pilot-921.js';
 import {campaignDay,campaignPosition,canContinueAuthored} from './authored-campaign-921.js';
@@ -47,9 +48,10 @@ function canTravel(id){
  const {visited}=campaignPosition(progress,true);
  return canTravel('road')&&visited.has(villageRooms[id]);
 }
-function motion(){return !window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.body.classList.contains('fx-off')&&!document.body.classList.contains('living-battery')}
+function motion(){return !document.hidden&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.body.classList.contains('fx-off')&&!document.body.classList.contains('living-battery')}
 function cancelTravel(){if(travelTimer!==null)clearTimeout(travelTimer);travelTimer=null;root.classList.remove('world-leaving');root.removeAttribute('aria-busy');root.querySelectorAll('.map-pin,.atlas-destination').forEach(b=>{b.disabled=b.dataset.locked==='true'})}
-function transition(target,enter){if(travelTimer!==null)return;const finish=()=>{cancelTravel();enter();if(motion())root.querySelector('.world-map,.world-scene')?.animate?.([{opacity:.3,transform:'scale(1.025)'},{opacity:1,transform:'scale(1)'}],{duration:440,easing:'cubic-bezier(.2,.65,.2,1)'})};if(!motion()||!mapOpen){finish();return}const map=root.querySelector('.world-map');if(map&&target){const r=map.getBoundingClientRect(),b=target.getBoundingClientRect();map.style.transformOrigin=`${b.left+b.width/2-r.left}px ${b.top+b.height/2-r.top}px`};root.setAttribute('aria-busy','true');root.querySelectorAll('.map-pin,.atlas-destination').forEach(b=>b.disabled=true);root.classList.add('world-leaving');travelTimer=setTimeout(finish,350)}
+function transition(target,enter){if(travelTimer!==null)return;const finish=()=>{cancelTravel();enter();if(motion())root.querySelector('.world-map,.world-scene')?.animate?.([{opacity:.3,transform:'scale(1.012)'},{opacity:1,transform:'scale(1)'}],{duration:440,easing:'cubic-bezier(.2,.65,.2,1)'})};if(!motion()||!mapOpen){finish();return}const map=root.querySelector('.world-map');if(map&&target){const r=map.getBoundingClientRect(),b=target.getBoundingClientRect();map.style.transformOrigin=`${b.left+b.width/2-r.left}px ${b.top+b.height/2-r.top}px`};root.setAttribute('aria-busy','true');root.querySelectorAll('.map-pin,.atlas-destination').forEach(b=>b.disabled=true);root.classList.add('world-leaving');travelTimer=setTimeout(finish,350)}
+let lastSceneLocation;
 function remember(id){if(id!=='sanctuary')mapOpenedFromRoom=false;current=id;try{localStorage.setItem('pathfinder-world-location-v1',id)}catch{}}
 let previousRooms=[];
 function leaveRoom(){
@@ -120,6 +122,7 @@ document.querySelector('main > header').append(previousView,sceneReturn);
 const viewStack=[];
 let activeTab='journal', returning=false;
 function syncHud(){
+ setAudioLocation(current);
  const worldVisible=activeTab==='world';
  document.body.classList.toggle('player-interface-active',['journal','character','bestiary','history'].includes(activeTab));
  document.body.classList.toggle('chronicle-active',activeTab==='history');
@@ -280,6 +283,12 @@ function render(focus=false){
  if(!canTravel(current))remember('guild');
  syncHud();
  root.dataset.location=mapOpen?'':current;
+ const entered=!mapOpen&&lastSceneLocation!==current;
+ lastSceneLocation=mapOpen?null:current;
+ if(entered&&motion())requestAnimationFrame(()=>{
+  if(lastSceneLocation===current&&motion())
+   root.querySelector('.sanctuary-pilot')?.animate([{opacity:.48},{opacity:1}],{duration:420,easing:'ease-out'});
+ });
  if(current==='guild'&&!mapOpen)mapOpen='town';
  if(mapOpen){renderMap();return}
  if(current==='hall'){renderGuildHall(focus);return;}
