@@ -1,4 +1,5 @@
-import {textPages,viewPages} from './view-pages-921.js';
+import {mountDialoguePages} from './dialogue-layout-921.js';
+import {viewPages} from './view-pages-921.js';
 import {narrativeBackdrop} from './immersion-art-921.js';
 import {campaignEnded,campaignMenu} from './authored-campaign-921.js';
 import {hallConversation} from './living-world-data-921.js';
@@ -23,10 +24,10 @@ function button(label, callback) {
 }
 
 export function showAuthoredCampaign(onClose) {
-  let busy = false;
-  const dialog = node('dialog', '', 'pf-vn pf-story authored-scene');
+  let busy = false, pager;
+  const dialog = node('dialog', '', 'pf-vn pf-story authored-scene dialogue-experience');
   dialog.setAttribute('aria-label', 'Kroniki Zapomnianych Dróg');
-  dialog.addEventListener('close', () => { dialog.remove(); onClose?.(); }, {once: true});
+  dialog.addEventListener('close', () => { pager?.stop(); dialog.remove(); onClose?.(); }, {once: true});
   const header = node('header', '', 'vn-top');
   const exit = button('Wróć do świata', () => { if (!busy) dialog.close(); });
   dialog.addEventListener('cancel',event => { if (busy) event.preventDefault(); });
@@ -55,6 +56,7 @@ export function showAuthoredCampaign(onClose) {
       stage.replaceWith(next);
       stage = next;
     }
+    panel.classList.toggle('narrator-panel',!portrait && (speaker==='Narrator'||line?.type==='direction'));
     const title = node('h2', speaker || scene.title, 'vn-speaker');
     title.tabIndex = -1;
     const text = node(line?.type === 'direction' ? 'em' : 'p', line?.text, 'vn-line');
@@ -134,27 +136,12 @@ export function showAuthoredCampaign(onClose) {
         }));
       }
     }
-    const pages = textPages(line?.text??'', innerHeight<=410?320:550);
-    let page = 0;
     if (actions.children.length>5 && !actions.querySelector('input,textarea')) {
       viewPages(actions,[...actions.children],innerHeight<420?3:5);
     }
-    const paging = node('div','','view-page-controls');
-    const previous = button('Poprzednia strona',()=>showPage(page-1));
-    const following = button('Następna strona',()=>showPage(page+1));
-    const counter = node('span');
-    counter.setAttribute('aria-live','polite');
-    paging.append(previous,counter,following);
-    function showPage(index) {
-      page=index;
-      text.textContent=pages[page];
-      actions.hidden=page<pages.length-1;
-      previous.disabled=page===0;
-      following.disabled=page===pages.length-1;
-      counter.textContent=(page+1)+' / '+pages.length;
-    }
-    panel.replaceChildren(title,text,...(pages.length>1?[paging]:[]),actions,status);
-    showPage(0);
+    pager?.stop();
+    panel.replaceChildren(title,text,actions,status);
+    pager=mountDialoguePages(text,line?.text??'',{animate:true,final:visible=>{actions.hidden=!visible;}});
     panel.scrollTop = 0;
     title.focus();
   }
@@ -176,7 +163,7 @@ export async function showLocalConversation(npc,onClose) {
   const greeting = ambient ? null : candidates.length ? candidates[Math.floor(Math.random()*candidates.length)] :
     availableConversation(profile.greetings.map(row=>({...row,npc,location:profile.location})),
       {npc,location:profile.location,day:1,facts:new Map(),recent:memory?.recent??[]});
-  const dialog = node('dialog','','pf-vn pf-story authored-scene');
+  const dialog = node('dialog','','pf-vn pf-story authored-scene dialogue-experience');
   dialog.setAttribute('aria-label',ambient?'Zasłyszana rozmowa':'Rozmowa · '+profile.name);
   const header = node('header','','vn-top');
   const leave = button('Wróć do świata',() => dialog.close());
@@ -187,7 +174,7 @@ export async function showLocalConversation(npc,onClose) {
   const actions = node('div','','vn-choices');
   const title = node('h2',profile.name,'vn-speaker');
   const line = node('p','','vn-line');
-  let busy = false;
+  let busy = false, pager;
   async function save(id,after) {
     if (busy) return;
     busy = true;
@@ -197,8 +184,12 @@ export async function showLocalConversation(npc,onClose) {
     catch { status.textContent = 'Nie udało się zapisać rozmowy.'; }
     finally { controls.forEach(control => control.disabled = false); busy = false; }
   }
-  function text(value,speaker=profile.name) { line.style.fontStyle=''; line.textContent=value; title.textContent=speaker; panel.scrollTop=0; }
-  function choices(...controls) { actions.replaceChildren(...controls); actions.firstElementChild?.focus(); }
+  function text(value,speaker=profile.name) {
+    line.style.fontStyle='';title.textContent=speaker;panel.scrollTop=0;
+    pager?.stop();
+    pager=mountDialoguePages(line,value,{animate:true,final:visible=>{actions.hidden=!visible;}});
+  }
+  function choices(...controls) { if(controls.length>4)viewPages(actions,controls,3);else actions.replaceChildren(...controls);actions.querySelector('button')?.focus(); }
   function options(items,after) {
     return items.map(item => button(item.label,() => {
       if (item.service) { dialog.close(); document.getElementById(item.service)?.click(); return; }
@@ -238,10 +229,10 @@ export async function showLocalConversation(npc,onClose) {
   }
   panel.append(title,line,actions,status);
   const portrait = npc;
-  const theme = {torven:'workshop',mira:'herbalist'}[npc] ?? profile.location;
+  const theme = document.getElementById('world')?.dataset.location || ({torven:'workshop',mira:'herbalist'}[npc] ?? profile.location);
   dialog.append(header,sceneArtwork(theme,portrait),panel);
   dialog.addEventListener('cancel',event => { if (busy) event.preventDefault(); });
-  dialog.addEventListener('close',() => {dialog.remove();onClose?.();},{once:true});
+  dialog.addEventListener('close',() => {pager?.stop();dialog.remove();onClose?.();},{once:true});
   document.body.append(dialog);
   dialog.showModal();
   if (ambient) {

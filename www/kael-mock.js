@@ -3,7 +3,7 @@ import {replacePortrait, visualIcon} from './visual-assets-v01.js';
 import {activeOrigin,consultationToken,openServerSettings} from './server-921.js';
 import {responseEditor,consultationTabs,setupScene,heading as sceneHeading,speech,quickReplies,chapterButton,personas} from './living-characters-921.js';
 // PF_KAEL_CONTRACT_ENGINE_1
-import {offerKaelContracts,readKaelMemory,writeKaelMemory,kaelHistory,kaelProfileDraft,kaelVisitOffer,settleKaelVisit,latestApprovedChapter} from './app-921.js';
+import {offerKaelContracts,readKaelMemory,writeKaelMemory,kaelHistory,kaelProfileDraft,kaelVisitOffer,settleKaelVisit,latestApprovedChapter,recoverDialogueArchive} from './app-921.js';
 import {stats} from './core-921.js';
 import {contractXP} from './kael-contracts.js';
 (() => {
@@ -62,15 +62,16 @@ import {contractXP} from './kael-contracts.js';
     label('Twoje słowa',msg),quickReplies('kael',msg),chapter,label('Czas na kontrakty (min)',mins),notice,sharing,send,
   ]);
   const edit=make('button','Odpowiedz własnymi słowami');
-  edit.type='button';edit.onclick=()=>{if(!busy&&!saving&&!vaultBusy&&!editor.open){editor.showModal();msg.focus();}};
+  edit.type='button';edit.onclick=()=>{if(!busy&&!saving&&!vaultBusy&&!pending&&!editor.open){editor.showModal();msg.focus();}};
   const connection=make('button','Ustawienia Dev · autoryzacja');
   connection.type='button';connection.onclick=()=>openServerSettings();
   composer.append(edit,editor);
-  section.append(heading,price,status,consultationTabs([
+  const retry=make('button','Ponów zapis odpowiedzi bez API');retry.hidden=true;retry.type='button';
+  section.append(heading,price,status,retry,consultationTabs([
     ['Rozmowa',[greeting,result,composer,next]],['Pamięć',[memory]],['Prywatność',[disclosure,connection]],
   ],{}));
   dialog.append(replacePortrait(setupScene(dialog,'kael'),'kael'),section);document.body.append(dialog);
-  let busy=false, saving=false, generation=0, opening=0, vaultBusy=false;
+  let pending=null,busy=false, saving=false, generation=0, opening=0, vaultBusy=false;
 
   button.onclick=async()=>{
     if(dialog.open||busy||saving||vaultBusy)return;
@@ -79,18 +80,27 @@ import {contractXP} from './kael-contracts.js';
     populate(readKaelMemory());
     shareMemory.checked=shareHistory.checked=false;
     sharing.open=false;memory.open=false;disclosure.open=false;memoryStatus.textContent='';
-    refreshPreview();showPrice();composer.hidden=false;greeting.hidden=false;next.hidden=true;
+    refreshPreview();showPrice();retry.hidden=!pending;
+    if(pending)status.textContent='Odpowiedź czeka na ponowienie zapisu bez API.';
+    composer.hidden=false;greeting.hidden=false;next.hidden=true;
     chapter.disabled=!latestApprovedChapter();dialog.showModal();
     vaultBusy=true;send.disabled=true;
     try{const value=await consultationToken(cap,origin);if(o===opening)token=value;}
     catch{status.textContent='Autoryzacja jest dostępna w ustawieniach Dev.';}
     finally{vaultBusy=false;send.disabled=false;}
   };
+  retry.onclick=async()=>{
+    if(!pending||busy||saving)return;
+    busy=true;retry.disabled=true;
+    try{await recoverDialogueArchive();await pending();}
+    catch{status.textContent='Zapis nadal nieudany. Nie wysłano nowego zapytania.';}
+    finally{busy=false;retry.disabled=false;}
+  };
   close.onclick=()=>{if(!saving&&!busy&&!vaultBusy)dialog.close()};
   dialog.oncancel=e=>{if(saving||busy||vaultBusy)e.preventDefault()};
-  dialog.onclose=()=>{if(editor.open)editor.close();generation++;opening++;msg.value='';token='';shareMemory.checked=shareHistory.checked=false;preview.textContent='{}';profile.value=goals.value=preferences.value='';result.replaceChildren();status.textContent='';};
+  dialog.onclose=()=>{if(editor.open)editor.close();generation++;opening++;token='';shareMemory.checked=shareHistory.checked=false;preview.textContent='{}';profile.value=goals.value=preferences.value='';result.replaceChildren();status.textContent='';};
   send.onclick=async()=>{
-    if(busy||saving||vaultBusy||composer.hidden)return;
+    if(busy||saving||vaultBusy||pending||composer.hidden)return;
     const t=token.trim(), m=msg.value.trim(), n=Number(mins.value);
     result.replaceChildren();
     if(!/^[a-f0-9]{64}$/i.test(t)||!m||m.length>2000||mins.value===''||!Number.isInteger(n)||n<0||n>240){if(!/^[a-f0-9]{64}$/i.test(t)){
@@ -105,7 +115,7 @@ import {contractXP} from './kael-contracts.js';
     if(!offer.allowed){status.textContent='Brak Pieczęci lub dzienny limit 3 konsultacji. Wróć jutro.';return;}
     if(offer.kind==='seal'&&!confirm('Wydać 1 Pieczęć Gildii za poprawną odpowiedź Kaela?'))return;
     const receipt=crypto.randomUUID();
-    editor.close();busy=true;send.disabled=true;status.textContent='Łączenie z Kaelem…';const g=++generation, started=performance.now();
+    editor.close();busy=true;send.disabled=true;status.textContent='Łączenie z Kaelem…';let g=++generation;const started=performance.now();
     try{
       const r=await http.request({url:origin+'/v1/guild/consult',method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+t},data:{message:m,availableMinutes:n,context:ctx},connectTimeout:5000,readTimeout:60000,disableRedirects:true,responseType:'json'});
       if(g!==generation)return;
@@ -113,7 +123,11 @@ import {contractXP} from './kael-contracts.js';
       const b=typeof r.data==='string'?JSON.parse(r.data):r.data;
       if(b?.schema!=='pathfinder-guild-response-v1'||!['mock','openai'].includes(b.mode)||b.npc!=='kael'||typeof b.dialogue!=='string'||!Array.isArray(b.contracts)||b.contracts.length>3||(!Number.isFinite(b.usage?.apiCost)||b.usage.apiCost<0||(b.mode==='mock'&&b.usage.apiCost!==0)||(b.mode==='openai'&&b.usage.currency!=='USD'))||!b.contracts.every(c=>c&&typeof c.title==='string'&&typeof c.action==='string'&&typeof c.completion==='string'&&Number.isInteger(c.minutes)&&c.minutes>0)||b.contracts.reduce((s,c)=>s+c.minutes,0)>n){status.textContent='Nieprawidłowa odpowiedź testowa.';return;}
       const elapsed=((performance.now()-started)/1000).toFixed(1);
-      try{await settleKaelVisit(receipt,startedAt,offer.kind)}catch{status.textContent='Odpowiedź AI dotarła, ale rozliczenie lokalne nie powiodło się. Nie pokazano kontraktów. Sprawdź archiwum. Zapytanie mogło wygenerować koszt API.';return;}
+      pending=async()=>{
+      g=generation;
+      try{await settleKaelVisit(receipt,startedAt,offer.kind)}
+      catch{retry.hidden=false;status.textContent='Odpowiedź dotarła. Zapis nie powiódł się. Możesz ponowić sam zapis, bez kolejnego zapytania AI.';return;}
+      pending=null;retry.hidden=true;
       showPrice();
       if(g!==generation)return;
       result.append(speech('kael',b.dialogue,true));composer.hidden=true;greeting.hidden=true;next.hidden=false;section.scrollTop=0;
@@ -163,7 +177,10 @@ import {contractXP} from './kael-contracts.js';
         };
       }
       viewPages(result,[...result.children],1);
+      msg.value='';
       status.textContent=(offer.kind==='free'?'Wizyta darmowa':'Wydano 1 Pieczęć')+' · '+b.mode.toUpperCase()+' · '+elapsed+' s · szac. '+b.usage.apiCost.toFixed(6)+' USD · pozostałe próby: '+b.usage.remainingAttempts;
+      };
+      await pending();
     }catch{if(g===generation)status.textContent='Nie udało się połączyć. Sprawdź aktywny serwer, internet lub USB.';}
     finally{busy=false;send.disabled=false;}
   };

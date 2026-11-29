@@ -1,5 +1,5 @@
 self.PATHFINDER_OFFLINE = {
-  "revision": "cbfd09560ea803e72282",
+  "revision": "456eb119b5bb74c2f5e1",
   "files": [
     "app-921.js",
     "archive-921.js",
@@ -50,6 +50,8 @@ self.PATHFINDER_OFFLINE = {
     "dialogue-art/parchment.webp",
     "dialogue-art/slate.webp",
     "dialogue-art/vellum-edge.webp",
+    "dialogue-experience-921.css",
+    "dialogue-layout-921.js",
     "dialogue-pilot-921.css",
     "dialogue-pilot-921.js",
     "economy-921.js",

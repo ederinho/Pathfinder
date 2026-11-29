@@ -151,10 +151,30 @@ with sync_playwright() as runner:
                 edit.click()
                 expect(reply.locator('textarea')).to_have_value('To syntetyczny szkic do weryfikacji.')
                 print('PASS błąd połączenia i podwójne kliknięcie wysyłki',flush=True)
+            if width==640:
+                page.evaluate("""() => {
+                  window.qaOriginalPut=IDBObjectStore.prototype.put;
+                  IDBObjectStore.prototype.put=function(){throw Error('synthetic dialogue write failure')};
+                }""")
             reply.get_by_role('button',name='Poproś o kontrakty · AI' if npc=='kael' else 'Porozmawiaj',exact=True).click()
+            if width==640:
+                retry=dialogue.get_by_role('button',name='Ponów zapis odpowiedzi bez API')
+                expect(retry).to_be_visible()
+                count=len(page.evaluate('qaRequests'))
+                page.evaluate('() => { IDBObjectStore.prototype.put=window.qaOriginalPut; }')
+                retry.click()
+                assert len(page.evaluate('qaRequests'))==count
+                print('PASS zapis odpowiedzi '+npc+' po błędzie IndexedDB, bez ponownego żądania',flush=True)
             expect(dialogue.locator('.lc-line').filter(has_text='To próbna odpowiedź narracyjna.').first).to_be_visible()
             expect(dialogue.get_by_role('button',name='Dalej ›').first).to_be_visible()
             shot('rozmowa-'+npc)
+            if npc=='oracle':
+                dialogue.get_by_role('button',name='Historia',exact=True).click()
+                dialogue.get_by_role('button',name='Czytaj całą rozmowę').click()
+                reader=page.get_by_role('dialog',name='Historia rozmowy z Wyrocznią')
+                expect(reader.locator('article')).to_contain_text('To próbna odpowiedź narracyjna')
+                shot('historia-wyroczni')
+                reader.get_by_role('button',name='Zamknij czytnik').click()
             page.keyboard.press('Escape')
             expect(dialogue).not_to_be_visible()
         requests=page.evaluate('qaRequests')[1 if width==640 else 0:]

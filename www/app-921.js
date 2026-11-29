@@ -35,6 +35,7 @@ function persist(next){let task=queueArchive(next);task.catch(()=>{});return tas
 function save(){persist(data)}
 watchArchive(({pending,failure})=>{let p=$('archiveStatus');p.textContent=failure?'Błąd zapisu: '+failure.message+' Wyeksportuj kopię przed zamknięciem.':pending?'Zapisywanie w archiwum…':'Zapis lokalny · IndexedDB';p.classList.toggle('gold',!!failure);p.closest('.archive-footer').classList.toggle('archive-ok',!pending&&!failure);$('archiveRetry').hidden=!failure||!!failure.conflict||!!pending;});
 $('archiveRetry').onclick=()=>save();
+export async function recoverDialogueArchive(){if(!$('archiveRetry').hidden)await persist(data);}
 window.addEventListener('beforeunload',e=>{if($('archiveStatus').textContent!=='Zapis lokalny · IndexedDB'){e.preventDefault();e.returnValue=''}});
 
 function el(tag,txt,cls){let e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}function bar(x){let p=el('progress');p.max=100;p.value=x%100;return p}function completion(q){return data.log.find(l=>l.id===q.id&&(q.type!=='daily'||day(l.time)===day()))}function resetDaily(){let changed=false;for(let q of data.quests)if(q.type==='daily'&&q.stepDay!==day()){q.steps.forEach(s=>s.done=false);q.stepDay=day();changed=true}if(changed)save()}

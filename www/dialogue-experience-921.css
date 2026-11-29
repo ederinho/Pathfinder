@@ -1,0 +1,76 @@
+.dialogue-measure {
+ position:absolute; visibility:hidden; pointer-events:none; inset:auto auto auto -9999px; padding:0; border:0;
+}
+pf-speech { display:block; }
+dialog.dialogue-experience[open] {
+ position:fixed; inset:0; margin:0; padding:0; width:100%; height:100%; max-width:none; max-height:none;
+ border:0; border-radius:0; display:flex; flex-direction:column; overflow:clip; isolation:isolate;
+ background:#150f12; color:#f2e4d2;
+}
+dialog.dialogue-experience .vn-stage {
+ position:absolute; inset:0; z-index:-1; width:100%; height:100%; border:0; border-radius:0;
+}
+dialog.dialogue-experience .vn-stage .immersion-vn-background { object-fit:cover; }
+dialog.dialogue-experience .vn-stage .awakening-portrait {
+ position:absolute; inset:auto auto 0 1%; width:38%; height:88%; max-height:none; max-width:none;
+ object-fit:contain; object-position:bottom; filter:drop-shadow(0 5px 10px #1009158a);
+}
+dialog.dialogue-experience .vn-stage .awakening-portrait:not(.immersion-silhouette) { height:65%; }
+dialog.dialogue-experience .vn-top {
+ position:relative; inset:auto; display:flex; width:auto; min-height:44px; padding:4px max(8px,env(safe-area-inset-right));
+ margin:0; justify-content:space-between; align-items:center; border:0; box-shadow:none;
+ background:linear-gradient(#150e13d9,transparent);
+}
+dialog.dialogue-experience :is(.vn-panel, .lc-stage + section) {
+ position:relative; inset:auto; flex:0 1 auto; align-self:flex-end;
+ width:min(64%,740px); min-width:0; min-height:0; max-height:calc(100dvh - 56px);
+ margin:auto max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 0;
+ padding:clamp(10px,2dvh,20px); overflow:auto; overscroll-behavior:contain;
+ color:#f2e4d2; border:1px solid #a6875f80; border-radius:5px;
+ background:linear-gradient(125deg,#211813f5,#171015ef); box-shadow:0 9px 26px #0a0609a8;
+}
+dialog.dialogue-experience .vn-panel:is(.narrator-panel,.pilot-narrator) {
+ align-self:center; width:min(84%,770px); margin-inline:auto;
+}
+dialog.dialogue-experience :is(.narrator-panel,.pilot-narrator) .vn-line { font-style:italic; }
+dialog.dialogue-experience :is(.vn-speaker,.lc-heading h3) {
+ color:#f4d299; font:600 clamp(1.2rem,4.8dvh,2.3rem)/1.05 Georgia,serif; margin:0 0 5px;
+}
+dialog.dialogue-experience :is(.vn-line,.lc-line) {
+ font:clamp(.9rem,3.8dvh,1.18rem)/1.32 Georgia,serif; white-space:pre-wrap;
+ overflow-wrap:anywhere; margin:4px 0;
+}
+dialog.dialogue-experience :is(.vn-choices,.lc-choices) {
+ margin:3px 0; gap:4px;
+}
+dialog.dialogue-experience :is(.vn-choices,.lc-heading,.dialogue-pages,.consultation-navigation) button {
+ min-height:44px; width:auto; margin:0; padding:4px 8px;
+}
+dialog.dialogue-experience .dialogue-pages { justify-content:flex-end; padding:0; margin:3px 0; }
+dialog.dialogue-experience :is(.view-page-controls,.vn-choices)[hidden] { display:none!important; }
+dialog.dialogue-experience .lc-heading {
+ position:static; background:none; min-height:0; padding:0; border:0; box-shadow:none;
+}
+dialog.dialogue-experience .lc-price { margin:2px 0; }
+@media (orientation:portrait) {
+ dialog.dialogue-experience .vn-stage .awakening-portrait {
+   inset:7% auto auto 15%; width:70%; height:47%; object-position:center bottom;
+ }
+ dialog.dialogue-experience :is(.vn-panel,.lc-stage + section) {
+   align-self:center; width:calc(100% - 16px); margin: auto auto max(8px,env(safe-area-inset-bottom));
+   max-height:56dvh;
+ }
+}
+dialog.dialogue-experience .lc-speech {
+ margin:3px 0; padding:4px 0; border:0; border-radius:0;
+ background:transparent; color:#f2e4d2; box-shadow:none; text-shadow:none;
+}
+dialog.dialogue-experience .lc-speech :is(.lc-line,.lc-speaker) { color:inherit; text-shadow:none; }
+dialog.dialogue-experience .lc-speaker { display:none; }
+dialog.dialogue-experience .lc-notice { margin-block:4px; }
+dialog.dialogue-experience .lc-turn-card { padding:4px 0; border:0; background:none; }
+dialog.dialogue-experience .dialogue-reveal { min-height:44px; margin:3px 0; width:auto; }
+dialog.dialogue-experience .dialogue-reveal[hidden] { display:none; }
+dialog.dialogue-experience .vn-stage .awakening-portrait {
+ display:block; transform:none;
+}

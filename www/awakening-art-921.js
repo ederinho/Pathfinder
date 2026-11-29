@@ -9,7 +9,9 @@ export function sceneArtwork(theme,portrait){
   stage.className='vn-stage awakening-stage';
   stage.dataset.art=themes.has(theme)?theme:'hall';
   stage.setAttribute('aria-hidden','true');
-  const backdrop=panorama(theme==='village'?'road':theme==='guild'?'hall':theme);
+  const room=theme==='village'?'road':theme==='guild'?'hall':theme;
+  const backdrop={hall:'./living-locations-v1/scenes/guild-hall.webp',
+    sanctuary:'./living-locations-v1/scenes/oracle-sanctuary.webp'}[room]??panorama(room);
   if(backdrop){
     const art=document.createElement('img');
     art.src=backdrop;
@@ -19,7 +21,7 @@ export function sceneArtwork(theme,portrait){
     art.addEventListener('error',()=>art.remove(),{once:true});
     stage.append(art);
   }
-  const sprite=silhouette(portrait);
+  const sprite=portrait==='oracle'?'./living-locations-v1/characters/oracle.webp':silhouette(portrait);
   if(sprite||portraits.has(portrait)){
     const img=document.createElement('img');
     img.className='awakening-portrait';

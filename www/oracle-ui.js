@@ -1,8 +1,9 @@
+import {openReader} from './book-921.js';
 import {viewPages} from './view-pages-921.js';
 import {visualIcon} from './visual-assets-v01.js';
 import {activeOrigin,consultationToken,openServerSettings} from './server-921.js';
 import {responseEditor,consultationTabs,setupScene,heading as sceneHeading,speech,quickReplies,chapterButton,fold,personas} from './living-characters-921.js';
-import {readOracle,oracleOffer,startOracle,finishOracle,eraseOracle,saveOracleTurn,saveOracleMemory,offerOracleCampaign,latestApprovedChapter} from './app-921.js';
+import {readOracle,oracleOffer,startOracle,finishOracle,eraseOracle,saveOracleTurn,saveOracleMemory,offerOracleCampaign,latestApprovedChapter,recoverDialogueArchive} from './app-921.js';
 import {validTurn,ORACLE_MAX} from './oracle-921.js';
 const cap=window.Capacitor;
 if(cap?.isNativePlatform?.()&&cap.getPlatform()==='android'){
@@ -78,14 +79,19 @@ if(cap?.isNativePlatform?.()&&cap.getPlatform()==='android'){
       pending=null;change(()=>eraseOracle(s.id),'Rozmowa usunięta.');
     }
   })));
-  const groups=[['Rozmowa',dialogue],...(archive?[['Historia',[archive]]]:[]),['Pamięć',memories],
+  const history=s?.turns.length?[btn('Czytaj całą rozmowę',()=>{
+    const chapters=s.turns.map((turn,index)=>({title:'Wymiana '+(index+1),
+     paragraphs:['Wędrowiec',turn.message,'Wyrocznia',turn.dialogue]}));
+    openReader('Historia rozmowy z Wyrocznią',chapters,chapters.length-1,{el,action:btn});
+  }),...(archive?[archive]:[])]:[];
+  const groups=[['Rozmowa',dialogue],...(history.length?[['Historia',history]]:[]),['Pamięć',memories],
     ['Prywatność',[btn('Ustawienia Dev · autoryzacja',()=>openServerSettings())]]];
   section.append(consultationTabs(groups,consultationView));
   if(pending)for(const b of section.querySelectorAll('button'))if(['Porozmawiaj','Zakończ konsultację','Rozpocznij nową konsultację'].includes(b.textContent))b.disabled=true;
   const out=el('p',status);out.className='lc-notice';out.setAttribute('role','status');section.append(out);
   section.scrollTop=newReply?0:pos;
  }
- async function retry(){if(!pending||busy)return;lock(true);try{await saveOracleTurn(pending.payload);status=pending.status;pending=null;draft=''}catch{status='Zapis nadal nieudany. Nie wysłano nowego zapytania.'}finally{busy=false;draw()}}
+ async function retry(){if(!pending||busy)return;lock(true);try{await recoverDialogueArchive();await saveOracleTurn(pending.payload);status=pending.status;pending=null;draft=''}catch{status='Zapis nadal nieudany. Nie wysłano nowego zapytania.'}finally{busy=false;draw()}}
  async function send(s){if(busy||pending)return;const msg=draft.trim(),t=token;if(!/^[a-f0-9]{64}$/i.test(t)||!msg||msg.length>800){status='Sprawdź wiadomość (maks. 800 znaków) i token w ustawieniach Dev. Po zmianie tokenu otwórz rozmowę ponownie.';draw();return;}const startedAt=Date.now(),offer=oracleOffer(startedAt);if(!s.turns.length&&(!offer.allowed||(offer.kind==='shard'&&!confirm('Wydać 1 Odłamek po pierwszej poprawnej odpowiedzi?')))){status='Nie rozpoczęto płatnej konsultacji.';draw();return;}
   const ctx={message:msg,history:s.turns.map(x=>({message:x.message,dialogue:x.dialogue})),memory:share?readOracle().memory:null};
   lock(true);status='Łączenie…';section.querySelector('[role=status]').textContent=status;const start=performance.now();try{
@@ -94,7 +100,7 @@ if(cap?.isNativePlatform?.()&&cap.getPlatform()==='android'){
    const b=typeof r.data==='string'?JSON.parse(r.data):r.data,turn={message:msg,dialogue:b?.dialogue,campaign:b?.campaign,memory:share?b?.memory:''};
    if(b?.schema!=='pathfinder-oracle-response-v1'||b.npc!=='oracle'||!['mock','openai'].includes(b.mode)||!validTurn(turn)||!Number.isFinite(b.usage?.apiCost)||b.usage.apiCost<0||(b.mode==='mock'&&b.usage.apiCost!==0)){status='Niepoprawna odpowiedź; nie pobrano waluty.';return;}
    metrics=b.mode.toUpperCase()+' · '+((performance.now()-start)/1000).toFixed(1)+' s · szac. '+b.usage.apiCost.toFixed(6)+' USD';if(!lastShown)lastShown='new';pending={payload:{sessionId:s.id,index:s.turns.length,turn,startedAt,kind:offer.kind},status:'Odpowiedź zapisana · '+metrics};
-   try{await saveOracleTurn(pending.payload);status=pending.status;pending=null;draft=''}catch{status='Odpowiedź dotarła, ale zapis nie powiódł się. Ponów sam zapis, nie zapytanie API.';}
+   try{await recoverDialogueArchive();await saveOracleTurn(pending.payload);status=pending.status;pending=null;draft=''}catch{status='Odpowiedź dotarła, ale zapis nie powiódł się. Ponów sam zapis, nie zapytanie API.';}
   }catch{status='Błąd połączenia. Sprawdź serwer, internet lub USB. Możliwy koszt API.'}finally{busy=false;draw()}
  }
  }

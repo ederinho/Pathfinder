@@ -9,7 +9,7 @@ origin = 'http://pathfinder.test'
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path='/usr/bin/chromium')
     for width, height in [(844,390), (390,844)]:
-        context = browser.new_context(offline=True,viewport={'width':width,'height':height})
+        context = browser.new_context(offline=True,reduced_motion='reduce',viewport={'width':width,'height':height})
         def assets(route):
             target = urlsplit(route.request.url)
             if target.netloc != urlsplit(origin).netloc:
@@ -183,6 +183,9 @@ with sync_playwright() as p:
         if width==844:
             # Exercise the real merchant service and callback from the new campaign.
             for _ in range(160):
+                paging=dialogue.get_by_role('button',name='Następna strona',exact=True)
+                while paging.is_visible() and paging.is_enabled():
+                    paging.click()
                 scene=dialogue.get_attribute('data-scene')
                 if scene=='I.10.shop':
                     dialogue.get_by_role('button',name='Otwórz sklep').click()
@@ -194,15 +197,24 @@ with sync_playwright() as p:
                     page.locator('[data-dest=market]').click()
                     page.locator('#world [data-hotspot=rovan]').click()
                     page.locator('.scene-context').get_by_role('button',name='Pogawędka z Rovanem').click()
-                    dialogue.get_by_role('button',name='Wysłuchaj powitania').click()
-                    dialogue.get_by_role('button',name='Przejdź do rozmowy').click()
-                    dialogue.get_by_role('button',name='Cisza',exact=True).click()
-                    dialogue.get_by_role('button',name='Dalej',exact=True).click()
+                    def local_action(label):
+                        text_next=dialogue.get_by_role('button',name='Następna strona',exact=True)
+                        while text_next.is_visible() and text_next.is_enabled():
+                            text_next.click()
+                        target=dialogue.get_by_role('button',name=label,exact=True)
+                        choices_next=dialogue.get_by_role('button',name='Następna',exact=True)
+                        while not target.is_visible() and choices_next.is_visible() and choices_next.is_enabled():
+                            choices_next.click()
+                        target.click()
+                    local_action('Wysłuchaj powitania')
+                    local_action('Przejdź do rozmowy')
+                    local_action('Cisza')
+                    local_action('Dalej')
                     expect(dialogue.locator('.vn-line')).to_contain_text('Krzesło przy oknie jest chwiejne')
-                    dialogue.get_by_role('button',name='Dalej',exact=True).click()
+                    local_action('Dalej')
                     expect(dialogue.locator('.vn-line')).to_contain_text('muzyka kramu')
                     break
-                actions=dialogue.locator('.vn-choices button:enabled')
+                actions=dialogue.locator('.vn-choices button:visible:enabled')
                 target=dialogue.get_by_role('button',name='Dalej',exact=True)
                 if not target.count() and scene=='I.02':
                     target=dialogue.get_by_role('button',name='Pozostać bezimiennym')

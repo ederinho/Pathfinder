@@ -19,6 +19,7 @@ Pozycje odłożone do końcowego dopracowania, bez przypisywania ich do zakresu 
 - Spójność sylwetek i portretów NPC.
 - Spójność tła lokacji podczas dialogów.
 - Dopracowanie rozmieszczenia przycisków przy krawędziach ekranu.
+- Etap 04 — ograniczyć lokalne przewijanie rozbudowanych widoków pamięci i propozycji Kaela oraz Wyroczni, szczególnie przy małej wysokości ekranu i otwartej klawiaturze. Zachować dostęp do edycji, zgód i zatwierdzenia propozycji.
 
 ## Bramka odbiorowa
 
