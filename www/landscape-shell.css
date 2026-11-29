@@ -1,0 +1,691 @@
+#journalQuestPreview { display: none; }
+
+/* The portrait document remains scrollable. Landscape owns its scroll areas. */
+@media (orientation: landscape) and (min-width: 600px) {
+  body { overflow: hidden; }
+  #splash { max-height: 100dvh; }
+  body > main {
+    --shell-rail: clamp(130px,19vw,222px);
+    display: grid;
+    grid-template-columns: var(--shell-rail) minmax(0,1fr);
+    grid-template-rows: 48px minmax(0,1fr) auto;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    min-height: 0;
+    margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    box-sizing: border-box;
+    gap: 0;
+    background: #121310;
+  }
+  body > main > header {
+    grid-area: 1 / 1 / 2 / -1;
+    min-height: 0;
+    padding: 0 8px;
+    margin: 0;
+    background: linear-gradient(#201e18e8,#121310eb), var(--visual-textures-leather-black,none);
+  }
+  body > main > header .visual-brand { width: 32px; height: 32px; }
+  body > main > header .settings-gear { width: 44px; height: 44px; }
+  body > main > nav {
+    position: static;
+    inset: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    grid-area: 2 / 1 / 4 / 2;
+    min-width: 0;
+    min-height: 0;
+    width: auto;
+    max-width: none;
+    padding: 4px;
+    margin: 0;
+    gap: 3px;
+    border: 0;
+    border-right: 1px solid #81704d;
+    box-shadow: none;
+    overflow: auto;
+    background: linear-gradient(#252118ed,#141410f0),var(--visual-textures-leather-black,none);
+  }
+  body > main > nav > button:is([data-tab],[data-tab=world]) {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 6px;
+    margin: 0;
+    border: 0;
+    text-align: left;
+    font-size: .83rem;
+    white-space: normal;
+  }
+  body > main > nav > button:is([data-tab],[data-tab=world]) > span {
+    flex: 0 0 25px;
+    width: 25px;
+    height: 25px;
+    margin: 0;
+  }
+  body > main > nav > button.active {
+    border-left: 2px solid #b59b68;
+    background: linear-gradient(90deg,#615035a8,#3a322683 70%,#25201b10);
+    box-shadow: none;
+  }
+  body > main > :is(#world,#journal,#character,#history,#bestiary) {
+    grid-area: 2 / 2 / 3 / 3;
+    min-width: 0;
+    min-height: 0;
+    width: auto;
+    max-width: none;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    margin: 0;
+    padding: 7px 10px;
+    box-sizing: border-box;
+  }
+  body > main > .archive-footer {
+    grid-area: 3 / 2 / 4 / 3;
+    margin: 0;
+    padding: 1px 8px;
+    min-height: 0;
+    text-align: right;
+    font-size: .68rem;
+  }
+  body > main > footer { display: none; }
+
+  #world[data-location=hall]:not(.hidden) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(205px,43%);
+    grid-template-rows: auto minmax(min-content,1fr) auto auto;
+    column-gap: 8px;
+    align-content: start;
+    background: linear-gradient(90deg,#16120b38,#120e08a0),
+      url('./visual-landscape/locations/landscape-guild-hall.webp') center / cover no-repeat;
+  }
+  #world[data-location=hall] .world-breadcrumb { grid-column: 1 / -1; margin: 0; }
+  #world[data-location=hall] .world-breadcrumb button,
+  #world[data-location=hall] .map-return { min-height: 44px; padding-inline: 9px; color: #f3e5ca; background: #17120ec9; }
+  #world[data-location=hall] .world-scene {
+    grid-area: 2 / 1 / 3 / 2;
+    min-height: 0;
+    align-self: end;
+    margin: 0;
+    padding: 8px 8px 10px;
+    border: 0;
+    background: linear-gradient(90deg,#15100cde,#15100c7a 77%,transparent);
+  }
+  #world[data-location=hall] .world-scene::before { display: none; }
+  #world[data-location=hall] .world-title { margin: 3px 0; font-size: clamp(23px,4vw,42px); }
+  #world[data-location=hall] .world-scene p { font-size: .82rem; }
+  #world[data-location=hall] .world-actions {
+    grid-area: 2 / 2 / 3 / 3;
+    align-self: end;
+    justify-self: stretch;
+    margin: 0;
+    gap: 4px;
+  }
+  #world[data-location=hall] .world-actions h3 { display: none; }
+  #world[data-location=hall] .world-actions button { min-height: 44px; margin: 0; }
+  #world[data-location=hall] .world-actions button[data-guild-tile] { min-height: 64px; font-size: .78rem; }
+  #world[data-location=hall] .map-return { grid-area: 3 / 1 / 4 / 2; justify-self: start; width: auto; }
+
+  #journal .journal-cover { min-height: 61px; padding: 5px 9px; background-position: center 51%; }
+  #journal .journal-cover h2 { max-width: none; font-size: clamp(21px,3.4vw,38px); }
+  #journal .journal-menu { margin-top: 3px; }
+  #journal .journal-folio { margin-bottom: 6px; }
+  #journal .journal-category-art { height: clamp(45px,12vh,98px); }
+  #journal:has([data-jview=quests][aria-pressed=true]) .journal-folio {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,.89fr);
+    grid-template-rows: auto auto minmax(0,auto);
+    column-gap: 10px;
+  }
+  #journal .journal-category-art { grid-column: 1 / -1; }
+  #journal #customQuestAction { grid-column: 1; min-width: 0; }
+  #journal #quests { grid-column: 1; min-width: 0; }
+  #journal:has([data-jview=quests][aria-pressed=true]) #journalQuestPreview {
+    display: block;
+    grid-area: 2 / 2 / 4 / 3;
+    min-width: 0;
+    padding: 5px 7px 9px 10px;
+    color: #392516;
+    border-left: 1px solid #76553966;
+    box-shadow: inset 6px 0 12px -9px #70503c;
+    overflow-wrap: anywhere;
+  }
+  #journalQuestPreview h3 { margin: 4px 0; font: 700 clamp(15px,2.4vw,25px)/1.12 Georgia,serif; color: #392516; }
+  #journalQuestPreview p, #journalQuestPreview ul { margin: 6px 0; font-size: .82rem; }
+  #journalQuestPreview button { min-height: 44px; }
+  #journal .journal-contract-row[data-journal-selected] { background: #946b3740; }
+  #journal .journal-contract-copy h4 { font-size: .87rem; }
+
+  #guildBoard {
+    --board-gutter: clamp(16px,4vw,52px);
+    width: min(95vw,1250px);
+    max-width: 95vw;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    background-image: url('./visual-landscape/locations/landscape-guild-board.webp');
+  }
+  #guildBoard .guild-board-header { min-height: 54px; padding-top: 5px; }
+  #guildBoard #guildWallet {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    align-items: start;
+    gap: 7px;
+  }
+  #guildBoard #offers .noticeboard-group {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: start;
+    gap: 6px;
+  }
+  #guildBoard #offers .noticeboard-group > h3 { grid-column: 1 / -1; }
+  #guildBoard #offers .noticeboard-slip { min-width: 0; }
+}
+
+@media (orientation: landscape) and (min-width: 960px) {
+  #guildBoard #offers .noticeboard-group { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 290px) {
+  body > main { grid-template-rows: 44px minmax(0,1fr) auto; }
+  #journal .journal-cover { min-height: 44px; }
+  #journal .journal-category-art { height: 36px; }
+}
+
+#world .hall-balances { display: none; }
+@media (orientation: landscape) and (min-width: 600px) {
+  #world[data-location=hall] .world-breadcrumb { grid-column: 1; }
+  #world[data-location=hall] .hall-balances {
+    grid-area: 1 / 2 / 2 / 3;
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding: 2px;
+    align-self: start;
+    background: #17120ed9;
+  }
+  #world[data-location=hall] .hall-balances .guild-wallet-tile {
+    padding: 1px 2px;
+    gap: 0;
+    border: 0;
+    background: transparent;
+  }
+  #world[data-location=hall] .hall-balances .guild-wallet-tile strong { font-size: .85rem; }
+  #world[data-location=hall] .hall-balances .guild-wallet-tile small { font-size: .63rem; }
+  #world[data-location=hall] .hall-balances .visual-resource { width: 17px; height: 17px; }
+}
+
+/* The same stage serves authored scenes and consultations. Their state stays separate. */
+dialog:is(.pf-vn,.lc-scene) .awakening-stage[data-art=hall] {
+  background-image: url('./visual-landscape/locations/landscape-guild-hall.webp');
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  dialog:is(.pf-vn,.lc-scene)[open] {
+    display: grid;
+    grid-template-columns: minmax(165px, 34%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow: hidden;
+    isolation: isolate;
+    background: #141310;
+  }
+  dialog:is(.pf-vn,.lc-scene) .vn-stage.awakening-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    z-index: -1;
+    background-size: cover;
+    background-position: center;
+    pointer-events: none;
+  }
+  dialog:is(.pf-vn,.lc-scene) .vn-stage.awakening-stage::after {
+    background: linear-gradient(0deg, #110d0acc, transparent 55%);
+  }
+  dialog:is(.pf-vn,.lc-scene) .vn-stage.awakening-stage .awakening-portrait {
+    position: absolute;
+    display: block;
+    inset: auto auto 5% 5%;
+    transform: none;
+    width: 24%;
+    height: 74%;
+    max-height: none;
+    object-fit: contain;
+    object-position: bottom;
+    margin: 0;
+    mask-image: none;
+    filter: drop-shadow(0 4px 12px #000c);
+  }
+  dialog.pf-vn .vn-top {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1 / 2 / -1;
+    justify-content: space-between;
+    padding: 2px 10px;
+    background: #17120ad6;
+    pointer-events: auto;
+  }
+  dialog.pf-vn .vn-location {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+  }
+  dialog.pf-vn .vn-panel,
+  dialog.lc-scene[open] > section {
+    position: relative;
+    inset: auto;
+    grid-area: 2 / 2 / 3 / 3;
+    align-self: end;
+    width: min(100%, 920px);
+    height: auto;
+    min-height: 0;
+    max-height: 100%;
+    margin: 0;
+    padding: 8px clamp(8px, 2vw, 20px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: linear-gradient(130deg,#20201bf7,#100e0cf8);
+    border: 1px solid #81704d;
+    border-radius: 4px 0 0;
+  }
+  dialog.pf-vn .vn-panel { grid-template-rows: none; }
+  dialog.pf-vn .vn-panel:has(.vn-choice) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(145px, .8fr);
+    column-gap: 10px;
+  }
+  dialog.pf-vn .vn-panel > :not(.vn-choices) { grid-column: 1; }
+  dialog.pf-vn .vn-panel .vn-choices:not(:empty) { grid-column: 2; grid-row: 1 / span 5; }
+  dialog.pf-vn .vn-line { min-height: 0; padding: 12px; font-size: clamp(15px,2vw,19px); }
+  dialog.pf-vn .vn-choice, dialog.lc-scene .lc-choice { min-height: 44px; font-size: .88rem; }
+  dialog.lc-scene[open] > section {
+    grid-row: 1 / -1;
+    height: 100%;
+    scroll-padding-block: 60px 12px;
+  }
+  dialog.lc-scene .lc-heading {
+    position: sticky;
+    top: -8px;
+    min-height: 44px;
+    padding: 2px 0;
+    z-index: 5;
+    background: #221c15;
+  }
+  dialog.lc-scene .lc-composer textarea { min-height: 64px; }
+}
+
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 290px) {
+  dialog:is(.pf-vn,.lc-scene)[open] { grid-template-columns: 0 minmax(0, 1fr); }
+  dialog:is(.pf-vn,.lc-scene) .vn-stage.awakening-stage .awakening-portrait { display: none; }
+}
+
+.atlas-destinations { display: none; }
+#guildMerchant .merchant-counter { position: static; min-height: 0; }
+#guildMerchant .merchant-stock { display: grid; gap: 8px; }
+
+@media (orientation: landscape) and (min-width: 600px) {
+  body > main {
+    --folio-paper: url('./visual-v03/journal/journal-parchment-grain.webp');
+    --folio-leather: url('./visual-v03/journal/journal-leather-grain.webp');
+    --folio-ink: #322316;
+    --folio-shadow: inset 0 0 28px #6140207a, 0 2px 8px #110a08b0;
+    color: #ede3d0;
+  }
+  body > main > :is(#journal,#world,#character,#history,#bestiary) {
+    scrollbar-color: #81704d #121415;
+  }
+  body > main :is(button,summary):focus-visible,
+  dialog :is(button,summary,textarea,input,select):focus-visible {
+    outline: 2px solid #e2ba78;
+    outline-offset: -3px;
+  }
+  body > main > :is(#character,#history,#bestiary) > h2,
+  #character .overhaul-section-heading {
+    margin: 0 0 8px;
+    text-align: left;
+    padding-inline: 12px;
+    font-family: Georgia,serif;
+  }
+  #world .atlas-title { margin: 2px 0 8px; text-align: left; }
+  #world .atlas-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(145px, 1fr);
+    gap: 8px;
+    align-items: start;
+  }
+  #world .atlas-layout .atlas-map { width: 100%; max-width: none; margin: 0; }
+  #world .atlas-destinations {
+    display: grid;
+    gap: 3px;
+    padding: 8px;
+    background: linear-gradient(#272117bb,#15120f99),var(--folio-leather);
+    border: 1px solid #756144;
+  }
+  #world .atlas-destinations h3 { margin: 0 0 4px; }
+  #world .atlas-destination {
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 7px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    text-align: left;
+    white-space: normal;
+    background: linear-gradient(110deg,#382e21,#211b14);
+  }
+  #world .atlas-destination svg { width: 20px; height: 20px; flex-shrink: 0; }
+  #world .atlas-destination small { display: block; }
+  #world .atlas-layout > .atlas-chapter { grid-column: 2; margin: 0; }
+  #world[data-location]:not([data-location=""]):not([data-location=hall]) .world-scene {
+    min-height: clamp(128px, 35dvh, 280px);
+    margin: 4px 0;
+  }
+  #world[data-location]:not([data-location=""]):not([data-location=hall]) .world-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: 5px;
+  }
+  #world .world-actions h3, #world .world-actions p { grid-column: 1 / -1; }
+  #world .world-actions button { min-height: 44px; white-space: normal; }
+  #world[data-location=hall] .world-note { grid-column: 1 / -1; margin: 4px 0; }
+  #journal .journal-menu button { min-height: 44px; }
+  #guildBoard #offers .noticeboard-slip { align-self: stretch; }
+
+  #character .character-nav { grid-template-columns: repeat(auto-fit,minmax(100px,1fr)); gap: 4px; }
+  #character .character-nav button { min-height: 44px; padding: 4px; }
+  #character .equipment-grid {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,146px),1fr));
+    gap: 6px;
+  }
+  #equipmentList .guild-merchant-item {
+    background: linear-gradient(125deg,#34291b,#141310);
+    border: 1px solid #756144;
+    padding: 8px;
+  }
+  #character #c-stats #stats { grid-template-columns: repeat(3,minmax(0,1fr)); }
+
+  #history #chronicles {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 6px;
+    padding: clamp(8px,2vw,18px);
+    background: linear-gradient(90deg,transparent 46%,#66401d80 50%,#fff2ce55 54%,transparent 60%),var(--folio-paper);
+    color: var(--folio-ink);
+    border: 4px double #88613b;
+    box-shadow: var(--folio-shadow);
+  }
+  #chronicles > * { min-width: 0; margin: 0; }
+  #chronicles > :not(.chron-hero,.chron-growth) { grid-column: 1 / -1; }
+  #chronicles :is(.chron-hero,.chron-growth) {
+    background: #f5e2bc72;
+    color: var(--folio-ink);
+    border: 1px solid #6e50375e;
+    padding: 7px;
+    box-shadow: none;
+    text-shadow: none;
+  }
+  #chronicles :is(.chron-hero,.chron-growth) :is(h3,.gold,.chron-period,.chron-streak,.chron-kicker,.muted),
+  #chronicles > :is(.chron-footnote,small) { color: var(--folio-ink); text-shadow: none; }
+  #chronicles .chron-fold { background: #292117; color: #ede3d0; }
+  #chronicles .chron-ranges { display: grid; grid-template-columns: repeat(auto-fit,minmax(55px,1fr)); gap: 2px; }
+  #chronicles .chron-ranges button { min-height: 44px; padding: 2px; white-space: normal; }
+
+  #bestiary .monster-counts > div {
+    border: 1px solid #806441;
+    background: linear-gradient(#5b4a3144,#191610b0),var(--folio-leather);
+    padding-block: 4px;
+  }
+  #bestiary .monster-counts strong { font-size: clamp(19px,3vw,27px); }
+  #bestiary .monster-filters { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #bestiary .monster-filters button { min-height: 44px; white-space: normal; padding: 3px; }
+  #bestiary .monster-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,144px),1fr)); }
+  #bestiary .monster-card {
+    color: var(--folio-ink);
+    text-shadow: none;
+    background: var(--folio-paper);
+    border: 3px double #6f4d30;
+    box-shadow: var(--folio-shadow);
+  }
+  #bestiary .monster-card :is(.monster-status,.monster-rarity,.monster-stars) { color: #49301f; }
+
+  :is(#guildMerchant,#settingsDialog,#originsDialog,#forgeDialog,.monster-dialog) {
+    width: min(92vw,950px);
+    max-width: 92vw;
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    border: 3px double #81704d;
+    padding: 0;
+  }
+  :is(#guildMerchant,#settingsDialog,#originsDialog,#forgeDialog,.monster-dialog) > section {
+    padding: clamp(9px,2vw,21px);
+    background: linear-gradient(120deg,#211d16ed,#131210f5),url('./visual-v03/journal/journal-leather-grain.webp');
+    overflow-wrap: anywhere;
+  }
+  #guildMerchant .merchant-counter {
+    display: block;
+    padding: 10px;
+    background: linear-gradient(90deg,#140d08ed,#21160b88),url('./art-direction/market.webp') center 48%/cover;
+  }
+  #guildMerchant .merchant-counter p { margin: 5px 0; }
+  #guildMerchant .merchant-stock { grid-template-columns: repeat(auto-fit,minmax(min(100%,195px),1fr)); }
+  #guildMerchant .merchant-stock .guild-merchant-item {
+    display: grid;
+    grid-template-columns: 56px minmax(0,1fr);
+    gap: 4px 7px;
+    margin: 0;
+    background: linear-gradient(140deg,#3d3021,#201a15);
+    border: 1px solid #75593d;
+  }
+  #guildMerchant .guild-merchant-item img { grid-row: span 3; width: 100%; }
+  #guildMerchant .guild-merchant-item button { grid-column: 1 / -1; min-height: 44px; }
+  #settingsDialog .character-heading { position: sticky; top: 0; z-index: 1; background: #231e16; }
+  #settingsDialog fieldset { background: #181611; border: 1px solid #6b563a; }
+  #originsDialog > section { background: linear-gradient(100deg,#19130df4,#19130dc4),url('./art-direction/hall.webp') center/cover; }
+  #splash { background: linear-gradient(#18120a50,#18120ae8),url('./visual-landscape/locations/landscape-guild-hall.webp') center/cover; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-layout :is(.atlas-map,.map-pin), .merchant-stock .guild-merchant-item { transition: none; }
+}
+
+#chronicler.lc-scene > section { box-sizing: border-box; max-height: 100%; }
+#chronicler .awakening-stage { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+#chronicler .awakening-portrait { max-height: 32dvh; }
+#chronicler > section > .row { position: sticky; top: -8px; background: #211b16; z-index: 2; }
+#chronicler > section > .row button { min-width: 44px; }
+
+@media (orientation: landscape) and (min-width: 600px) {
+  body > main > nav > button,
+  #character .character-nav button,
+  #journal .journal-menu button {
+    background-color: #292d30;
+    background-image: radial-gradient(ellipse at 48% 35%,#8b785339,transparent 74%), linear-gradient(#221e17ba,#121415ea);
+    color: #ede3d0;
+    text-shadow: 0 1px 2px #000;
+  }
+  body > main > nav > button.active,
+  #character .character-nav button[aria-pressed=true],
+  #journal .journal-menu button[aria-pressed=true] {
+    background-color: #514434;
+    box-shadow: inset 0 0 0 1px #a48961, inset 0 -3px 6px #19130d;
+  }
+  #character #c-overview { grid-template-columns: minmax(140px,.76fr) minmax(0,1.24fr); }
+  #character #hero {
+    padding: 12px;
+    border: 3px double #756144;
+    background: linear-gradient(135deg,#2b2820c9,#131310e5),var(--folio-leather);
+  }
+  #character #hero .overhaul-stat-summary {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 2px 10px;
+  }
+  #character #hero .overhaul-stat { min-width: 0; white-space: normal; }
+  #character #hero .overhaul-stats-link { min-height: 44px; }
+  #character #profile .character-portrait,
+  #character .living-equipment-hero { max-height: clamp(190px,56dvh,500px); object-fit: contain; object-position: center top; }
+  #character .equipment-slot {
+    min-height: 84px;
+    border: 3px double #81704d;
+    background: radial-gradient(ellipse at 50% 30%,#654f313b,#15130f 77%),var(--folio-leather);
+  }
+  #history .book-cover {
+    background: linear-gradient(90deg,#251b12d9,#1e1711e6),var(--folio-leather);
+    border: 3px double #81704d;
+    box-shadow: inset 0 0 18px #0007;
+  }
+  #history .chron-story {
+    color: #322316;
+    background: var(--folio-paper);
+    box-shadow: var(--folio-shadow);
+    text-shadow: none;
+  }
+  #history .chron-story :is(h3,.chron-kicker) { color: #49301f; text-shadow: none; }
+
+  #originsDialog.origins-welcome > section {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 7px 12px;
+    text-align: left;
+  }
+  #originsDialog.origins-welcome > section > :not(button) { grid-column: 1 / -1; }
+  #originsDialog .origin-pages {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);
+    gap: 9px;
+  }
+  #originsDialog .origin-pages > div {
+    padding: 9px;
+    border: 1px solid #81704d;
+    background: #1b160fe8;
+  }
+  #originsDialog :is(button,select) { min-height: 44px; }
+  #chronicler .awakening-portrait { max-height: none; }
+}
+
+@media (orientation: landscape) and (min-width: 600px) {
+  body > main:has(>#world:not(.hidden) .atlas-map) { max-width: none; min-height: 0; }
+  body > main:has(>#world:not(.hidden) .atlas-map) > header {
+    position: relative;
+    inset: auto;
+    padding: 0 8px;
+    min-height: 0;
+  }
+  #world:has(.atlas-map) { height: auto; overflow: auto; }
+  #world .atlas-layout .world-map.atlas-map {
+    position: relative;
+    inset: auto;
+    height: clamp(210px,64dvh,520px);
+    background: #221d15;
+    border: 1px solid #756144;
+  }
+  #world .atlas-layout .atlas-art { object-fit: contain; }
+  #world .atlas-layout .atlas-map .map-pin {
+    left: calc(50% + var(--pin-x) * min(100cqw,75cqh)) !important;
+    top: calc(50% + var(--pin-y) * min(100cqh,133.3333cqw)) !important;
+  }
+  #world .atlas-layout .atlas-map .map-label { font-size: 11px; max-width: 115px; }
+  #world .atlas-toolbar, #world .atlas-title, #world .atlas-layout > .atlas-chapter { position: relative; inset: auto; }
+  #world .atlas-toolbar:has(button) button { min-height: 44px; }
+  #world .atlas-toolbar:not(:has(button)) { display: none; }
+}
+
+@media (orientation: landscape) and (min-width: 600px) {
+  dialog.pf-vn.pf-dialog-pilot .vn-panel {
+    align-self: end;
+    flex: none;
+    max-height: 100%;
+    margin: 0;
+    border: 1px solid #81704d;
+    padding: 8px clamp(8px,2vw,20px);
+  }
+  dialog.pf-vn.pf-dialog-pilot .vn-top { min-height: 44px; }
+  dialog.lc-scene.pf-dialog-pilot .lc-heading {
+    position: sticky;
+    top: -8px;
+    background: #221c15;
+    z-index: 5;
+  }
+  #history #chronicles { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  #chronicles > .chron-hero,
+  #chronicles > .chron-growth { grid-column: 2; }
+  #chronicles > .book-cover {
+    grid-area: 1 / 1 / span 2 / 2;
+    align-self: start;
+    min-width: 0;
+    padding: 12px;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  #chronicles:has(> .cinematic-story-note) > .book-cover { grid-row: auto; grid-column: 1 / -1; }
+  #chronicles:has(> .cinematic-story-note) > :is(.chron-hero,.chron-growth) { grid-column: auto; }
+  #bestiary .monster-grid {
+    grid-template-columns: repeat(auto-fill,minmax(min(100%,185px),1fr));
+  }
+  #bestiary .monster-card .monster-fallback,
+  #bestiary .monster-card .monster-picture {
+    aspect-ratio: 4 / 3;
+    max-height: 125px;
+    overflow: hidden;
+  }
+  #bestiary .monster-card .monster-fallback svg { width: 100%; height: 100%; }
+}
+
+@media (orientation: landscape) and (min-width: 600px) {
+  #settingsDialog .settings-pages {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: start;
+    gap: 8px;
+  }
+  #settingsDialog .settings-pages > div {
+    min-width: 0;
+    padding: 9px;
+    border: 1px solid #756144;
+    background: linear-gradient(#30291ce0,#181612f5);
+  }
+  #settingsDialog .settings-archive h3:first-child { margin-top: 0; }
+  dialog:not(.pf-vn,.lc-scene) > section { min-width: 0; }
+}
+
+#guildMerchant .merchant-portrait {
+  float: left;
+  width: 74px;
+  height: 90px;
+  object-fit: cover;
+  object-position: center 24%;
+  border: 1px solid #846d50;
+  margin: 0 10px 4px 0;
+}
+#guildMerchant .merchant-counter { display: flow-root; }
+@media (orientation: landscape) and (min-width: 600px) {
+  #history .book-cover .book-volume[open] {
+    background: var(--folio-paper);
+    color: var(--folio-ink);
+    box-shadow: var(--folio-shadow);
+  }
+  #history .book-volume[open] > :is(summary,.muted),
+  #history .book-chapter > :is(summary,.book-prose) { color: var(--folio-ink); text-shadow: none; }
+  #history .book-chapter {
+    background: #eddbb572;
+    border-color: #7a573d80;
+  }
+  #history .book-prose { font: 1rem/1.55 Georgia,serif; text-align: left; }
+}
+
+dialog.authored-scene .vn-top button { width: auto; }
+dialog.authored-scene .vn-panel { grid-template-rows: auto minmax(0,1fr) auto; }
+dialog.authored-scene .vn-line { display: block; }
+@media (orientation: landscape) and (min-width: 600px) {
+  dialog.authored-scene .vn-panel { grid-template-rows: none; }
+}
+dialog.authored-scene [role=status]:empty { display: none; }

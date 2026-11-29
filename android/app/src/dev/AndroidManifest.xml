@@ -4,5 +4,10 @@
     <application
         android:icon="@mipmap/ic_launcher_dev"
         android:roundIcon="@mipmap/ic_launcher_dev_round"
-        tools:replace="android:icon,android:roundIcon" />
+        tools:replace="android:icon,android:roundIcon">
+        <activity
+            android:name=".MainActivity"
+            android:screenOrientation="sensorLandscape"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
 </manifest>

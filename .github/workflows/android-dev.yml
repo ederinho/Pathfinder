@@ -39,6 +39,7 @@ jobs:
           node backend/server.cjs --self-test
           node backend/server.cjs --ai-self-test
           node scripts/build-android.cjs --check-only
+          python3 scripts/update-offline-inventory.py --check
       - &android-sdk
         name: Install Android SDK packages
         run: |
@@ -97,6 +98,13 @@ jobs:
         run: |
           bash ./gradlew --no-daemon :app:testDevUnitTest
           bash ./gradlew --no-daemon :app:assembleDev
+          apk=app/build/outputs/apk/dev/app-dev.apk
+          python3 ../scripts/check-dev-apk.py "$apk"
+          badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk")
+          package_line=$(sed -n '/^package: /p' <<< "$badging")
+          version=$(node -p "require('../www/version.json').version")
+          build=$(node -p "require('../www/version.json').build")
+          [[ "$package_line" == "package: name='com.ederinho.pathfinder.dev' versionCode='$build' versionName='$version' "* ]]
           mkdir -p "$RUNNER_TEMP/dev-signing-input"
           cp app/build/outputs/apk/dev/app-dev.apk "$RUNNER_TEMP/dev-signing-input/input.bin"
           cd "$RUNNER_TEMP/dev-signing-input"

@@ -1,0 +1,202 @@
+/* The artwork fits the viewport-width board; lower planks are a repeating material. */
+#guildBoard {
+  --board-gutter: clamp(15px,5.4vw,36px);
+  --board-wood: url('./visual-v01/ui/textures/tex_wood.webp');
+  --slip-paper: url('./visual-v01/ui/textures/tex_parchment_light.webp');
+  --slip-ink: #302018;
+  background: #251a13 url('./visual-v03/guild-board/guild-noticeboard-interior.webp') center top / 100% auto no-repeat;
+  border: 0;
+  border-radius: 5px;
+  box-shadow: 0 14px 40px #000c;
+  isolation: isolate;
+  scrollbar-color: #876643 #291e17;
+}
+#guildBoard::before, #guildBoard::after { display: none; }
+#guildBoard[open] { overscroll-behavior: contain; }
+#guildBoard > section {
+  margin: 0;
+  padding: 0 var(--board-gutter) 19px;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+#guildBoard > section::before, #guildBoard > section::after { display: none; }
+
+/* Continue the wood under the scrolling cards without stretching the scene. */
+#guildBoard #offers {
+  position: relative;
+  z-index: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0 0 6px;
+}
+#guildBoard #offers::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: min(65vw,410px) calc(-1 * var(--board-gutter)) 0;
+  background: linear-gradient(#261a1200,#261a12ad 90px,#211710b3),
+    var(--board-wood) center top / 128px repeat;
+  mask-image: linear-gradient(transparent,#000 80px);
+}
+#guildBoard .guild-board-header {
+  min-height: 109px;
+  display: flex;
+  align-items: end;
+  padding: 18px 0 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#guildBoard .guild-board-header::before,
+#guildBoard .guild-board-header::after { display: none; }
+#guildBoard .guild-board-header h2 {
+  color: #f2dfc2;
+  text-shadow: 0 2px 5px #100805, 0 1px 2px #100805;
+}
+#guildBoardClose {
+  border: 1px solid #997456;
+  color: #f2dfc2;
+  background: radial-gradient(ellipse at 50% 31%,#68412d,#39231b 70%,#251714);
+  box-shadow: inset 0 1px #e6af783c, 0 2px 4px #000a;
+}
+#guildBoard #guildWallet {
+  margin: 0 0 7px;
+  padding: 0 6px;
+  border: 0;
+  background: linear-gradient(90deg,#211711f5,#342319ef),var(--board-wood);
+  box-shadow: 0 3px 6px #160c07b3;
+}
+#guildBoard .guild-wallet-tile { padding: 4px 2px; }
+#guildBoard .guild-wallet-details summary { min-height: 44px; color: #e5cfad; }
+#guildBoard .guild-wallet-details > :not(summary) { color: #e7d8bf; }
+#guildBoardStatus:not(:empty) {
+  margin: 7px 0;
+  padding: 6px 8px;
+  color: #e5efd9;
+  background: #273021;
+}
+
+#guildBoard #offers .noticeboard-group {
+  margin: 8px 0 12px;
+  padding: 0;
+  color: #ebd8be;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#guildBoard .noticeboard-group::before, #guildBoard .noticeboard-group::after { display: none; }
+#guildBoard .noticeboard-group > h3 {
+  margin: 0 0 4px;
+  padding: 6px 2px;
+  color: #f0ddbf;
+  font: 600 1rem/1.16 Georgia,serif;
+  text-align: left;
+  text-shadow: 0 2px 4px #100905;
+}
+#guildBoard #offers .noticeboard-slip {
+  position: relative;
+  isolation: isolate;
+  margin: 0 0 7px;
+  padding: 10px 10px 8px;
+  color: var(--slip-ink);
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 3px #0e0604a8);
+}
+#guildBoard .noticeboard-slip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: polygon(1% 4%,16% 1%,42% 2%,67% 0,97% 2%,100% 6%,99% 37%,100% 71%,98% 98%,81% 97%,69% 100%,42% 98%,22% 100%,1% 97%,0 68%,1% 25%);
+  background: linear-gradient(100deg,#a47d55a1,#e5caa4a8 14%,#efe0c2a1 67%,#b89366aa),
+    var(--slip-paper) center / 168px repeat, #d5b589;
+  box-shadow: inset 0 0 12px #62402da0;
+}
+#guildBoard .noticeboard-slip::after {
+  content: '';
+  position: absolute;
+  inset: 1px auto auto 51%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 1px 2px 3px #3b241a;
+  background: radial-gradient(circle at 30% 25%,#d6be97,#493e32 60%,#211b17);
+  pointer-events: none;
+}
+.noticeboard-slip-heading {
+  display: grid;
+  grid-template-columns: 32px minmax(0,1fr) 30px;
+  align-items: center;
+  gap: 6px;
+}
+#guildBoard .noticeboard-slip img { object-fit: contain; margin: 0; }
+#guildBoard .noticeboard-mark { width: 32px; height: 32px; }
+#guildBoard .noticeboard-seal { width: 30px; height: 30px; filter: drop-shadow(1px 2px 1px #30190b8c); }
+#guildBoard .noticeboard-slip-copy { min-width: 0; }
+#guildBoard .noticeboard-category {
+  display: block;
+  color: #503820;
+  font: 600 .61rem/1.2 system-ui,sans-serif;
+  letter-spacing: .035em;
+}
+#guildBoard .noticeboard-slip h4 {
+  margin: 1px 0 0;
+  color: var(--slip-ink);
+  font: 700 1rem/1.16 Georgia,serif;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+#guildBoard .noticeboard-slip :is(.noticeboard-issuer,.noticeboard-requirements) {
+  clear: both;
+  margin: 4px 0 0;
+  font: .76rem/1.27 system-ui,sans-serif;
+  color: #493120;
+  overflow-wrap: anywhere;
+  text-shadow: none;
+}
+#guildBoard .noticeboard-issuer { font-weight: 650; }
+.noticeboard-slip-footer {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  border-top: 1px solid #79573855;
+}
+.noticeboard-slip-facts {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  color: #473020;
+  font: .72rem/1.22 system-ui,sans-serif;
+}
+.noticeboard-slip-facts strong { color: var(--slip-ink); }
+#guildBoard .noticeboard-slip button:not(:disabled) {
+  width: auto;
+  max-width: 31vw;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 7px;
+  border: 1px solid #6a4c38;
+  background: radial-gradient(ellipse at 50% 28%,#614330,#3b2a21 72%,#241a16);
+  color: #f0dfc5;
+  font: 600 .72rem/1.17 system-ui,sans-serif;
+  box-shadow: inset 0 1px #d9b2884d, 0 2px 3px #50341b80;
+  overflow-wrap: anywhere;
+}
+#guildBoard .noticeboard-empty {
+  margin: 8px 2px 30px;
+  padding: 9px;
+  color: #f0dec4;
+  background: #21160fbd;
+  font: 1rem/1.43 Georgia,serif;
+}

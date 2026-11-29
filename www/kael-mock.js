@@ -2,13 +2,13 @@ import {replacePortrait, visualIcon} from './visual-assets-v01.js';
 import {activeOrigin,scopedVault} from './server-921.js';
 import {setupScene,heading as sceneHeading,speech,quickReplies,chapterButton,personas} from './living-characters-921.js';
 // PF_KAEL_CONTRACT_ENGINE_1
-import {acceptKaelContracts,readKaelMemory,writeKaelMemory,kaelHistory,kaelProfileDraft,kaelVisitOffer,settleKaelVisit,latestApprovedChapter} from './app-921.js';
+import {offerKaelContracts,readKaelMemory,writeKaelMemory,kaelHistory,kaelProfileDraft,kaelVisitOffer,settleKaelVisit,latestApprovedChapter} from './app-921.js';
 import {stats} from './core-921.js';
 import {contractXP} from './kael-contracts.js';
 (() => {
   const cap=window.Capacitor;
   if (!cap?.isNativePlatform?.() || cap.getPlatform()!=='android') return;
-  const menu=document.querySelector('.journal-menu');
+  const menu=document.getElementById('worldServices');
   if(!menu) return;
   const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
   const button=make('button','Kael · konsultacja');button.type='button';button.id='kaelWorldEntry';button.prepend(visualIcon('resources-consultation',null,'visual-control-icon'));menu.append(button);
@@ -141,22 +141,22 @@ import {contractXP} from './kael-contracts.js';
           };
         }
       }
-      const visit=crypto.randomUUID(), choices=[];
+      const visit=receipt, choices=[];
       for(const [index,c] of b.contracts.entries()){
         const card=make('section'), selected=make('input'), stat=make('select');selected.type='checkbox';selected.checked=true;selected.style.width='auto';
         stats.forEach((name,i)=>{const option=make('option',name);option.value=String(i);stat.append(option)});stat.value='3';
-        card.append(make('h4',c.title),make('p',c.action),make('p',c.minutes+' min · '+c.completion),make('p','Nagroda po wykonaniu: '+contractXP(c.minutes)+' EXP'),label('Atrybut (wybierz)',stat),label('Przyjmij',selected));result.append(card);choices.push({c,index,selected,stat});
+        card.append(make('h4',c.title),make('p',c.action),make('p',c.minutes+' min · '+c.completion),make('p','Nagroda po wykonaniu: '+contractXP(c.minutes)+' EXP'),label('Atrybut (wybierz)',stat),label('Wystaw na tablicy',selected));result.append(card);choices.push({c,index,selected,stat});
       }
       if(choices.length){
-        const accept=make('button','Przyjmij wybrane kontrakty');accept.type='button';accept.className='primary';
+        const accept=make('button','Wystaw wybrane na tablicy');accept.type='button';accept.className='primary';
         const summary=make('p');const refresh=()=>{const chosen=choices.filter(x=>x.selected.checked);summary.textContent='Wybrane: '+chosen.length+' · '+chosen.reduce((a,x)=>a+x.c.minutes,0)+' min';accept.disabled=saving||!chosen.length};
         choices.forEach(x=>x.selected.onchange=refresh);refresh();result.append(summary,accept);
         accept.onclick=async()=>{
           if(saving||busy||g!==generation)return;
           const chosen=choices.filter(x=>x.selected.checked).map(x=>({...x.c,index:x.index,stat:Number(x.stat.value)}));if(!chosen.length)return;
           saving=true;send.disabled=close.disabled=true;choices.forEach(x=>{x.selected.disabled=x.stat.disabled=true});refresh();
-          status.textContent='Zapisywanie kontraktów w archiwum…';
-          try{await acceptKaelContracts(visit,chosen,n);dialog.close()}
+          status.textContent='Wystawianie ofert…';
+          try{await offerKaelContracts(visit,chosen,n);accept.remove();status.textContent='Nowe oferty na tablicy Gildii: '+chosen.length+'. Przyjmij wybrane w Sali Gildii.'}
           catch{status.textContent='Nie udało się zapisać kontraktów. Sprawdź stan archiwum i spróbuj ponownie bez nowego zapytania.'}
           finally{saving=false;send.disabled=close.disabled=false;choices.forEach(x=>{x.selected.disabled=x.stat.disabled=false});refresh()}
         };

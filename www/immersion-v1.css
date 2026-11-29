@@ -1,0 +1,270 @@
+:root {
+  --pf-ink: #141512;
+  --pf-metal: #533e28;
+  --pf-edge: #806345;
+  --pf-light: #eadeca;
+  --pf-amber: #e3ad62;
+  --pf-frame: inset 0 1px #f0d0a337, inset 0 -3px #0e0d0b9e, 0 6px 16px #09080680;
+}
+
+#world:has(.immersion-interior) { max-width: none; }
+#world .world-scene.immersion-heading {
+  min-height: 0;
+  margin: 0;
+  padding: .35rem 0 .65rem;
+  text-align: left;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#world .immersion-heading::before, #world .immersion-heading::after { display: none; }
+#world .immersion-heading h2 { margin: 0; font-size: clamp(1.42rem,3.2vw,2.35rem); }
+.immersion-interior { display: grid; align-items: start; gap: 12px; }
+.immersion-room {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1672 / 941;
+  border-radius: 3px;
+  background: #252017;
+  outline: 1px solid var(--pf-edge);
+  box-shadow: var(--pf-frame);
+}
+.immersion-room::after {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 22px #110c08a8, inset 0 0 0 4px #311f0c46;
+  content: "";
+  pointer-events: none;
+  z-index: 1;
+}
+.immersion-panorama, .immersion-vn-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.immersion-room-fallback .immersion-panorama { visibility: hidden; }
+.immersion-actor {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%,-100%);
+  width: 16%;
+  height: 43%;
+  object-fit: contain;
+  object-position: bottom;
+  filter: drop-shadow(0 3px 5px #170d08);
+  pointer-events: none;
+}
+.immersion-framed {
+  height: 24%;
+  width: auto;
+  border: 2px solid var(--pf-edge);
+  border-radius: 50% 50% 3px 3px;
+}
+#world .immersion-hotspot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%,-50%);
+  padding: 0;
+  margin: 0;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  z-index: 2;
+  color: var(--pf-light);
+}
+#world .immersion-hotspot:is(:hover,:focus-visible,:active) { z-index: 4; }
+.immersion-marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+  line-height: 1;
+  border: 1px solid var(--pf-amber);
+  border-radius: 50%;
+  background: radial-gradient(circle,#74522f,#26190f 82%);
+  box-shadow: 0 0 10px #ffb55684, 0 2px 4px #100b07;
+}
+.immersion-hotspot:is(:hover,:focus-visible,:active) .immersion-marker {
+  color: #fff3da;
+  box-shadow: 0 0 16px #ffc675, 0 3px 8px #110a03;
+}
+.immersion-hotspot-label {
+  position: absolute;
+  inset: auto auto 42px;
+  max-width: 9rem;
+  width: max-content;
+  padding: .28rem .52rem;
+  border: 1px solid #a5825a;
+  border-radius: 2px;
+  background: #21180f;
+  color: var(--pf-light);
+  font-size: .8rem;
+  font-weight: 650;
+  opacity: 0;
+  pointer-events: none;
+}
+.immersion-hotspot:is(:hover,:focus-visible,:active) .immersion-hotspot-label { opacity: 1; }
+#world .immersion-hotspot:focus-visible, main :is(button,summary):focus-visible {
+  outline: 2px solid #f0c68c;
+  outline-offset: 2px;
+}
+#world .immersion-interior > .world-actions {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  margin: 0;
+  gap: 6px;
+  min-width: 0;
+}
+#world .immersion-interior .world-actions > :is(h3,p,.hall-balances) { grid-column: 1/-1; }
+#world .immersion-interior .world-action { min-height: 44px; margin: 0; padding: 6px 8px; overflow-wrap: anywhere; }
+#world .immersion-interior .hall-balances { margin: 0 0 4px; padding: 0; min-width: 0; }
+#world .immersion-interior .guild-wallet-tile { min-width: 0; padding: 5px; }
+#world .immersion-route { border-style: solid; }
+#world .world-note { display: none; }
+.immersion-vn-background { z-index: -1; }
+.awakening-stage:has(.immersion-vn-background) { background-image: none; }
+.awakening-stage .awakening-portrait.immersion-silhouette {
+  object-fit: contain;
+  mask-image: none;
+  background: transparent;
+  border: 0;
+}
+dialog.pf-vn .vn-panel {
+  color: var(--pf-light);
+  background: linear-gradient(120deg,#282219f2,#171510fa);
+  border-color: var(--pf-edge);
+  box-shadow: var(--pf-frame);
+}
+dialog.pf-vn .vn-choice { min-height: 44px; }
+body > main > header, body > main > nav {
+  border-color: var(--pf-edge);
+  background-color: var(--pf-ink);
+}
+body > main > nav button:is(.active,.selected,[aria-current=page]) {
+  box-shadow: inset 0 -2px var(--pf-amber), inset 0 0 20px #a7723535;
+}
+#journal #quests, #character #profile, #history #chronicles, #bestiary #beasts {
+  min-width: 0;
+  border-top: 1px solid var(--pf-edge);
+}
+:is(#character,#history,#bestiary,#journal) :is(h2,.section-title) {
+  color: var(--pf-light);
+  text-shadow: 0 2px 3px #0c0805;
+}
+:is(#character,#history,#bestiary,#journal,#settingsDialog,#originsDialog) :is(.panel,.visual-panel,.paper,.monster-card,.book-cover,.journal-contract-group) {
+  border-color: var(--pf-edge);
+  box-shadow: var(--pf-frame);
+}
+#settingsDialog, #originsDialog, #guildMerchant {
+  background-color: #231b13;
+  border-color: var(--pf-edge);
+  box-shadow: 0 20px 45px #000b;
+}
+#guildMerchant .merchant-counter {
+  position: relative;
+  isolation: isolate;
+  min-height: 115px;
+  padding: 12px;
+  background: linear-gradient(90deg,#18120eed,#18120e62),url('./immersion-art/locations/02_kram_rovana.webp') 57% 57%/cover;
+  border: 1px solid var(--pf-edge);
+}
+#guildMerchant .merchant-portrait {
+  object-fit: contain;
+  object-position: bottom;
+}
+#guildMerchant .guild-merchant-item { border-color: var(--pf-edge); }
+@media (orientation:landscape) and (min-width:600px) {
+  #world .immersion-interior { grid-template-columns: minmax(0,2.35fr) minmax(155px,1fr); }
+  #world .immersion-interior > .world-actions {
+    grid-template-columns: minmax(0,1fr);
+    max-height: 53dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width:440px) and (orientation:portrait) {
+  #world .immersion-room { margin: 0; }
+  #world .immersion-hotspot[data-hotspot]:not([data-hotspot=board],[data-hotspot=kael],[data-hotspot=shop],[data-hotspot=hall],[data-hotspot=road],[data-hotspot=chronicle],[data-hotspot=diary],[data-hotspot=atlas],[data-hotspot=neri],[data-hotspot=torven],[data-hotspot=mira],[data-hotspot=oracle],[data-hotspot=tarek]) { display: none; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .immersion-hotspot .immersion-marker, .immersion-hotspot-label { transition: box-shadow .14s ease, opacity .14s ease; }
+}
+#world :is([data-hotspot=chamber],[data-hotspot=atlas],[data-hotspot=bridge],.immersion-hotspot[style*="88%"]) .immersion-hotspot-label {
+  right: 0;
+}
+#world .atlas-layout {
+  border-block-start: 1px solid #7c6247;
+}
+#journal .journal-contract-group,
+#history .book-cover,
+#character .equipment-slot,
+#bestiary .monster-card {
+  background-color: #2a2118;
+  background-blend-mode: multiply;
+}
+#history .book-volume[open],
+#journal .journal-contract-group[open] {
+  border-inline-start: 3px solid #947552;
+}
+#settingsDialog .settings-pages > div {
+  border-color: #806345;
+  background: linear-gradient(140deg,#342a1c,#1b1814 75%);
+}
+#originsDialog .origin-pages > div {
+  padding: clamp(8px,2vw,18px);
+  border-top: 1px solid #8b7254;
+}
+dialog :is(input,textarea,select):focus-visible {
+  outline: 2px solid #c99b64;
+  outline-offset: 1px;
+}
+/* Rooms use a single local coordinate surface instead of the previous hall grid. */
+#world:not(.hidden):has(.immersion-interior) {
+  display: block;
+  background: radial-gradient(ellipse at 45% 35%,#2b2318,#151410 78%);
+}
+#world[data-location]:not([data-location=""]) .world-scene.immersion-heading {
+  min-height: 0;
+  margin: 0;
+  padding: 2px 0 8px;
+  background: none;
+}
+#world[data-location=hall] .immersion-interior .world-actions {
+  grid-area: auto;
+  align-self: start;
+}
+#world[data-location=hall] .immersion-interior .hall-balances {
+  display: grid;
+  grid-area: auto;
+  grid-column: 1 / -1;
+}
+#world[data-location=hall] .immersion-interior .world-actions > button[data-guild-tile] {
+  min-height: 44px;
+}
+#world .immersion-interior + .map-return { width: auto; margin-top: 8px; }
+@media (orientation:landscape) and (min-width:600px) {
+  #world .immersion-room-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  #world .immersion-room-header .world-breadcrumb { order: 1; }
+  #world[data-location]:not([data-location=""]) .immersion-room-header .immersion-heading { padding: 0; }
+}

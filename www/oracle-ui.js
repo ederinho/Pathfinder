@@ -1,11 +1,11 @@
 import {visualIcon} from './visual-assets-v01.js';
 import {activeOrigin,scopedVault} from './server-921.js';
 import {setupScene,heading as sceneHeading,speech,quickReplies,chapterButton,fold,personas} from './living-characters-921.js';
-import {readOracle,oracleOffer,startOracle,finishOracle,eraseOracle,saveOracleTurn,saveOracleMemory,acceptOracleCampaign,latestApprovedChapter} from './app-921.js';
+import {readOracle,oracleOffer,startOracle,finishOracle,eraseOracle,saveOracleTurn,saveOracleMemory,offerOracleCampaign,latestApprovedChapter} from './app-921.js';
 import {validTurn,ORACLE_MAX} from './oracle-921.js';
 const cap=window.Capacitor;
 if(cap?.isNativePlatform?.()&&cap.getPlatform()==='android'){
- const menu=document.querySelector('.journal-menu');
+ const menu=document.getElementById('worldServices');
  if(menu){
  const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
  const btn=(text,fn)=>{const e=el('button',text);e.type='button';e.onclick=fn;return e};
@@ -34,7 +34,7 @@ if(cap?.isNativePlatform?.()&&cap.getPlatform()==='android'){
     const row=el('article');row.className='lc-turn-card';const you=el('p',t.message);you.className='lc-notice';row.append(el('small','Wędrowiec'),you);
     const isLatest=i===s.turns.length-1,key=s.id+':'+i;const animate=isLatest&&key!==lastShown&&!!lastShown; if(isLatest){newReply=animate;lastShown=key;}
     row.append(speech('oracle',t.dialogue,animate));
-    if(t.campaign){const card=fold('Propozycja kampanii: '+t.campaign.name,el('p',t.campaign.description));for(const step of t.campaign.steps)card.append(el('p','• '+step));const b=btn(s.campaignSaved?'Kampania już przyjęta':'Przyjmij kampanię',()=>{if(confirm('Dodać kampanię do Bestiariusz → Kampanie?'))change(()=>acceptOracleCampaign(s.id,i),'Kampania zapisana. Bez natychmiastowej nagrody.')});b.disabled=s.campaignSaved;card.append(b);row.append(card)}
+    if(t.campaign){const card=fold('Propozycja kampanii: '+t.campaign.name,el('p',t.campaign.description));for(const step of t.campaign.steps)card.append(el('p','• '+step));const b=btn(s.campaignSaved?'Propozycja już przekazana Gildii':'Wystaw kampanię na tablicy',()=>{if(confirm('Wystawić propozycję na tablicy Gildii?'))change(()=>offerOracleCampaign(s.id,i),'Nowa oferta jest na tablicy Gildii. O przyjęciu zdecydujesz w Sali Gildii.')});b.disabled=s.campaignSaved;card.append(b);row.append(card)}
     if(t.memory){const edit=el('textarea');edit.rows=3;edit.maxLength=600;edit.value=t.memory;row.append(fold('Proponowana pamięć (opcjonalnie)',label('Sprawdź i popraw przed zapisaniem',edit),btn('Zatwierdź pamięć',()=>{if(confirm('Zastąpić aktualną pamięć Wyroczni tą treścią?'))change(()=>saveOracleMemory(edit.value),'Pamięć zatwierdzona.')})));}
     if(isLatest){if(i>0)section.append(old);section.append(row)}else old.append(row);
    }
