@@ -1,5 +1,5 @@
 self.PATHFINDER_OFFLINE = {
-  "revision": "dd8fe89ed17daf182ce9",
+  "revision": "b99065f7cc85eeda38d5",
   "files": [
     "app-921.js",
     "archive-921.js",
@@ -105,6 +105,12 @@ self.PATHFINDER_OFFLINE = {
     "living-characters-921.css",
     "living-characters-921.js",
     "living-chronicle-921.js",
+    "living-locations-v1/characters/oracle.webp",
+    "living-locations-v1/scenes/oracle-sanctuary.webp",
+    "living-locations-v1/ui/button-active.webp",
+    "living-locations-v1/ui/button-normal.webp",
+    "living-locations-v1/ui/hotspot-dot.webp",
+    "living-locations-v1/ui/hotspot-rune.webp",
     "living-world-921.js",
     "living-world-data-921.js",
     "manifest.webmanifest",
@@ -117,6 +123,8 @@ self.PATHFINDER_OFFLINE = {
     "overhaul-art/wanderer.webp",
     "register-offline.js",
     "reports-921.js",
+    "sanctuary-pilot-921.css",
+    "sanctuary-pilot-921.js",
     "save-schema-921.js",
     "server-921.js",
     "settings-pages-921.js",

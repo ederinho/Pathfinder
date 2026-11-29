@@ -1,3 +1,4 @@
+import {sanctuaryPilot} from './sanctuary-pilot-921.js';
 import {immersionRoom} from './immersion-world-921.js';
 import {campaignDay,campaignPosition,canContinueAuthored} from './authored-campaign-921.js';
 import {showAuthoredCampaign,showLocalConversation} from './authored-campaign-ui-921.js';
@@ -35,7 +36,8 @@ const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undef
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b};
 let current='guild';
 try{const stored=localStorage.getItem('pathfinder-world-location-v1');if(Object.hasOwn(locations,stored)&&(stored!=='road'||readStory().finished))current=stored}catch{}
-let mapOpen='region',travelTimer=null;
+let mapOpen=current==='guild'?'region':false,travelTimer=null;
+let mapOpenedFromSanctuary=false;
 function canTravel(id){
  if(!Object.hasOwn(locations,id))return false;
  if(id==='road')return readStory().finished||canSpeakLocally('neri');
@@ -48,7 +50,7 @@ function canTravel(id){
 function motion(){return !window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.body.classList.contains('fx-off')&&!document.body.classList.contains('living-battery')}
 function cancelTravel(){if(travelTimer!==null)clearTimeout(travelTimer);travelTimer=null;root.classList.remove('world-leaving');root.removeAttribute('aria-busy');root.querySelectorAll('.map-pin,.atlas-destination').forEach(b=>{b.disabled=b.dataset.locked==='true'})}
 function transition(target,enter){if(travelTimer!==null)return;const finish=()=>{cancelTravel();enter();if(motion())root.querySelector('.world-map,.world-scene')?.animate?.([{opacity:.3,transform:'scale(1.025)'},{opacity:1,transform:'scale(1)'}],{duration:440,easing:'cubic-bezier(.2,.65,.2,1)'})};if(!motion()||!mapOpen){finish();return}const map=root.querySelector('.world-map');if(map&&target){const r=map.getBoundingClientRect(),b=target.getBoundingClientRect();map.style.transformOrigin=`${b.left+b.width/2-r.left}px ${b.top+b.height/2-r.top}px`};root.setAttribute('aria-busy','true');root.querySelectorAll('.map-pin,.atlas-destination').forEach(b=>b.disabled=true);root.classList.add('world-leaving');travelTimer=setTimeout(finish,350)}
-function remember(id){current=id;try{localStorage.setItem('pathfinder-world-location-v1',id)}catch{}}
+function remember(id){if(id!=='sanctuary')mapOpenedFromSanctuary=false;current=id;try{localStorage.setItem('pathfinder-world-location-v1',id)}catch{}}
 let previousRooms=[];
 function leaveRoom(){
  const last=previousRooms.pop();
@@ -61,7 +63,7 @@ function enterRoom(id){
  else previousRooms.push(current);
  mapOpen=false;remember(id);render(true);root.scrollTop=0;window.scrollTo(0,0);
 }
-function go(id,target){if(!canTravel(id)||travelTimer!==null)return;transition(target,()=>{remember(id);mapOpen=id==='guild'?'town':false;render(true);root.scrollTop=0;window.scrollTo(0,0)})}
+function go(id,target){if(!canTravel(id)||travelTimer!==null)return;transition(target,()=>{if(id!=='guild'){remember(id);mapOpenedFromSanctuary=false;}mapOpen=id==='guild'?'town':false;render(true);root.scrollTop=0;window.scrollTo(0,0)})}
 function showMap(level='region'){previousRooms=[];cancelTravel();mapOpen=level==='town'?'town':'region';if(!canTravel(current))current='guild';render();root.scrollTop=0;window.scrollTo(0,0)}
 const regionPins=[['guild',72,34],['road',69,76]];
 const townPins=[['hall',28,43],['sanctuary',80,29],['market',80,53],['archive',25,65],['chamber',71,69]];
@@ -111,9 +113,60 @@ function activate(id,tab){
  if(tab){document.querySelector('nav [data-tab="'+tab+'"]').click();if(id==='quests')document.querySelector('[data-jview="quests"]').click();else if(id==='equipment')document.querySelector('[data-cview="equipment"]').click();else if(id==='campaigns'){document.querySelector('[data-jview=campaigns]').click()}else if(id!=='history'&&id!=='profile')document.getElementById(id).click();return;}
  if(openScene(id,service=>{const entry=document.getElementById(service);if(entry&&!entry.disabled)entry.click();else alert('Konsultacja AI jest dostępna w aplikacji Android z uruchomionym backendem.')}))return;const target=document.getElementById(id);if(target&&!target.disabled)target.click();
 }
+const worldTab=document.querySelector('nav [data-tab=world]');
+const sceneReturn=button('',()=>worldTab.click(),'scene-return');
+const previousView=button('‹ Wstecz',()=>returnToView(),'scene-return');
+document.querySelector('main > header').append(previousView,sceneReturn);
+const viewStack=[];
+let activeTab='journal', returning=false;
+function syncHud(){
+ const worldVisible=activeTab==='world';
+ document.body.classList.toggle('sanctuary-active',worldVisible&&!mapOpen&&current==='sanctuary');
+ sceneReturn.hidden=worldVisible||current==='guild';
+ previousView.hidden=worldVisible||!viewStack.length;
+ sceneReturn.textContent='Wróć: '+locations[current].name;
+}
+function returnToView(){
+ const target=viewStack.pop();
+ if(!target)return false;
+ returning=true;
+ document.querySelector('nav [data-tab="'+target.tab+'"]').click();
+ target.subview?.click();
+ returning=false;
+ syncHud();
+ return true;
+}
+window.pathfinderBack=()=>{
+ const dialog=document.activeElement?.closest('dialog[open]')??[...document.querySelectorAll('dialog[open]')].at(-1);
+ if(dialog){
+  if(dialog.requestClose)dialog.requestClose();
+  else if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
+  return true;
+ }
+ if(activeTab!=='world')return returnToView();
+ if(mapOpen&&mapOpenedFromSanctuary){mapOpenedFromSanctuary=false;mapOpen=false;render(true);return true;}
+ if(!mapOpen){leaveRoom();return true;}
+ if(mapOpen==='town'){showMap();return true;}
+ return returnToView();
+};
 function render(focus=false){
+ if(!canTravel(current))remember('guild');
+ syncHud();
  root.dataset.location=mapOpen?'':current;
- if(mapOpen){renderMap();return}if(!canTravel(current))current='guild';
+ if(mapOpen){renderMap();return}
+ if(current==='sanctuary'){
+  const oracle=[{label:'Porozmawiaj z Wyrocznią',activate:()=>activate('oracleWorldEntry')}];
+  if(canSpeakLocally('oracle'))oracle.unshift({label:'Pogawędka z Wyrocznią',
+   activate:()=>showLocalConversation('oracle',()=>root.querySelector('[data-hotspot=oracle]')?.focus({preventScroll:true}))});
+  const {scene,title}=sanctuaryPilot({
+   oracle,books:[{label:'Osobiste kampanie',activate:()=>activate('campaigns','journal')}],
+   door:[{label:'Idź: Sala Gildii',activate:()=>enterRoom('hall')}],
+   atlas:()=>{mapOpenedFromSanctuary=true;showMap('town');},
+  });
+  root.replaceChildren(scene);
+  if(focus){title.tabIndex=-1;title.focus({preventScroll:true});}
+  return;
+ }
  const loc=locations[current];root.replaceChildren();
  const path=el('div',undefined,'world-breadcrumb');path.append(el('span','ŚWIAT / '+(current==='guild'?'GILDIA':loc.name.toUpperCase())));path.append(button(previousRooms.length?'‹ Wróć':current==='road'?'‹ Mapa świata':'‹ Ostatnia Latarnia',leaveRoom));const header=el('header',undefined,'immersion-room-header');
  const scene=el('section',undefined,'world-scene world-'+current+' immersion-heading');
@@ -129,7 +182,7 @@ function render(focus=false){
  const actions=el('section',undefined,'world-actions');
  if(current==='road'){const c=readBeyond().chapter;actions.append(el('h3','Rozdział I · Brzeziny'),el('p',c.finished?'Rozdział ukończony · Przynależność': 'Czas fabularny, bez powiązania z kalendarzem.'));if(!c.finished&&readAuthoredCampaign()?.graphVersion!==2)actions.append(button(c.node==='bridge'&&c.line===0?'Rozpocznij wyprawę':'Wznów wyprawę',()=>openStory(()=>render(),true),'world-action'));root.append(actions)}
  const localNpcs={courtyard:[['tarek','Tarkiem']],workshop:[['torven','Torvenem']],herbalist:[['mira','Mirą']],hall:[['kael','Kaelem'],['silas','Silasem'],['morrigan','Morrigan'],['lita','Litą'],['tarek','Tarkiem']],market:[['rovan','Rovanem']],
-   sanctuary:[['oracle','Wyrocznią']],archive:[['edran','Edranem'],['alden','Aldenem']],road:[['neri','Neri'],['torven','Torvenem'],['mira','Mirą']]}[current] ?? [];
+   archive:[['edran','Edranem'],['alden','Aldenem']],road:[['neri','Neri'],['torven','Torvenem'],['mira','Mirą']]}[current] ?? [];
  for(const [id,name] of localNpcs)if(canSpeakLocally(id)){
    taps[id]=()=>showLocalConversation(id,()=>interior.querySelector('[data-hotspot="'+id+'"]')?.focus({preventScroll:true}));
    actions.append(button('Pogawędka z '+name,taps[id],'world-action'));
@@ -141,7 +194,6 @@ function render(focus=false){
  if(current==='market')taps.shop=()=>activate('merchantWorldEntry');
  if(current==='archive')taps.chronicle=()=>activate('history','history');
  if(current==='chamber'){taps.diary=openRoom;taps.character=()=>activate('profile','character');}
- if(current==='sanctuary')taps.oracle??=()=>activate('oracleWorldEntry');
  if(current==='courtyard')taps.atlas=()=>showMap();
  for(const id of routeIds)if(taps[id])actions.append(button('Idź: '+locations[id].name,taps[id],'world-action immersion-route'));
  if(current==='courtyard')actions.append(button('Otwórz atlas',taps.atlas,'world-action'));
@@ -166,5 +218,18 @@ if(loc.actions.length){actions.append(el('h3','Co chcesz zrobić?'));for(const [
 }
 const settings=document.getElementById('settingsDialog');const aiSettings=document.getElementById('cinematicAISettings');if(window.Capacitor?.isNativePlatform?.()){aiSettings.hidden=false;aiSettings.onclick=()=>{settings.close();openServerSettings()}}
 render();
-document.querySelector('nav [data-tab=world]').addEventListener('click',()=>showMap());
-document.querySelectorAll('nav button:not([data-tab=world])').forEach(b=>b.addEventListener('click',cancelTravel));
+document.querySelectorAll('nav [data-tab]').forEach(tab=>tab.addEventListener('click',()=>{
+ const next=tab.dataset.tab;
+ if(!returning&&next!==activeTab){
+  const subview=document.querySelector(activeTab==='journal'?'[data-jview][aria-pressed=true]':'[data-cview][aria-pressed=true]');
+  viewStack.push({tab:activeTab,subview:activeTab==='journal'||activeTab==='character'?subview:null});
+  if(viewStack.length>32)viewStack.shift();
+ }
+ activeTab=next;
+ cancelTravel();
+ if(next==='world'){
+  if(current==='guild'){showMap();return;}
+  mapOpen=false;mapOpenedFromSanctuary=false;
+  render();
+ }else syncHud();
+}));

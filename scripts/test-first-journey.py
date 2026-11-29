@@ -228,7 +228,10 @@ with sync_playwright() as p:
         page.locator('[data-tab=bestiary]').click()
         expect(page.locator('#beasts [data-knowledge=observed]')).to_contain_text('Złotnica')
         page.locator('[data-tab=world]').click()
-        page.locator('[data-dest=guild]').click()
+        if page.locator('#world .map-return').is_visible():
+            page.locator('#world .map-return').click()
+        if page.locator('[data-dest=guild]').is_visible():
+            page.locator('[data-dest=guild]').click()
         page.get_by_role('button',name='Wznów kampanię').click()
         dialogue.get_by_role('button',name='Otwórz Tablicę Gildii').click()
         board=page.locator('#guildBoard')

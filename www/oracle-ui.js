@@ -20,14 +20,14 @@ if(cap?.isNativePlatform?.()&&cap.getPlatform()==='android'){
  function lock(v){busy=v;for(const e of section.querySelectorAll('button,input,textarea'))e.disabled=v;}
  async function show(){
   if(busy||d.open)return;
-  origin=activeOrigin();consultationView.tab='Rozmowa';historyPage.page=0;token='';share=false;draft='';status='';lastShown='';
+  origin=activeOrigin();consultationView.tab='Rozmowa';token='';share=false;status='';lastShown='';
   memOpen=false;shareOpen=false;metrics='';
   draw();d.showModal();lock(true);
   try{token=await consultationToken(cap,origin);}
   catch{status='Autoryzacja jest dostępna w ustawieniach Dev.';}
   finally{lock(false);draw();}
  }
- d.oncancel=e=>{if(busy)e.preventDefault()};d.onclose=()=>{token='';draft='';share=false;section.replaceChildren();};
+ d.oncancel=e=>{if(busy)e.preventDefault()};d.onclose=()=>{token='';share=false;section.replaceChildren();};
  async function change(fn,success){if(busy)return;lock(true);try{await fn();status=success}catch{status='Nie udało się zapisać. Sprawdź archiwum i spróbuj ponownie.'}finally{busy=false;draw()}}
  function draw(){
   const pos=section.scrollTop,o=readOracle(),s=o.session,offer=oracleOffer();
