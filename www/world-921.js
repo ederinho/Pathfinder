@@ -121,6 +121,11 @@ const viewStack=[];
 let activeTab='journal', returning=false;
 function syncHud(){
  const worldVisible=activeTab==='world';
+ document.body.classList.toggle('player-interface-active',['journal','character','bestiary'].includes(activeTab));
+ const backdrop=current==='hall'||current==='sanctuary'
+  ? './living-locations-v1/scenes/'+(current==='hall'?'guild-hall':'oracle-sanctuary')+'.webp'
+  : panorama(current)??'./overhaul-art/settlement.webp';
+ document.body.style.setProperty('--player-scene','url("'+backdrop+'")');
  document.body.classList.toggle('sanctuary-active',worldVisible&&!mapOpen&&current!=='guild');
  sceneReturn.hidden=worldVisible||current==='guild';
  previousView.hidden=worldVisible||!viewStack.length;

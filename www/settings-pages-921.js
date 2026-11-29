@@ -17,5 +17,10 @@ for (const button of list.querySelectorAll('[data-settings-open]')) {
   });
 }
 back.addEventListener('click',()=>show());
+dialog.addEventListener('cancel', event => {
+  if (!list.hidden) return;
+  event.preventDefault();
+  show();
+});
 dialog.addEventListener('close',()=>show(undefined,false));
 show(undefined,false);

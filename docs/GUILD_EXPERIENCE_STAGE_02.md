@@ -21,6 +21,9 @@ Pozycje odłożone do końcowego dopracowania, bez przypisywania ich do zakresu 
 - Dopracowanie rozmieszczenia przycisków przy krawędziach ekranu.
 - Etap 04 — ograniczyć lokalne przewijanie rozbudowanych widoków pamięci i propozycji Kaela oraz Wyroczni, szczególnie przy małej wysokości ekranu i otwartej klawiaturze. Zachować dostęp do edycji, zgód i zatwierdzenia propozycji.
 
+- Etap 05 — ograniczyć lokalne przewijanie Dziennika przy długich tytułach i opisach zleceń oraz kilku jednocześnie rozwiniętych grupach. Zachować pełny tekst, dostęp do działań i wybór zlecenia przy zmianie strony lub orientacji.
+- Etap 05 — sprawdzić lokalne przewijanie paneli menu gracza przy rozbudowanym zapisie, zwłaszcza przy rozwiniętym wyposażeniu kupieckim i małej wysokości okna. Dopasować liczbę elementów na stronie bez odcinania treści i przycisków. Czytnik Kroniki zachowuje przewijanie tekstu.
+
 ## Bramka odbiorowa
 
 Etap 02 obejmuje Tablicę, pergamin i Skarbiec w Pathfinder Dev 0.25.3 (2503). Odbiór obejmuje porównanie Tablicy z referencją, dostęp do funkcji, stronicowanie, odłożenie i przyjęcie oferty po zapisie oraz regresję offline. Pełnoekranowa Sala Gildii i pozostałe sceny należą do etapu 03 i wymagają wcześniejszego odbioru etapu 02.

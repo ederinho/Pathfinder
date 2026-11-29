@@ -1,5 +1,5 @@
 self.PATHFINDER_OFFLINE = {
-  "revision": "456eb119b5bb74c2f5e1",
+  "revision": "4d010b1a95cf6d8af26b",
   "files": [
     "app-921.js",
     "archive-921.js",
@@ -126,6 +126,7 @@ self.PATHFINDER_OFFLINE = {
     "overhaul-art/region.webp",
     "overhaul-art/settlement.webp",
     "overhaul-art/wanderer.webp",
+    "player-interface-921.css",
     "register-offline.js",
     "reports-921.js",
     "sanctuary-pilot-921.css",
