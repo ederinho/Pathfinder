@@ -1,3 +1,4 @@
+import {textPages,viewPages} from './view-pages-921.js';
 import {narrativeBackdrop} from './immersion-art-921.js';
 import {campaignEnded,campaignMenu} from './authored-campaign-921.js';
 import {hallConversation} from './living-world-data-921.js';
@@ -133,7 +134,27 @@ export function showAuthoredCampaign(onClose) {
         }));
       }
     }
-    panel.replaceChildren(title, text, actions, status);
+    const pages = textPages(line?.text??'', innerHeight<=410?320:550);
+    let page = 0;
+    if (actions.children.length>5 && !actions.querySelector('input,textarea')) {
+      viewPages(actions,[...actions.children],innerHeight<420?3:5);
+    }
+    const paging = node('div','','view-page-controls');
+    const previous = button('Poprzednia strona',()=>showPage(page-1));
+    const following = button('Następna strona',()=>showPage(page+1));
+    const counter = node('span');
+    counter.setAttribute('aria-live','polite');
+    paging.append(previous,counter,following);
+    function showPage(index) {
+      page=index;
+      text.textContent=pages[page];
+      actions.hidden=page<pages.length-1;
+      previous.disabled=page===0;
+      following.disabled=page===pages.length-1;
+      counter.textContent=(page+1)+' / '+pages.length;
+    }
+    panel.replaceChildren(title,text,...(pages.length>1?[paging]:[]),actions,status);
+    showPage(0);
     panel.scrollTop = 0;
     title.focus();
   }

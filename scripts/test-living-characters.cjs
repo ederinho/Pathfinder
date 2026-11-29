@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pf24-'));
 (async()=>{try{
  fs.writeFileSync(path.join(tmp,'package.json'),' {"type":"module"} ');
- for(const f of ['living-characters-921.js','awakening-art-921.js','immersion-art-921.js','dialogue-pilot-921.js'])fs.copyFileSync(path.join(root,'www',f),path.join(tmp,f));
+ for(const f of ['living-characters-921.js','awakening-art-921.js','immersion-art-921.js','view-pages-921.js','dialogue-pilot-921.js'])fs.copyFileSync(path.join(root,'www',f),path.join(tmp,f));
  const m=await import(pathToFileURL(path.join(tmp,'living-characters-921.js')).href);
  const chapter=m.chapterDraft('Runy','x'.repeat(800),'Moja prośba',800);assert.match(chapter,/Moja prośba/);assert.match(chapter,/fikcja, nie nowe fakty/);assert.ok(chapter.length<=800);assert.ok(chapter.endsWith('x'.repeat(400)));assert.equal(m.chapterDraft('Runy','tekst','x'.repeat(780),800),null);assert.equal(m.chapterDraft('','', '',800),null);
  class El{constructor(tag){this.tagName=tag;this.children=[];this.value='';this.maxLength=800;this.classList={add(){},contains(){return false}};this.dataset={};this.isConnected=true;this.disabled=false;}append(...v){this.children.push(...v)}addEventListener(){}setAttribute(k,v){this[k]=v}focus(){this.focused=true}}

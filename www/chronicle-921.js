@@ -1,3 +1,5 @@
+import {viewPages} from './view-pages-921.js';
+import {openReader} from './book-921.js';
 import {chronKey} from './core-921.js';
 // Calendar-day windows, not rolling 24-hour windows. Never mutate the save.
 export function chronicleRange(items,range,selected,now=new Date()){
@@ -50,20 +52,53 @@ export function renderChronicle(root,data,ui,h){
  head.append(action('‹',()=>shift(-1)),el('strong',new Date(ui.year,ui.month,1).toLocaleDateString('pl-PL',{month:'long',year:'numeric'})),action('›',()=>shift(1)));head.firstChild.setAttribute('aria-label','Poprzedni miesiąc');head.lastChild.setAttribute('aria-label','Następny miesiąc');body.append(head);
  const grid=el('div',undefined,'chron-calendar new-calendar'),marked=new Set([...reports,...events].map(x=>chronKey(x.time)));
  for(const n of ['Pn','Wt','Śr','Cz','Pt','So','Nd'])grid.append(el('small',n));let offset=(new Date(ui.year,ui.month,1).getDay()+6)%7;for(let i=0;i<offset;i++)grid.append(el('span'));
- for(let i=1;i<=new Date(ui.year,ui.month+1,0).getDate();i++){const k=chronKey(new Date(ui.year,ui.month,i)),items=byDay.get(k)||[],xp=sum(items),b=action(String(i),()=>{ui.selected=k;ui.limit=20;redraw()},'chron-day');b.classList.toggle('active-day',items.length>0||marked.has(k));b.classList.toggle('today-day',k===todayKey);b.classList.toggle('selected-day',k===ui.selected);b.append(el('small',items.length?String(xp):marked.has(k)?'✦':'·'));b.setAttribute('aria-label',k+' · '+xp+' EXP'+(marked.has(k)?' · wpis w kronice':''));b.setAttribute('aria-pressed',String(k===ui.selected));grid.append(b)}body.append(grid,action('Bieżący miesiąc',()=>{ui.year=now.getFullYear();ui.month=now.getMonth();ui.selected=null;ui.limit=20;redraw()}),el('small','Złoty ślad oznacza wpis. Wybierz dzień, aby przefiltrować opowieści i dokonania.','muted'));
+ for(let i=1;i<=new Date(ui.year,ui.month+1,0).getDate();i++){const k=chronKey(new Date(ui.year,ui.month,i)),items=byDay.get(k)||[],xp=sum(items),b=action(String(i),()=>{ui.selected=k;ui.limit=20;redraw()},'chron-day');b.classList.toggle('active-day',items.length>0||marked.has(k));b.classList.toggle('today-day',k===todayKey);b.classList.toggle('selected-day',k===ui.selected);b.append(el('small',items.length?String(xp):marked.has(k)?'✦':'·'));b.setAttribute('aria-label',k+' · '+xp+' EXP'+(marked.has(k)?' · wpis w kronice':''));b.setAttribute('aria-pressed',String(k===ui.selected));grid.append(b)}
+ const weeks=[], cells=[...grid.children], weekdays=cells.splice(0,7);
+ for(let offset=0;offset<cells.length;offset+=7){
+  const week=el('div',undefined,'chron-calendar');
+  week.className=grid.className;
+  week.append(...weekdays.map(label=>label.cloneNode(true)),...cells.slice(offset,offset+7));
+  weeks.push(week);
+ }
+ const calendar=el('div');body.append(calendar);
+ const weekState={page:ui.selected?.startsWith(chronKey(new Date(ui.year,ui.month,1)).slice(0,7))
+  ?Math.floor((Number(ui.selected.slice(-2))-1+(new Date(ui.year,ui.month,1).getDay()+6)%7)/7):0};
+ viewPages(calendar,weeks,1,weekState);
+ body.append(action('Bieżący miesiąc',()=>{ui.year=now.getFullYear();ui.month=now.getMonth();ui.selected=null;ui.limit=20;redraw()}),el('small','Złoty ślad oznacza wpis. Wybierz dzień, aby przefiltrować opowieści i dokonania.','muted'));
  }));
  if(ui.selected){const row=el('div',undefined,'chron-filter');row.append(el('span','Archiwum: '+ui.selected),action('Wszystkie dni',()=>{ui.selected=null;ui.limit=20;redraw()}));root.append(row)}else root.append(el('small','Archiwum · wszystkie dni','muted'));
  root.append(fold('stories','Opowieści Kronikarza · '+rs.length,body=>{
  if(!rs.length)body.append(el('p','Brak opowieści w tym okresie.','muted'));
- for(const [i,r] of [...rs].sort((a,b)=>b.time-a.time).entries()){
- const storyKey='story:'+r.id, title='Rozdział '+String(rs.length-i).padStart(2,'0')+' · '+date(r.time);
- body.append(fold(storyKey,title,content=>{const a=el('article',undefined,'chron-story');a.append(el('small','ZAPIS KRONIKARZA','chron-kicker'),el('h3','Opowieść wędrowca'),el('div',undefined,'chron-ornament'));for(const para of r.story.split(/\n\s*\n/).filter(x=>x.trim()))a.append(el('p',para,'chron-prose'));const earned=log.filter(l=>l.id.startsWith('report:'+r.id+':'));if(earned.length)a.append(el('p','Rozliczenie raportu: +'+sum(earned)+' EXP','chron-reward'));content.append(a)}));
- }
+ const reports=[...rs].sort((a,b)=>b.time-a.time).map((r,i)=>{
+  const paragraphs=r.story.split(/\n\s*\n/).filter(part=>part.trim());
+  const earned=log.filter(l=>l.id.startsWith('report:'+r.id+':'));
+  if(earned.length)paragraphs.push('Rozliczenie raportu: +'+sum(earned)+' EXP');
+  return {title:'Rozdział '+String(rs.length-i).padStart(2,'0')+' · '+date(r.time),paragraphs};
+ });
+ for(const [index,report] of reports.entries())
+  body.append(action(report.title,()=>openReader('Opowieści Kronikarza',reports,index,{el,action})));
  }));
  root.append(fold('deeds','Księga dokonań · '+(hs.length+es.length),body=>{
  const items=[...hs.map(l=>({l,time:l.time})),...es.map(e=>({e,time:e.time}))].sort((a,b)=>b.time-a.time);
  if(!items.length)body.append(el('p','Brak zapisanych dokonań.','muted'));
- let visible=0;const list=el('div',undefined,'chron-deeds');const more=action('Pokaż więcej',()=>{ui.limit+=20;appendMore()});const appendMore=()=>{for(;visible<Math.min(ui.limit,items.length);visible++){const {l,e,time}=items[visible],a=el('article',undefined,'chron-deed');a.append(el('small',date(time),'chron-kicker'));if(l){a.append(el('h3',questTitle(l)),el('p',entryNarrative(l),'chron-prose'));if(questTitle(l)!==l.name)a.append(el('small','Dokonanie: '+l.name,'muted'));a.append(el('p',[l.stat,...(l.extra||[])].map(i=>stats[i]+' +'+allocation(l,i)).join(' · '),'chron-attributes'),el('strong','+'+l.xp+' EXP'+(l.withheld?' · potrącono '+l.withheld+' EXP':''),'chron-reward'))}else a.append(el('h3',e.name),el('p',e.cancelled?'Przysięga została rozwiązana. Kronikarz zamknął ten kontrakt bez kary.':'Noc zamknęła niedopełnioną przysięgę. Nowy dzień przynosi kolejną szansę.','chron-prose'),el('small',e.cancelled?'Anulowano bez kary':'Dług gildii: '+e.penalty+' EXP','muted'));list.append(a)}more.hidden=visible>=items.length};body.append(list,more);appendMore();
+ if(items.length){
+  const chapters=items.map(({l,e,time})=>{
+   const title=l?questTitle(l):e.name;
+   const paragraphs=[date(time)];
+   if(l){
+    paragraphs.push(entryNarrative(l));
+    if(title!==l.name)paragraphs.push('Dokonanie: '+l.name);
+    paragraphs.push([l.stat,...(l.extra||[])].map(i=>stats[i]+' +'+allocation(l,i)).join(' · '));
+    paragraphs.push('+'+l.xp+' EXP'+(l.withheld?' · potrącono '+l.withheld+' EXP':''));
+   }else{
+    paragraphs.push(e.cancelled?'Przysięga została rozwiązana. Kronikarz zamknął ten kontrakt bez kary.':'Noc zamknęła niedopełnioną przysięgę. Nowy dzień przynosi kolejną szansę.');
+    paragraphs.push(e.cancelled?'Anulowano bez kary':'Dług gildii: '+e.penalty+' EXP');
+   }
+   return {title,paragraphs};
+  });
+  viewPages(body,chapters.map((chapter,index)=>action(chapter.title,
+   ()=>openReader('Księga dokonań',chapters,index,{el,action}))),1);
+ }
  }));
  root.append(el('p','Opisy dokonań są lokalną stylizacją fabularną. Pełne opowieści pochodzą z zaimportowanych raportów.','chron-footnote'));
 }

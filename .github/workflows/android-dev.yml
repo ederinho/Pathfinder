@@ -2,7 +2,7 @@ name: Pathfinder Dev APK
 
 'on':
   push:
-    branches: [feature/visual-integration-v0.1]
+    branches: [feature/visual-integration-v0.1, feature/immersion-ui-polish-v0.25.1]
 
 permissions:
   contents: read
