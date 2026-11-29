@@ -133,3 +133,32 @@ body.sanctuary-active > main > header > small { display:none; }
   }
   .sanctuary-controls,body.sanctuary-active #settingsOpen { bottom:max(12px,env(safe-area-inset-bottom)); }
 }
+
+.guild-hall-scene { --art:url('./living-locations-v1/scenes/guild-hall.webp'); }
+#world .hall-target { transform:translate(-50%,-50%); }
+#world .hall-target img { width:clamp(24px,4vw,42px); filter:drop-shadow(0 0 5px #e4a36385); }
+#world .hall-target span { font-size:clamp(.63rem,1.55vw,.97rem); padding:2px 5px; }
+#world .hall-target.hall-actor {
+  transform:translate(-50%,-100%); width:max(44px,8%); height:max(44px,23%); justify-content:end;
+}
+#world .hall-actor img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:bottom; }
+#world .hall-actor span { position:absolute; bottom:0; z-index:1; }
+#world .hall-target:is(:hover,:focus-visible) img,
+#world .sanctuary-revealed .hall-target img { filter:drop-shadow(0 0 7px #ffdb82); }
+.guild-hall-scene #hallGuildBalances {
+  z-index:2;
+  position:absolute; inset:auto auto max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  margin:0; padding:0; gap:3px; width:auto; background:#1a130de8;
+}
+.guild-hall-scene #hallGuildBalances .guild-wallet-tile { padding:3px; min-width:40px; }
+.guild-hall-scene #hallGuildBalances .guild-wallet-tile small { font-size:.62rem; }
+@media (orientation:portrait), (max-width:599px) {
+  #world .hall-target :is(img,span) { max-width:100%; }
+  #world .hall-target span { white-space:normal; text-align:center; }
+  #world .hall-target:not(.hall-actor) { width:52px; }
+  .guild-hall-scene #hallGuildBalances { inset:auto auto 72px 8px; }
+}
+#world .guild-hall-scene #hallGuildBalances { display:flex; grid-template-columns:none; }
+@media (orientation:landscape) and (min-width:600px) {
+  .guild-hall-scene #hallGuildBalances { left:max(24vw,env(safe-area-inset-left)); }
+}

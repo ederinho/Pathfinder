@@ -8,24 +8,32 @@ const visuals={
 };
 
 export function sanctuaryPilot({oracle,books,door,atlas}) {
+  return locationScene({name:'Sanktuarium Wyroczni',key:'sanctuary',
+    spots:Object.entries({oracle,books,door}).map(([id,actions])=>({id,actions,...visuals[id],file:asset+visuals[id].file})),atlas});
+}
+
+export function locationScene({name,key,spots,atlas,back,balances}) {
   const scene=document.createElement('section');
-  scene.className='sanctuary-pilot';
+  scene.className='sanctuary-pilot'+(key==='hall'?' guild-hall-scene':'');
   scene.setAttribute('aria-labelledby','sanctuary-title');
   const plane=document.createElement('div');
   plane.className='sanctuary-plane';
-  for(const [key,actions] of Object.entries({oracle,books,door})){
-    const {file,label}=visuals[key];
+  for(const {id,actions,file,label,x,y,actor} of spots){
+    if(!actions.length)continue;
     const hotspot=document.createElement('button');
     hotspot.type='button';
-    hotspot.dataset.hotspot=key;
-    hotspot.className='sanctuary-target sanctuary-'+key;
+    hotspot.dataset.hotspot=id;
+    hotspot.className='sanctuary-target '+(key==='hall'?'hall-target':'sanctuary-'+id);
+    if(x!==undefined){hotspot.style.left=x+'%';hotspot.style.top=y+'%';}
+    if(actor)hotspot.classList.add('hall-actor');
+    hotspot.setAttribute('aria-label',label);
     if(actions.length>1){
       hotspot.setAttribute('aria-haspopup','dialog');
       hotspot.onclick=()=>contextMenu(label,actions,'sanctuary-context');
     }else hotspot.onclick=actions[0]?.activate;
-    hotspot.disabled=!actions.length;
     const art=document.createElement('img');
-    art.src=asset+file;art.alt='';art.draggable=false;
+    art.src=file;art.alt='';art.draggable=false;
+    art.addEventListener('error',()=>{art.remove();hotspot.classList.remove('hall-actor');},{once:true});
     const caption=document.createElement('span');
     caption.textContent=label;
     hotspot.append(art,caption);
@@ -33,7 +41,7 @@ export function sanctuaryPilot({oracle,books,door,atlas}) {
   }
   const title=document.createElement('h2');
   title.id='sanctuary-title';
-  title.textContent='Sanktuarium Wyroczni';
+  title.textContent=name;
   const toolbar=document.createElement('div');
   toolbar.className='sanctuary-controls';
   const map=document.createElement('button');
@@ -46,7 +54,13 @@ export function sanctuaryPilot({oracle,books,door,atlas}) {
     scene.classList.add('sanctuary-revealed');
     timeout=setTimeout(()=>scene.classList.remove('sanctuary-revealed'),2200);
   };
+  if(back){
+    const previous=document.createElement('button');
+    previous.type='button';previous.textContent='‹ Wróć';previous.onclick=back;
+    toolbar.append(previous);
+  }
   toolbar.append(map,reveal);
+  if(balances)scene.append(balances);
   scene.append(plane,title,toolbar);
   return {scene,title};
 }

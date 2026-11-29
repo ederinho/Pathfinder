@@ -1,5 +1,5 @@
 self.PATHFINDER_OFFLINE = {
-  "revision": "016db8df962bb4006074",
+  "revision": "2a5e3706067a0c7262b3",
   "files": [
     "app-921.js",
     "archive-921.js",
@@ -108,6 +108,7 @@ self.PATHFINDER_OFFLINE = {
     "living-characters-921.js",
     "living-chronicle-921.js",
     "living-locations-v1/characters/oracle.webp",
+    "living-locations-v1/scenes/guild-hall.webp",
     "living-locations-v1/scenes/oracle-sanctuary.webp",
     "living-locations-v1/ui/button-active.webp",
     "living-locations-v1/ui/button-normal.webp",

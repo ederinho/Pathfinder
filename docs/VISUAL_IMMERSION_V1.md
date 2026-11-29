@@ -42,3 +42,9 @@ python scripts/test-first-journey.py
 ## Braki oprawy
 
 Kael używa dotychczasowego portretu w ramce. Nowa referencja Kaela ma tło i pakiet nie dostarcza gotowej sylwetki z alfą. Sylwetka Veyry i portrety Berena, Luciena, Roderika i Sorena pozostają w paczce źródłowej. Ich wprowadzenie wymaga odpowiednich scen lub odblokowania tożsamości. Dla obecnych ekranów przy nieudanym załadowaniu ilustracji pozostaje czytelny układ z listą działań. W kolejnych iteracjach można dopracować dodatkowe animacje otoczenia, audio, pozycje sceniczne i pełny pomiar pamięci zdekodowanych grafik na telefonie.
+
+### Do uzupełnienia w Living World
+
+| Zasób | Status | Użycie |
+| --- | --- | --- |
+| `www/immersion-art/npc/kael.webp` | Brak. Potrzebna pełna sylwetka Kaela w WebP z przezroczystym tłem (kanał alfa), zgodna z zatwierdzonym portretem i skalą istniejących sylwetek NPC. | Warstwa postaci w Sali Gildii. Do czasu dostarczenia grafiki obie ścieżki rozmowy z Kaelem pozostają dostępne w menu „Spotkania w Gildii”. |
