@@ -2,7 +2,7 @@ name: Pathfinder Dev APK
 
 'on':
   push:
-    branches: [feature/visual-integration-v0.1, feature/immersion-ui-polish-v0.25.1]
+    branches: [feature/visual-integration-v0.1, feature/immersion-ui-polish-v0.25.1, feature/living-locations-v0.25.2]
 
 permissions:
   contents: read
@@ -122,7 +122,8 @@ jobs:
     if: >-
       github.repository == 'ederinho/Pathfinder' &&
       (github.ref == 'refs/heads/feature/visual-integration-v0.1' ||
-       github.ref == 'refs/heads/feature/immersion-ui-polish-v0.25.1')
+       github.ref == 'refs/heads/feature/immersion-ui-polish-v0.25.1' ||
+       github.ref == 'refs/heads/feature/living-locations-v0.25.2')
     permissions: {}
     environment: pathfinder-dev-signing
     runs-on: ubuntu-24.04
