@@ -80,7 +80,7 @@ if(cap?.isNativePlatform?.()&&cap.getPlatform()==='android'){
     }
   })));
   const history=s?.turns.length?[btn('Czytaj całą rozmowę',()=>{
-    const chapters=s.turns.map((turn,index)=>({title:'Wymiana '+(index+1),
+    const chapters=s.turns.map((turn,index)=>({id:s.id+':'+index,title:'Wymiana '+(index+1),
      paragraphs:['Wędrowiec',turn.message,'Wyrocznia',turn.dialogue]}));
     openReader('Historia rozmowy z Wyrocznią',chapters,chapters.length-1,{el,action:btn});
   }),...(archive?[archive]:[])]:[];

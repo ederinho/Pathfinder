@@ -1,7 +1,9 @@
 package com.ederinho.pathfinder;
 
 import android.os.Bundle;
+import android.view.View;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -36,12 +38,23 @@ public class MainActivity extends BridgeActivity {
 
     @Override public void onResume() {
         super.onResume();
-        if (getResources().getBoolean(R.bool.immersive_landscape)) {
-            WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-            controller.setSystemBarsBehavior(
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            controller.hide(WindowInsetsCompat.Type.systemBars());
-        }
+        restoreImmersiveBars();
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) restoreImmersiveBars();
+    }
+
+    private void restoreImmersiveBars() {
+        if (!getResources().getBoolean(R.bool.immersive_landscape)) return;
+        View decor = getWindow().getDecorView();
+        WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(decor);
+        if (insets != null && insets.isVisible(WindowInsetsCompat.Type.ime())) return;
+
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), decor);
+        controller.setSystemBarsBehavior(
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        controller.hide(WindowInsetsCompat.Type.systemBars());
     }
 }

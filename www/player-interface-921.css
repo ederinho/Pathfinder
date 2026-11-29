@@ -272,3 +272,7 @@ body.player-interface-active > main > .archive-footer {
   #character #hero .character-class { line-height: 1.05; }
   #character #hero .bar { margin-block: 2px; }
 }
+
+@media (orientation: landscape) and (max-height: 380px) {
+  body.player-interface-active > main > :is(#journal,#character) { padding-block-end: 2px; }
+}

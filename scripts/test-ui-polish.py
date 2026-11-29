@@ -24,7 +24,7 @@ with sync_playwright() as p:
   for id in ['sound','music','ambient','effects','privacy','ai','backup','updates','general']:
    settings.locator('[data-settings-open='+id+']').click()
    expect(settings.locator('[data-settings-page='+id+']')).to_be_visible()
-   if id=='updates':expect(settings.locator('[data-app-version]')).to_have_text('v0.25.9 · Build 2509')
+   if id=='updates':expect(settings.locator('[data-app-version]')).to_have_text('v0.26.0 · Build 2600')
    settings.get_by_role('button',name='‹ Kategorie').click()
   if out:q.screenshot(path=out/f'ustawienia-{w}x{h}.png')
   settings.locator('#settingsClose').click()

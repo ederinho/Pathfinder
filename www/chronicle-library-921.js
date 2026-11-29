@@ -17,6 +17,8 @@ export function chronicleLibrary(root,archive,{el,action}){
  const heading=el('h3');
  const contents=el('div',undefined,'chronicle-shelf-content');
  const back=action('‹ Biblioteka',()=>show(null,true));
+ back.dataset.chronicleBack='';
+ const emptyArchive=el('p','Archiwum jest puste.','muted');
  const bar=el('header');
  bar.append(heading,back);pane.append(bar,contents);
  const buttons=new Map();
@@ -52,11 +54,12 @@ export function chronicleLibrary(root,archive,{el,action}){
   });
  }
  function show(key,focus=false){
+  const previous=selected;
   selected=key;
   home.hidden=key!==null;
   pane.hidden=key===null;
   if(key!=='archive')storage.append(archive);
-  if(!key){if(focus)buttons.values().next().value.focus();return;}
+  if(!key){if(focus)(buttons.get(previous)??buttons.values().next().value).focus();return;}
   heading.textContent=shelves.find(([id])=>id===key)[1];
   pane.scrollTop=0;
   if(key==='deeds'){
@@ -65,9 +68,7 @@ export function chronicleLibrary(root,archive,{el,action}){
   }else{
    contents.replaceChildren(volumes[key]);
    volumes[key].open=true;
-   if(key==='archive'&&!archive.querySelector('#oldDiary article')){
-    contents.append(el('p','Archiwum jest puste.','muted'));
-   }
+   if(key==='archive')contents.append(emptyArchive);
   }
   if(focus)back.focus();
  }
@@ -75,5 +76,6 @@ export function chronicleLibrary(root,archive,{el,action}){
  const storage=el('div');storage.hidden=true;
  home.append(storage);storage.append(archive);
  root.replaceChildren(home,pane);
+ emptyArchive.className='chronicle-empty-archive muted';
  show(selected);
 }

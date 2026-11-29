@@ -7,16 +7,20 @@ function control(label, callback) {
 }
 
 const responsivePages = new WeakMap();
-(typeof window === "undefined" ? null : window)?.addEventListener('resize', () => {
+function resizePages() {
   for (const root of document.querySelectorAll('[data-responsive-pages]')) {
     responsivePages.get(root)?.();
   }
-});
+}
+globalThis.window?.addEventListener('resize',resizePages);
+globalThis.window?.visualViewport?.addEventListener('resize',resizePages);
 
 export function playerPageSize(rowHeight, columns, max) {
   return () => {
+    const viewport = window.visualViewport;
+    const height = viewport?.scale===1 ? Math.min(innerHeight,viewport.height) : innerHeight;
     const reserved = innerWidth > innerHeight ? 245 : 320;
-    return Math.min(max, Math.max(1, Math.floor((innerHeight-reserved)/rowHeight))*columns);
+    return Math.min(max, Math.max(1, Math.floor((height-reserved)/rowHeight))*columns);
   };
 }
 
@@ -48,6 +52,8 @@ export function viewPages(root, entries, size, state = {page:0}) {
   if (typeof size==='function') {
     root.dataset.responsivePages = '';
     responsivePages.set(root, () => draw(true));
+  } else if(responsivePages.delete(root)) {
+    delete root.dataset.responsivePages;
   }
   draw();
   return draw;

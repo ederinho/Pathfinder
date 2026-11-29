@@ -43,7 +43,12 @@ export function renderChronicle(root,data,ui,h){
  const start=new Date(now);start.setDate(start.getDate()-(ui.range-1));
  panel.append(controls,el('p',ui.range===1?fmt(now):fmt(start)+' – '+fmt(now),'chron-period'),el('p','+'+sum(ls)+' EXP · '+ls.length+' aktywności','gold'));
  const values=stats.map((s,i)=>[s,ls.reduce((a,l)=>a+allocation(l,i),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...values.map(x=>x[1]));
- for(const [name,x] of values){let line=el('div',undefined,'chron-line'),row=el('div',undefined,'chron-value'),track=el('div',undefined,'chron-track'),fill=el('div');row.append(el('span',name),el('strong',x+' EXP'));fill.style.width=(100*x/max)+'%';track.append(fill);line.append(row,track);panel.append(line)}if(!values.length)panel.append(el('p','Ten rozdział czeka na pierwsze dokonanie.','muted'));
+ const attributeRows=[];
+ for(const [name,x] of values){let line=el('div',undefined,'chron-line'),row=el('div',undefined,'chron-value'),track=el('div',undefined,'chron-track'),fill=el('div');row.append(el('span',name),el('strong',x+' EXP'));fill.style.width=(100*x/max)+'%';track.append(fill);line.append(row,track);attributeRows.push(line)}
+ if(attributeRows.length){
+  const attributes=el('div');panel.append(attributes);
+  viewPages(attributes,attributeRows,playerPageSize(25,1,12),ui.growthPage??={page:0});
+ }else panel.append(el('p','Ten rozdział czeka na pierwsze dokonanie.','muted'));
  root.append(panel);
  const historyFilter=items=>items.filter(x=>Number.isFinite(x.time)&&x.time<=+now&&(!ui.selected||chronKey(x.time)===ui.selected));
  const hs=historyFilter(log),rs=historyFilter(reports),es=historyFilter(events);
@@ -68,7 +73,7 @@ export function renderChronicle(root,data,ui,h){
  }));
  if(ui.selected){const row=el('div',undefined,'chron-filter');row.append(el('span','Archiwum: '+ui.selected),action('Wszystkie dni',()=>{ui.selected=null;ui.limit=20;redraw()}));root.append(row)}else root.append(el('small','Archiwum · wszystkie dni','muted'));
  root.append(fold('stories','Opowieści Kronikarza · '+rs.length,body=>{
- if(!rs.length)body.append(el('p','Brak opowieści w tym okresie.','muted'));
+ if(!rs.length){body.append(el('p','Brak opowieści w tym okresie.','muted'));return;}
  const reports=[...rs].sort((a,b)=>b.time-a.time).map((r,i)=>{
   const paragraphs=r.story.split(/\n\s*\n/).filter(part=>part.trim());
   const earned=log.filter(l=>l.id.startsWith('report:'+r.id+':'));

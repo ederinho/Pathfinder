@@ -71,7 +71,7 @@ function chord(){
 function stopVoice(){activeVoice=null;stopNotes('voice');}
 async function sync(){
  document.body.classList.toggle('living-battery',prefs.battery);
- if(!available()||!prefs.voice)stopVoice();
+ if(!available()||!prefs.voice||prefs.voiceVolume===0)stopVoice();
  if(!sustained()){
   clearInterval(musicTimer);musicTimer=null;
   if(ctx){stopNotes('music');stopNotes('effect');try{await ctx.suspend()}catch{}}
@@ -99,7 +99,7 @@ export function setAudioLocation(id){
 export async function playNpcLine(dialog,id,speaker,text){
  if(voices.get(dialog)===id)return;
  voices.set(dialog,id);stopVoice();
- if(!speaker||/^(narrator|narratorzy|gracz|wędrowiec)$/i.test(speaker)||!text?.trim()||!prefs.voice||!gesture||!available())return;
+ if(!speaker||/^(narrator|narratorzy|gracz|wędrowiec)$/i.test(speaker)||!text?.trim()||!prefs.voice||!prefs.voiceVolume||!gesture||!available())return;
  const voice={dialog};activeVoice=voice;
  try{
   if(!build()){activeVoice=null;return;}

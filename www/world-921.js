@@ -152,6 +152,8 @@ window.pathfinderBack=()=>{
   else if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
   return true;
  }
+ const libraryBack=activeTab==='history'&&document.querySelector('.chronicle-shelf-pane:not([hidden]) [data-chronicle-back]');
+ if(libraryBack){libraryBack.click();return true;}
  if(activeTab!=='world')return returnToView();
  if(mapOpen&&mapOpenedFromRoom){mapOpenedFromRoom=false;mapOpen=false;render(true);return true;}
  if(!mapOpen){leaveRoom();return true;}

@@ -59,3 +59,7 @@ body.chronicle-active > main > #history {
 .living-chronicle-dialog section p { margin: 4px 0; }
 .living-chronicle-dialog textarea { min-height: 0; height: clamp(66px,23dvh,220px); resize: none; }
 .living-chronicle-dialog label { margin-block: 3px; }
+
+#diaryArchive:not([hidden]) + .chronicle-empty-archive { display: none; }
+.chronicle-shelf-pane > header button { flex-shrink: 0; }
+.chronicle-shelf-pane > header h3 { min-width: 0; overflow-wrap: anywhere; }
