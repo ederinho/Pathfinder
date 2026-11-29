@@ -119,7 +119,10 @@ jobs:
 
   sign:
     needs: build
-    if: github.repository == 'ederinho/Pathfinder' && github.ref == 'refs/heads/feature/visual-integration-v0.1'
+    if: >-
+      github.repository == 'ederinho/Pathfinder' &&
+      (github.ref == 'refs/heads/feature/visual-integration-v0.1' ||
+       github.ref == 'refs/heads/feature/immersion-ui-polish-v0.25.1')
     permissions: {}
     environment: pathfinder-dev-signing
     runs-on: ubuntu-24.04
