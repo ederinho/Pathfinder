@@ -1,3 +1,7 @@
+import {drawAttributeSheet,drawInventory,drawProgress,rankAt,recordAdvance} from './wanderer-921.js';
+import {openCreator,discardCreatorDraft} from './creator-921.js';
+import {mountChronicler,discardBiographyDraft} from './chronicler-ui-921.js';
+import {applyPersonalReport, personalBeast, personalReport} from './chronicler-save-921.js';
 import {chronicleLibrary} from './chronicle-library-921.js';
 import {physicalBoard,physicalContract} from './guild-physical-921.js';
 import {formSteps} from './form-wizard-921.js';
@@ -18,11 +22,11 @@ import {contractGold,rewardCampaign,wallet,shop,purchase,equip,visitOffer,record
 import {postKaelOffers,postOracleOffer,acceptGuildOffer,postAuthoredKaelOffer,authoredOfferState} from './guild-offers-921.js';
 import {renderMonsters} from './bestiary-921.js';
 import {renderChronicle} from './chronicle-921.js';
-import {questArt,questInstructions,closeQuest} from './guild-921.js';
+import {questArt,questInstructions} from './guild-921.js';
 import {gearArt,beastIllustration,upgradeMessages,evolutionPrompt} from './art-921.js';
 import {openArchive,queueArchive,flushArchive,watchArchive,recoverMissingArchive} from './archive-921.js';
 import {stats,types,day,allocation,chronKey,chronMetrics,ascClasses,ascState,canonical} from './core-921.js';
-import {key,normalize,cleanProfile,validateBackup,validateJourney,legacyOriginRewardId,normalizeOrigins} from './storage-921.js';
+import {key,normalize,cleanProfile,validateBackup,validateJourney,normalizeOrigins} from './storage-921.js';
 import {backupLimit,backupSchema,encryptBackup,decryptBackup} from './crypto-921.js';
 import {parseReport as parseReportData,mergeWorld} from './reports-921.js';
 applyStaticArtwork();
@@ -46,9 +50,14 @@ function renderChronicles(){
  const root=$('chronicles');
  renderChronicle(root,data,chronUI,{el,action,stats,allocation,chronKey,chronMetrics,day,redraw:renderChronicles,questTitle:l=>deedRecord(l,data.quests,templateTitle).questTitle});
  renderBook(root,data,{el,action,onStart:()=>economyCommit(n=>startCycle(n)),onSaveChapter:c=>economyCommit(n=>saveBookChapter(n,c)),templateTitle});
- chronicleLibrary(root,diaryArchive,{el,action});
+ chronicleLibrary(root,diaryArchive,{el,action,achievements:[...awards.filter(entry=>entry[2](data)),
+  ...(data.reports??[]).filter(personalReport).flatMap(report=>report.notes.map(note=>[note,'Dokonanie zatwierdzone u Kronikarza · bez dodatkowego EXP']))]});
 }
-function render(){if(restoring)return;renderOrigins();renderJourney();settleExpired();resetDaily();renderBestiary();renderChronicles();let total=data.log.reduce((s,l)=>s+l.xp,0),level=1+Math.floor(total/100),rank=level<5?'Nowicjusz':level<10?'Adept':level<25?'Weteran':'Legenda';renderBoard();renderCharacter(total,level,rank);renderAttributeStats()}
+function render(){
+ if(restoring)return;
+ renderOrigins();renderJourney();settleExpired();resetDaily();renderBestiary();renderChronicles();renderBoard();
+ renderCharacter();
+}
 // Prevent WebView long-press and drag behavior on game scenery, not on editable controls.
 document.addEventListener('contextmenu',e=>{if(e.target instanceof Element&&!e.target.closest('input,textarea,[contenteditable=true],.selectable,a'))e.preventDefault()});
 document.addEventListener('dragstart',e=>{if(e.target instanceof Element&&e.target.closest('img,svg'))e.preventDefault()});
@@ -58,25 +67,19 @@ chroniclerScene.classList.add('lc-scene');
 chroniclerScene.prepend(sceneArtwork('archive','edran'));
 $('merchantWorldEntry').onclick=openMerchant;
 $('toggleOffers').onclick=()=>{
+  boardPage.page=0;
   $('guildBoardStatus').textContent='';
   renderBoard();
   $('guildBoard').showModal();
 };
 $('guildBoardClose').onclick=()=>$('guildBoard').close();
-$('settingsOpen').onclick=()=>$('settingsDialog').showModal();$('settingsClose').onclick=()=>$('settingsDialog').close();
 const beastUI={filter:'all',pages:{page:0}}, campaignPage={page:0};
 function renderBestiary(){
- renderMonsters($('beasts'),data,beastUI,{el,action,day,save,redraw:renderBestiary,copy:copyCharacterText,paginate:viewPages});
  const progress=data.authoredCampaign;
  const knowledge=progress?.graphVersion===2?zlotnicaKnowledge(campaignPosition(progress,true)):'none';
- if(knowledge!=='none'){
-  const entry=el('section',undefined,'visual-panel');
-  entry.dataset.knowledge=knowledge;
-  entry.append(el('h3','Złotnica'),el('p','Bestiariusz świata · '+{
-   hearsay:'Zasłyszana relacja',observed:'Zaobserwowana',documented:'Udokumentowana',
-  }[knowledge],'muted'));
-  $('beasts').append(entry);
- }
+ const worldEntry=knowledge==='none'?null:{id:'world:zlotnica',name:'Złotnica',knowledge,
+  description:'Bestiariusz świata · '+{hearsay:'Zasłyszana relacja',observed:'Zaobserwowana',documented:'Udokumentowana'}[knowledge]};
+ renderMonsters($('beasts'),data,beastUI,{el,action,day,save,redraw:renderBestiary,copy:copyCharacterText,paginate:viewPages,worldEntry});
  const root=$('campaigns'),list=data.campaigns||[];
  root.replaceChildren(el('h3','Osobiste kampanie'));
  if(!list.length)root.append(el('p','Brak kampanii. Odwiedź Wyrocznię lub przekaż raport Kronikarzowi.','muted'));
@@ -110,7 +113,7 @@ function showReport(){let root=$('reportResult');root.replaceChildren();$('repor
 $('storyPrompt').onclick=async()=>{let msg='Stwórz raport JSON zgodny z pathfinder-report-v1 na podstawie wydarzeń, które opiszę poniżej. Napisz rozbudowaną, klimatyczną opowieść dark fantasy w trzeciej osobie (około 400–650 słów, maksymalnie 8000 znaków), w kilku akapitach oddzielonych pustym wierszem. Nie dopisuj faktycznych zdarzeń ani danych osobowych. Następnie activities z nazwą czynności (name), xp (1–1000), stats (polskie nazwy: '+stats.join(', ')+'). Nie naliczaj ponownie nagród za wcześniej wykonane zadania. Opcjonalnie beasts: id, name, description, threat (1–5), status (active/retreat/defeated), abilities, weaknesses, note, opcjonalnie rarity (common/rare/elite/legendary/boss), campaignId (ID istniejącej kampanii lub pusty). Przy kolejnych spotkaniach użyj dokładnie tego samego id stworzenia, aktualizuj zagrożenie i status tylko na podstawie wydarzeń, zachowaj znane słabości; kampanie: id, name, description, status (active/completed/paused), note, steps [{name,done}]. W razie braku zmian użyj pustych tablic. Zachowaj fikcyjne archetypy, bez danych innych osób. Zwróć wyłącznie JSON z schema, unikalnym id, story, activities, beasts, campaigns.\nMoje wydarzenia:\n';try{await navigator.clipboard.writeText(msg);$('storyPromptStatus').textContent='Skopiowano. Wklej do ChatGPT i opisz wydarzenia bez danych poufnych.'}catch{$('storyPromptStatus').textContent='Nie udało się skopiować polecenia.'}};$('chroniclerOpen').onclick=()=>$('chronicler').showModal();$('chroniclerClose').onclick=()=>$('chronicler').close();$('reportPreview').onclick=showReport;$('reportText').oninput=()=>$('reportResult').replaceChildren();$('reportFile').onchange=async()=>{try{let f=$('reportFile').files[0];if(!f)return;if(f.size>100000)throw Error('Raport jest za duży.');$('reportText').value=await f.text();showReport()}catch(e){alert(e.message)}finally{$('reportFile').value=''}};
 function clearForm(){editing=null;$('honorLabel').hidden=true;$('form').reset();$('dateLabel').hidden=true;$('template').value='';$('submit').textContent='Dodaj zadanie';$('cancel').hidden=true;for(let c of $('extras').querySelectorAll('input'))c.checked=false}
 function editQuest(q){editing=q.id;$('name').value=q.name;$('stat').value=q.stat;$('type').value=q.type;$('honorLabel').hidden=q.type!=='contract';$('honor').value='day';$('dateLabel').hidden=true;$('xp').value=q.xp;$('steps').value=q.steps.map(s=>s.name).join('\n');for(let c of $('extras').querySelectorAll('input'))c.checked=q.extra.includes(+c.value);$('submit').textContent='Zapisz zmiany';$('cancel').hidden=false;if(!$('editor').open)$('editor').showModal()}
-stats.forEach((s,i)=>{ $('stat').add(new Option(s,i));let l=el('label'),c=el('input');c.type='checkbox';c.value=i;c.style.width='auto';l.append(c,document.createTextNode(' '+s));$('extras').append(l)});templates.forEach((t,i)=>$('template').add(new Option(t[0],i)));$('template').onchange=()=>{if($('template').value==='')return;let t=templates[+$('template').value];$('name').value=t[0];$('stat').value=t[1];$('difficulty').value=t[2];$('xp').value=t[2]};$('difficulty').onchange=()=>{$('xp').value=$('difficulty').value};$('cancel').onclick=()=>{clearForm();$('editor').close()};$('form').onsubmit=e=>{e.preventDefault();let n=$('name').value.trim();if(!n)return;let old=data.quests.find(q=>q.id===editing),stat=+$('stat').value,type=$('type').value;if(!Number.isInteger(+$('xp').value)||+$('xp').value<1||+$('xp').value>1000){alert('EXP musi być liczbą całkowitą od 1 do 1000.');return}if(old&&old.type!==type&&data.log.some(l=>l.id===old.id)){alert('Nie można zmienić rodzaju zadania po zdobyciu EXP. Utwórz nowe zadanie.');return}let deadline=type==='contract'?(old?.type==='contract'?old.deadline:chosenDeadline()):null;if(type==='contract'&&!(old?.type==='contract')&&(!Number.isFinite(deadline)||deadline<=Date.now())){alert('Wybierz przyszły termin.');return}let q={story:old?.story||'',id:old?.id||Date.now().toString(36)+Math.random().toString(36).slice(2),name:n,stat,type,xp:+$('xp').value,extra:[...$('extras').querySelectorAll('input:checked')].map(c=>+c.value).filter(i=>i!==stat),steps:$('steps').value.split('\n').map(x=>x.trim()).filter(Boolean).map(name=>({name,done:old?.steps.some(s=>s.name===name&&s.done)||false})),stepDay:day(),deadline};if(old)data.quests[data.quests.indexOf(old)]=q;else data.quests.push(q);save();clearForm();$('editor').close();render()};document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{['journal','character','history','bestiary','world'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));$(b.dataset.tab).scrollTop=0;window.scrollTo(0,0)});document.querySelector('nav button').classList.add('active');function validPortrait(f){return ['image/jpeg','image/png','image/webp'].includes(f.type)&&f.size>0&&f.size<=15000000}
+stats.forEach((s,i)=>{ $('stat').add(new Option(s,i));let l=el('label'),c=el('input');c.type='checkbox';c.value=i;c.style.width='auto';l.append(c,document.createTextNode(' '+s));$('extras').append(l)});templates.forEach((t,i)=>$('template').add(new Option(t[0],i)));$('template').onchange=()=>{if($('template').value==='')return;let t=templates[+$('template').value];$('name').value=t[0];$('stat').value=t[1];$('difficulty').value=t[2];$('xp').value=t[2]};$('difficulty').onchange=()=>{$('xp').value=$('difficulty').value};$('cancel').onclick=()=>{clearForm();$('editor').close()};$('form').onsubmit=e=>{e.preventDefault();let n=$('name').value.trim();if(!n)return;let old=data.quests.find(q=>q.id===editing),stat=+$('stat').value,type=$('type').value;if(!Number.isInteger(+$('xp').value)||+$('xp').value<1||+$('xp').value>1000){alert('EXP musi być liczbą całkowitą od 1 do 1000.');return}if(old&&old.type!==type&&data.log.some(l=>l.id===old.id)){alert('Nie można zmienić rodzaju zadania po zdobyciu EXP. Utwórz nowe zadanie.');return}let deadline=type==='contract'?(old?.type==='contract'?old.deadline:chosenDeadline()):null;if(type==='contract'&&!(old?.type==='contract')&&(!Number.isFinite(deadline)||deadline<=Date.now())){alert('Wybierz przyszły termin.');return}let q={story:old?.story||'',id:old?.id||Date.now().toString(36)+Math.random().toString(36).slice(2),name:n,stat,type,xp:+$('xp').value,extra:[...$('extras').querySelectorAll('input:checked')].map(c=>+c.value).filter(i=>i!==stat),steps:$('steps').value.split('\n').map(x=>x.trim()).filter(Boolean).map(name=>({name,done:old?.steps.some(s=>s.name===name&&s.done)||false})),stepDay:day(),deadline};if(old)data.quests[data.quests.indexOf(old)]=q;else data.quests.push(q);save();clearForm();$('editor').close();render()};document.querySelectorAll('nav [data-tab], #settingsOpen').forEach(b=>b.onclick=()=>{['journal','character','history','bestiary','world','settingsDialog'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));$(b.dataset.tab).scrollTop=0;window.scrollTo(0,0)});document.querySelector('nav button').classList.add('active');function validPortrait(f){return ['image/jpeg','image/png','image/webp'].includes(f.type)&&f.size>0&&f.size<=15000000}
 function backupPassword(repeat){return new Promise(resolve=>{let dialog=el('dialog'),form=el('form'),a=el('input'),b=el('input');a.type=b.type='password';a.autocomplete=b.autocomplete=repeat?'new-password':'current-password';a.required=true;let label=el('label','Hasło kopii');label.append(a);form.append(label);if(repeat){let l=el('label','Powtórz hasło (min. 12 znaków)');b.required=true;l.append(b);form.append(l)}let ok=el('button','Zatwierdź'),cancel=el('button','Anuluj');cancel.type='button';form.append(ok,cancel);dialog.append(form);document.body.append(dialog);let result=null;form.onsubmit=e=>{e.preventDefault();if(repeat&&(a.value.length<12||a.value!==b.value)){alert('Hasła muszą być identyczne i mieć minimum 12 znaków.');return}result=a.value;dialog.close()};cancel.onclick=()=>dialog.close();dialog.onclose=()=>{a.value=b.value='';dialog.remove();resolve(result)};dialog.showModal()})}
 // PF_ANDROID_BACKUP_FIX_1
 function backupErrorLabel(e){let name=typeof e?.name==='string'?e.name:'Error';if(!/^[A-Za-z]{1,50}$/.test(name))name='Error';let code=['size','base64','format'].includes(e?.message)?' / '+e.message:'';return name+code}
@@ -127,24 +130,86 @@ $('portraitFile').addEventListener('change',forgePreview);$('heroArchetype').add
 
 // Character views are independent of the archive and reward rules.
 let characterView='overview';
-function setCharacterView(view,scroll=true){characterView=view;for(let id of ['overview','equipment','titles','achievements','story','stats'])$('c-'+id).hidden=id!==view;document.querySelectorAll('[data-cview]').forEach(b=>{b.classList.toggle('selected',b.dataset.cview===view);b.setAttribute('aria-pressed',String(b.dataset.cview===view))});if(scroll)window.scrollTo(0,0)}
+function setCharacterView(view,scroll=true){characterView=view;for(let id of ['overview','equipment','development','titles','achievements','story','stats'])$('c-'+id).hidden=id!==view;document.querySelectorAll('[data-cview]').forEach(b=>{b.classList.toggle('selected',b.dataset.cview===view);b.setAttribute('aria-pressed',String(b.dataset.cview===view))});if(scroll)$('character').scrollTop=0}
+export function backCharacterPage(){
+ const back=$('c-'+characterView)?.querySelector('[data-wanderer-back]');
+ if(back){back.click();return true;}
+ if(characterView==='overview')return false;
+ setCharacterView(['titles','achievements'].includes(characterView)?'development':'overview');
+ return true;
+}
 function infoDialog(title,content){let d=el('dialog'),body=el('section'),head=el('div',undefined,'character-heading');head.append(el('h3',title),action('✕',()=>d.close(),'close-red'));head.lastChild.setAttribute('aria-label','Zamknij');body.append(head);const paragraphs=content.filter(item=>typeof item==='string');const pages=el('div');body.append(pages);viewPages(pages,paragraphs.flatMap(item=>textPages(item,200).map(part=>el('p',part))),1);body.append(...content.filter(item=>typeof item!=='string'));d.append(body);d.onclose=()=>d.remove();document.body.append(d);d.showModal();return d}
 function infoButton(title,fn){let b=action('i',fn,'info-dot');b.setAttribute('aria-label',title);return b}
 async function copyCharacterText(text){try{await navigator.clipboard.writeText(text);alert('Skopiowano. Wklej do wybranego AI.')}catch{window.prompt('Skopiuj tekst:',text)}}
-function gearDetail(g,i){let goal=[100,500,1000,1000][g.tier],p=el('progress');p.max=goal;p.value=Math.min(goal,g.xp);let image=gearArt(i,g.tier);image.classList.add('gear-detail-art');infoDialog(g.name,[image,g.stat+' · '+(g.tier?'Ranga '+['','I','II','III'][g.tier]:'Nieodkryty'),g.xp+' EXP atrybutu',p,g.tier===3?'Maksymalna ranga':'Do kolejnej rangi: '+Math.max(0,goal-g.xp)+' EXP','Przedmiot symbolizuje rozwój atrybutu. Nie zwiększa zdobywanego EXP.'])}
-const equipmentPage={page:0}, attributePage={page:0};
 const titlePage={page:0}, achievementPage={page:0};
-function renderAscension(values,total){let a=ascState(values,total),root=$('equipmentList'), purchasesOpen=root.querySelector('.player-purchases')?.open;root.replaceChildren(el('p',a.gear.filter(g=>g.tier).length+' / 12 odkrytych przedmiotów','gold'));let gallery=el('div',undefined,'equipment-grid');for(let [i,g] of a.gear.entries()){let b=action('',()=>gearDetail(g,i),'equipment-slot tier-'+g.tier);b.append(gearArt(i,g.tier),el('strong',g.name),el('small',g.tier?'Ranga '+['','I','II','III'][g.tier]:'Nieodkryty','gear-rank'));b.setAttribute('aria-label',g.name+' – szczegóły');gallery.append(b)}const display=el('div',undefined,'living-equipment');const silhouette=el('img',undefined,'living-equipment-hero');silhouette.src=data.profile?.portrait||'./overhaul-art/wanderer.webp';silhouette.alt='Wędrowiec';viewPages(gallery,[...gallery.children],playerPageSize(145,3,9),equipmentPage);display.append(silhouette,gallery);root.append(display);const purchases=el('details',undefined,'player-purchases');purchases.open=Boolean(purchasesOpen);purchases.append(el('summary','Wyposażenie kupieckie'));root.append(purchases);renderPurchasedGear(purchases);let titles=$('titleList');titles.replaceChildren();for(let t of a.titles.filter(t=>t.unlocked)){let row=el('article',undefined,'title-item');row.append(el('strong','✦ '+t.name),el('small','Zdobyty przy '+t.xp+' EXP','muted'));titles.append(row)}if(titles.children.length)viewPages(titles,[...titles.children],playerPageSize(61,1,8),titlePage);else titles.append(el('p','Nie zdobyto jeszcze żadnego tytułu.','muted'))}
-function renderCharacter(total,level,rank){let p=data.profile=cleanProfile(data.profile),values=stats.map((_,i)=>data.log.reduce((a,l)=>a+allocation(l,i),0)),asc=ascState(values,total),root=$('profile');root.dataset.stage=rank;root.replaceChildren();if(p.portrait||p.archetype){let img=el('img');img.src=p.portrait||forgeArt(p.archetype);img.alt='Portret postaci';img.className='character-portrait';root.append(img)}else {let img=el('img');img.src='./overhaul-art/wanderer.webp';img.alt='Domyślny portret Wędrowca';img.className='character-portrait default-wanderer';root.append(img)}let h=$('hero'),heading=el('div',undefined,'character-heading');heading.append(el('h2',p.name||'Bezimienny wędrowiec'),infoButton('Ustawienia postaci i portretu',()=>{let edit=action('Otwórz Kuźnię bohaterów',()=>{d.close();fillProfile();$('forgeDialog').showModal()}),evo=action('Kopiuj opis awansu',()=>copyCharacterText(evolutionPrompt(asc,level))),paths=action('Ścieżki klas',()=>{d.close();infoDialog('Ścieżki klas',ascClasses.map(([name,i,j])=>name+' · '+stats[i]+' '+values[i]+' / '+stats[j]+' EXP'))});let d=infoDialog('Informacje o postaci',['Klasa, ranga i ekwipunek są obliczane z EXP. Nie dają dodatkowych premii. Portret aktualizujesz ręcznie.',edit,evo,paths])}));let ranks=el('div',undefined,'character-rankline');ranks.append(el('span',rank,'gold'),el('strong','Poziom '+level));let progress=bar(total);progress.setAttribute('aria-label','Postęp do kolejnego poziomu');h.replaceChildren(heading,el('p',asc.className,'character-class'),ranks,progress,el('small',total%100+' / 100 EXP · Łącznie '+total+' EXP','gold'));let overview=el('div',undefined,'overhaul-stat-summary');for(let i=0;i<Math.min(6,stats.length);i++){let row=el('div',undefined,'overhaul-stat');row.append(glyph(i),el('span',stats[i]),el('strong',String(1+Math.floor(values[i]/100))));overview.append(row)}h.append(overview,action('Wszystkie atrybuty ›',()=>setCharacterView('stats'),'overhaul-stats-link'));let desc=$('characterDescription');desc.replaceChildren();if(p.description)desc.append(action('Opis postaci',()=>infoDialog('Opis postaci',[p.description])));let currentTitle=p.title||asc.titles.filter(t=>t.unlocked).at(-1)?.name;if(currentTitle&&currentTitle!==rank)desc.append(el('p','✦ '+currentTitle,'character-title'));renderAscension(values,total);let max=Math.max(...values);$('summary').replaceChildren(el('p','Ukończone aktywności: '+data.log.length),el('p','Dni aktywności: '+new Set(data.log.map(l=>day(l.time))).size),el('p','Najsilniejszy atrybut: '+(max?stats.filter((_,i)=>values[i]===max).join(', '):'—')));$('achievements').replaceChildren();for(let a of awards){if(!a[2](data))continue;let box=el('article',undefined,'title-item');box.append(el('strong','✦ '+a[0]),el('p',a[1],'muted'));$('achievements').append(box)}const achievements=$('achievements');if(achievements.children.length)viewPages(achievements,[...achievements.children],playerPageSize(81,1,6),achievementPage);else achievements.append(el('p','Pierwsze osiągnięcie przed Tobą.','muted'))}
-function renderAttributeStats(){let root=$('stats');root.replaceChildren();stats.forEach((s,i)=>{let x=data.log.reduce((a,l)=>a+allocation(l,i),0),lv=1+Math.floor(x/100),card=el('article',undefined,'attribute-row'),head=el('div',undefined,'attribute-head'),icon=glyph(i),label=el('div',undefined,'attribute-name');label.append(el('strong',s));let ix=lv>=10?2:lv>=5?1:lv>=2?0:-1;if(ix>=0)label.append(el('small',talents[i][ix],'attribute-nickname'));head.append(icon,label,el('strong','LVL '+lv,'gold'));let progress=bar(x);progress.setAttribute('aria-label',s+' – postęp');let foot=el('div',undefined,'attribute-foot');foot.append(el('small',x%100+' / 100 EXP'),el('small','Łącznie '+x+' EXP'));card.append(head,progress,foot);root.append(card)});
-viewPages(root,[...root.children],playerPageSize(104,3,9),attributePage)}
+function playerPortrait(p=cleanProfile(data.profile)){
+ const image=el('img',undefined,'character-portrait');
+ image.src=p.portrait||(p.archetype?forgeArt(p.archetype):'./overhaul-art/wanderer.webp');
+ image.alt='Portret Wędrowca';
+ return image;
+}
+function characterLink(label,view){
+ const link=action(label,()=>setCharacterView(view));
+ link.dataset.cview=view;
+ link.setAttribute('aria-pressed',String(characterView===view));
+ return link;
+}
+function renderCharacter(){
+ const p=cleanProfile(data.profile),progress=progressSnapshot(),{asc}=progress;
+ const [level]=progress.levels,total=asc.total,rank=rankAt(level);
+ const values=stats.map((_,i)=>data.log.reduce((sum,row)=>sum+allocation(row,i),0));
+ const root=$('profile'),hero=$('hero'),description=$('characterDescription');
+ root.dataset.stage=rank;
+ root.replaceChildren(playerPortrait(p));
+ const heading=el('div',undefined,'character-heading');
+ heading.append(el('h2',p.name||'Bezimienny wędrowiec'),infoButton('Ustawienia postaci i portretu',()=>{
+  const edit=action('Edytuj Kartę Wędrowca',()=>{dialog.close();launchCreator()});
+  const forge=action('Otwórz Kuźnię bohaterów',()=>{dialog.close();fillProfile();$('forgeDialog').showModal()});
+  const copy=action('Kopiuj opis awansu',()=>copyCharacterText(evolutionPrompt(asc,level)));
+  const paths=action('Ścieżki klas',()=>{dialog.close();infoDialog('Dawne ścieżki symboliczne',
+   ascClasses.map(([name,i,j])=>name+' · '+stats[i]+' '+values[i]+' / '+stats[j]+' EXP'))});
+  const dialog=infoDialog('Informacje o postaci',['Rangi i relikty odzwierciedlają rozliczone aktywności.',edit,forge,copy,paths]);
+ }));
+ const currentTitle=p.title||asc.titles.filter(t=>t.unlocked).at(-1)?.name;
+ const ranks=el('div',undefined,'character-rankline');
+ ranks.append(el('span','Ranga Gildii · '+rank,'gold'),el('strong','Poziom '+level));
+ const experience=bar(total);
+ experience.setAttribute('aria-label','Postęp do następnego poziomu');
+ const equipped=shop.find(item=>item.id===data.economy.equipped);
+ const slot=el('div',undefined,'wanderer-equipped');
+ if(equipped)slot.append(cloakImage(equipped));
+ slot.append(el('span',equipped?'Założony · '+equipped.name:'Slot płaszcza · pusty'));
+ hero.replaceChildren(heading,ranks,experience,el('p',total+' / '+(level*100)+' EXP do progu','gold'),slot);
+ if(currentTitle&&currentTitle!==rank)hero.append(el('small',currentTitle,'muted'));
+ description.replaceChildren(characterLink('Pochodzenie','story'));
+ if(p.description)description.append(action('Opis postaci',()=>infoDialog('Opis postaci',[p.description])));
+ drawAttributeSheet($('stats'),{el,action,glyph,bar,values,log:data.log,talents});
+ drawProgress($('wandererProgress'),{el,action,exp:total,bar,log:data.log,campaigns:data.campaigns??[],
+  awards:data.economy.campaignAwards,reports:data.reports??[],
+  links:[characterLink('Tytuły','titles'),characterLink('Osiągnięcia','achievements')]});
+ drawInventory($('equipmentList'),{el,action,portrait:()=>playerPortrait(p),cloakImage,gearArt,
+  wallet:wallet(data),economy:data.economy,gear:asc.gear,
+  changeGear:id=>economyCommit(next=>equip(next,id)),balances:drawGuildBalances});
+ const titles=$('titleList'),deeds=$('achievements');
+ const cards=asc.titles.filter(t=>t.unlocked).map(t=>{
+  const row=el('article',undefined,'title-item');
+  row.append(el('strong','✦ '+t.name),el('small','Zdobyty przy '+t.xp+' EXP','muted'));return row;
+ });
+ if(cards.length)viewPages(titles,cards,playerPageSize(61,1,6),titlePage);
+ else titles.replaceChildren(el('p','Nie zdobyto jeszcze żadnego tytułu.','muted'));
+ const achievements=awards.filter((_,index)=>progress.awards[index]).map(([title,detail])=>{
+  const box=el('article',undefined,'title-item');
+  box.append(el('strong','✦ '+title),el('p',detail,'muted'));return box;
+ });
+ if(achievements.length)viewPages(deeds,achievements,playerPageSize(81,1,4),achievementPage);
+ else deeds.replaceChildren(el('p','Pierwsze osiągnięcie przed Tobą.','muted'));
+}
 for(let b of document.querySelectorAll('[data-cview]'))b.onclick=()=>setCharacterView(b.dataset.cview);
 setCharacterView('overview',false);
 $('forgeClose').onclick=()=>$('forgeDialog').close();
-$('gearInfo').onclick=()=>infoDialog('Ekwipunek',['Przedmioty mają rangi I, II i III, odblokowywane przy 100, 500 i 1000 EXP danego atrybutu. Kliknij przedmiot, aby poznać szczegóły. Nie dają premii do EXP.']);
 $('titlesInfo').onclick=()=>infoDialog('Tytuły',['Wyświetlamy tylko zdobyte tytuły. Zależą od aktualnego globalnego EXP i mogą się zmienić po cofnięciu aktywności. W Kuźni możesz ustawić własny przydomek.']);
 function fillProfile(){let p=cleanProfile(data.profile);$('heroName').value=p.name;$('heroTitle').value=p.title;$('portraitFile').value='';$('heroDescription').value=p.description;$('heroArchetype').value=p.archetype;forgePreview()}
-$('profileForm').onsubmit=async e=>{e.preventDefault();let p=cleanProfile(data.profile),f=$('portraitFile').files[0];try{if(f){if(!validPortrait(f))throw Error();let url=URL.createObjectURL(f);try{let img=new Image();img.src=url;await img.decode();if(img.width*img.height>40000000)throw Error();let c=document.createElement('canvas');let scale=Math.min(1,640/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);p.portrait=c.toDataURL('image/jpeg',.82);if(p.portrait.length>=500000)throw Error('size')}finally{URL.revokeObjectURL(url)}}p.description=$('heroDescription').value.trim();p.archetype=$('heroArchetype').value;p.name=$('heroName').value.trim();p.title=$('heroTitle').value.trim();data.profile=p;save();fillProfile();render();$('forgeDialog').close()}catch(e){alert('Nie udało się wczytać portretu. Wybierz mniejszy obraz.')}};$('removePortrait').onclick=()=>{data.profile=cleanProfile(data.profile);data.profile.portrait='';$('portraitFile').value='';save();fillProfile();render()};
+$('profileForm').onsubmit=async e=>{e.preventDefault();let p=cleanProfile(data.profile),f=$('portraitFile').files[0];try{if(f)p.portrait=await readPlayerPortrait(f);p.description=$('heroDescription').value.trim();p.archetype=$('heroArchetype').value;p.name=$('heroName').value.trim();p.title=$('heroTitle').value.trim();data.profile=p;save();fillProfile();render();$('forgeDialog').close()}catch(e){alert('Nie udało się wczytać portretu. Wybierz mniejszy obraz.')}};$('removePortrait').onclick=()=>{data.profile=cleanProfile(data.profile);data.profile.portrait='';$('portraitFile').value='';save();fillProfile();render()};
 const lore=[['Tajemnica pradawnych run','W ruinach skryptorium znaleziono znaki, których nikt nie potrafi odczytać. Zgłęb ich znaczenie.',0],['Nauki starego mistrza','Mistrz czeka w bibliotece. Wysłuchaj jego nauk i zachowaj je w pamięci.',1],['Próba żelaza','Cień bezczynności krąży po szlaku. Zahartuj ciało, by stawić mu czoła.',2],['Plugastwo w kwaterze','Domowe licho zagnieździło się pośród rzeczy. Przywróć porządek w swojej siedzibie.',3],['Kuźnia przeznaczenia','Nieznany szlak wymaga odwagi. Poczynij krok w stronę własnego dzieła.',4],['Szlakiem leśnych duchów','Leśne ścieżki wzywają. Wyrusz na wędrówkę.',5],['Uczta alchemika','Kocioł czeka na składniki. Przygotuj posiłek godny wędrowca.',6]];
 const artPaths=['M18 66 Q8 45 24 25 L40 12 55 25 Q72 45 62 66 L52 57 40 75 28 57Z M26 40l10 6-10 4 M54 40l-10 6 10 4 M32 59h16 M40 12V4','M12 65L40 9 68 65Z M20 57h40 M40 20v34 M29 38h22','M15 70L62 12 68 18 21 76Z M12 52l22 20 M65 70L18 12 12 18 59 76Z M68 52L46 72','M13 64Q8 38 30 25L25 8 40 20 55 8 50 25Q72 38 67 64L55 57 40 72 25 57Z M25 42l9 5-9 3 M55 42l-9 5 9 3','M40 7L67 21V50L40 74 13 50V21Z M40 18v44 M25 37h30','M40 5L18 32h12L10 57h25v17h10V57h25L50 32h12Z','M12 35h56L60 65Q40 80 20 65Z M20 35Q10 15 30 10 M40 30Q55 17 40 5 M60 35Q72 20 60 12'];
 function art(i){let n=document.createElementNS('http://www.w3.org/2000/svg','svg');n.setAttribute('viewBox','0 0 80 80');n.setAttribute('class','contractart');n.setAttribute('aria-hidden','true');let c=document.createElementNS(n.namespaceURI,'circle');c.setAttribute('cx',40);c.setAttribute('cy',40);c.setAttribute('r',37);c.setAttribute('fill','none');c.setAttribute('stroke','currentColor');c.setAttribute('stroke-dasharray','1 4');let p=document.createElementNS(n.namespaceURI,'path');p.setAttribute('d',artPaths[i%7]);p.setAttribute('fill','none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.7');let hatch=document.createElementNS(n.namespaceURI,'path');hatch.setAttribute('d','M13 52L23 62 M12 57L20 65 M57 18L65 26 M60 15L68 23 M15 40L19 44 M61 43L67 49 M26 70H54 M30 73H50 M26 10H54');hatch.setAttribute('stroke','currentColor');hatch.setAttribute('stroke-width','.65');hatch.setAttribute('opacity','.65');hatch.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');n.append(c,hatch,p);return n}
@@ -184,14 +249,34 @@ function showOffer(i){
   try{await acceptOffer(i);}finally{accept.disabled=false;}
  },'primary');
  physicalContract(d,l[0],[
-  'Wystawiający: Gildia Wędrowców · '+stats[t[1]], l[1], 'Cel: '+t[0],
+  'Wystawiający: Gildia Wędrowców · '+stats[t[1]], 'Opis: '+l[1], 'Wymagania: '+t[0],
   ...Array.from(questInstructions(t[0],t[1]).querySelectorAll('li'),item=>item.textContent),
   'Termin: do północy · kara: '+Math.ceil(t[2]*.2)+' EXP z przyszłych nagród',
   'Nagroda: '+t[2]+' EXP · '+contractGold(t[2])+' złota',
  ],accept,{el,action});
 }
-function showQuest(q,pageState={page:0}){let d=$('contractDetail'),done=completion(q),l=questLore(q);d.replaceChildren();const title=textPages(l[0],110);const a=paper(title.length===1?l[0]:title[0].trimEnd()+'…',types[q.type],q.xp,q.stat);a.append(closeQuest(d));const content=el('div');const pages=[...(title.length===1?[]:title.map(part=>el('p',part,'quest-full-title'))),...textPages(l[1],180).filter(Boolean).map(part=>el('p',part,'story')),questInstructions(q.name,q.stat,q.steps),el('p','Cel: '+q.name),el('p',[q.stat,...q.extra].map(i=>stats[i]).join(' · '))];if(q.type==='contract'&&!done)pages.push(el('p','Nagroda gildii: '+contractGold(q.xp)+' złota','gold'));if(q.deadline&&!done)pages.push(timer(q),el('p','Kara: '+Math.ceil(q.xp*.2)+' EXP z przyszłych nagród'));for(let step of q.steps){let label=el('label'),ch=el('input');ch.type='checkbox';ch.checked=step.done;ch.disabled=!!done;ch.onchange=()=>{step.done=ch.checked;save();d.close();render();showQuest(q,pageState)};label.append(ch,document.createTextNode(' '+step.name));pages.push(label)}a.append(content);viewPages(content,pages,1,pageState);let finish=action(done?'Cofnij ukończenie':'Odbierz nagrodę',()=>{if(restoring||!data.quests.includes(q)||completion(q)!==done)return;if(done){if(!confirm(done.guildGold===undefined?'Cofnąć nagrodę EXP?':'Cofnąć EXP i nagrody gildii?'))return;if(!canUndo(data,done)){alert('Nie można cofnąć: część nagrody została już wydana.');return}data.log=data.log.filter(l=>l!==done)}else{if(settleExpired()){d.close();render();return}if(q.steps.some(s=>!s.done))return;let before=progressSnapshot(),withheld=Math.min(debt(),q.xp),earned=q.xp-withheld;let entry={id:q.id,name:q.name,...questRecord(q,templateTitle(q.name)),stat:q.stat,extra:[...q.extra],xp:earned,withheld,time:Date.now()};if(q.type==='contract')entry.guildGold=contractGold(q.xp);data.log.push(entry);announce(before,earned)}save();d.close();render()},done?'primary':'primary visual-confirm');finish.disabled=!done&&q.steps.some(s=>!s.done);const actions=el('div',undefined,'paged-actions');a.append(actions);actions.append(finish);if(q.type!=='contract')actions.append(action('Edytuj',()=>{d.close();editQuest(q)}));actions.append(action(q.type==='contract'&&!done?'Anuluj kontrakt':'Usuń',()=>{if(confirm(q.deadline&&!done?'Zwolnić z przysięgi bez kary?':'Usunąć zadanie? Zdobyte EXP pozostanie w kronice.')){if(q.deadline&&!done)events().push({id:q.id,name:q.name,time:Date.now(),penalty:0,cancelled:true});data.quests=data.quests.filter(x=>x!==q);save();d.close();render()}},'visual-danger'));d.append(a);d.showModal();tick()}
-let journalView='quests';function setJournalView(view,scroll=true){journalView=view;for(const id of ['quests','journey','campaigns'])$(id).hidden=id!==view;$('customQuestAction').hidden=view!=='quests';document.querySelectorAll('[data-jview]').forEach(b=>{b.classList.toggle('selected',b.dataset.jview===view);b.setAttribute('aria-pressed',String(b.dataset.jview===view))});if(scroll){$('journal').scrollTop=0;window.scrollTo(0,0)}}export function drawGuildBalances(grid,w=wallet(data)){
+function renderQuestDetails(q,root,pageState){let done=completion(q),l=questLore(q);root.replaceChildren();const title=textPages(l[0],56);const a=paper(title.length===1?l[0]:textPages(l[0],32)[0].trimEnd()+'…',types[q.type],q.xp,q.stat);a.classList.add('journal-detail-paper');const content=el('div');const pages=[...(title.length===1?[]:title.map(part=>el('p',part,'quest-full-title'))),...textPages(l[1],130).filter(Boolean).map(part=>el('p',part,'story')),questInstructions(q.name,q.stat,q.steps),el('p','Cel: '+q.name),el('p',[q.stat,...q.extra].map(i=>stats[i]).join(' · '))];if(q.type==='contract'&&!done)pages.push(el('p','Nagroda gildii: '+contractGold(q.xp)+' złota','gold'));if(q.deadline&&!done)pages.push(timer(q),el('p','Kara: '+Math.ceil(q.xp*.2)+' EXP z przyszłych nagród'));for(let step of q.steps){let label=el('label'),ch=el('input');ch.type='checkbox';ch.checked=step.done;ch.disabled=!!done;ch.onchange=()=>{step.done=ch.checked;save();render()};label.append(ch,document.createTextNode(' '+step.name));pages.push(label)}a.append(content);viewPages(content,pages,playerPageSize(78,1,4),pageState);let finish=action(done?'Cofnij ukończenie':'Odbierz nagrodę',async()=>{
+ if(finish.disabled||restoring||!data.quests.includes(q)||completion(q)!==done)return;
+ if(done&&!confirm(done.guildGold===undefined?'Cofnąć nagrodę EXP?':'Cofnąć EXP i nagrody gildii?'))return;
+ if(done&&!canUndo(data,done)){alert('Nie można cofnąć: część nagrody została już wydana.');return;}
+ if(!done&&(settleExpired()||q.steps.some(step=>!step.done))){render();return;}
+ const before=progressSnapshot(),withheld=Math.min(debt(),q.xp),earned=q.xp-withheld;
+ finish.disabled=true;
+ try{
+  await economyCommit(next=>{
+   if(done){next.log.splice(data.log.indexOf(done),1);return true;}
+   const entry={id:q.id,name:q.name,...questRecord(q,templateTitle(q.name)),stat:q.stat,
+    extra:[...q.extra],xp:earned,withheld,time:Date.now()};
+   if(q.type==='contract')entry.guildGold=contractGold(q.xp);
+   recordAdvance(entry,before.asc.total);
+   next.log.push(entry);
+   return true;
+  });
+  if(!done)announce(before,earned);
+ }catch{alert('Nie zapisano nagrody. Spróbuj ponownie.');}
+ finally{finish.disabled=false;}
+},done?'primary':'primary visual-confirm');finish.disabled=!done&&q.steps.some(s=>!s.done);const actions=el('div',undefined,'paged-actions');a.append(actions);actions.append(finish);if(q.type!=='contract')actions.append(action('Edytuj',()=>{editQuest(q)}));actions.append(action(q.type==='contract'&&!done?'Anuluj kontrakt':'Usuń',()=>{if(confirm(q.deadline&&!done?'Zwolnić z przysięgi bez kary?':'Usunąć zadanie? Zdobyte EXP pozostanie w kronice.')){if(q.deadline&&!done)events().push({id:q.id,name:q.name,time:Date.now(),penalty:0,cancelled:true});data.quests=data.quests.filter(x=>x!==q);save();render()}},'visual-danger'));root.append(a);tick()}
+let journalView='quests';function setJournalView(view,scroll=true){journalView=view;$('journalQuestPreview').hidden=view!=='quests';if(view!=='quests')$('journal').classList.remove('journal-detail-open');for(const id of ['quests','journey','campaigns'])$(id).hidden=id!==view;$('customQuestAction').hidden=view!=='quests';document.querySelectorAll('[data-jview]').forEach(b=>{b.classList.toggle('selected',b.dataset.jview===view);b.setAttribute('aria-pressed',String(b.dataset.jview===view))});if(scroll){$('journal').scrollTop=0;window.scrollTo(0,0)}}export function drawGuildBalances(grid,w=wallet(data)){
  grid.replaceChildren();
  for(const [icon,symbol,label,value] of [['gold','◈','Złoto',w.gold],['seal','✦','Pieczęcie',w.seals],['shard','◇','Odłamki',w.shards]]){
   const tile=el('div',undefined,'guild-wallet-tile');
@@ -201,8 +286,8 @@ let journalView='quests';function setJournalView(view,scroll=true){journalView=v
  }
 }
 function renderWallet(force=false){
- const w=wallet(data),hall=$('hallGuildBalances');
- if(hall)drawGuildBalances(hall,w);
+ const w=wallet(data),balance=$('hudGold');
+ if(balance)balance.textContent=String(w.gold);
  if(!force&&!$('guildWalletDialog').open)return;
  const root=$('guildWallet');
  root.replaceChildren();
@@ -232,15 +317,16 @@ function boardDescription(title,description){
  if(detail.startsWith(name+' · '))return description.split(' · ').slice(1).join(' · ');
  return description;
 }
-function boardCard({title,category,kind,issuer,seal,requirements,reward,term,open,button}){
+function boardCard({id,title,category,kind,issuer,seal,description,requirements,reward,term,open,button}){
  const card=action('',open??(()=>{
   const sheet=el('dialog');
   sheet.addEventListener('close',()=>sheet.remove(),{once:true});
   document.body.append(sheet);
   physicalContract(sheet,title,[
-   'Wystawiający: '+issuer,requirements,'Termin: '+term,'Nagroda: '+reward,
+   'Wystawiający: '+issuer,description&&'Opis: '+description,'Wymagania: '+requirements,'Termin: '+term,'Nagroda: '+reward,
   ],button,{el,action});
  }),'noticeboard-slip');
+ card.dataset.offerKey=id;
  card.setAttribute('aria-label','Odczytaj: '+title);
  card.title=title;
  card.append(el('span',category,'guild-slip-kind'),el('strong',title,'guild-slip-title'),
@@ -256,6 +342,8 @@ function renderBoard(){
  renderWallet();
  setJournalView(journalView,false);
  const board=$('offers');
+ const today=day();
+ if(boardPage.day!==today){boardPage.day=today;boardPage.slots=[];boardPage.page=0;}
  board.replaceChildren();
  const groups=[];
  const storyOffers=currentBrzezinyOffers().filter(offer=>offer.status==='available');
@@ -273,8 +361,8 @@ function renderBoard(){
     }catch{offerAccepted('Nie udało się przyjąć zlecenia fabularnego.');}
     finally{accept.disabled=false;}
    });
-   const card=boardCard({title:offer.name,category:'FABUŁA',kind:'npc',issuer:offer.issuer,seal:'guild',
-    requirements:offer.description,reward:'Bez nagrody',term:'W obrębie dnia piątego',button:accept});
+   const card=boardCard({id:'story:'+offer.id,title:offer.name,category:'FABUŁA',kind:'npc',issuer:offer.issuer,seal:'guild',
+    description:offer.description,requirements:'Rozegraj zlecenie w kampanii autorskiej',reward:'Bez nagrody',term:'W obrębie dnia piątego',button:accept});
    card.dataset.storyOffer=offer.id;
    section.append(card);
   }
@@ -297,8 +385,8 @@ function renderBoard(){
   });
   const steps=item.steps.map(step=>kael?step.name:step).join(' · ');
   const description=boardDescription(title,kael?item.name:item.description);
-  const requirements=(description?description+' · ':'')+'Wymagania: '+steps;
-  npc.append(boardCard({title,category:kael?'Kontrakt NPC':'Kampania osobista',kind:'npc',
+  const requirements=steps;
+  npc.append(boardCard({id:'npc:'+offer.id,title,description,category:kael?'Kontrakt NPC':'Kampania osobista',kind:'npc',
    issuer:kael?'Kael':'Wyrocznia',seal:offer.issuer,requirements,reward,term:'Bez terminu',button:accept}));
  }
  if(data.guildOffers.pending.length)groups.push(npc);
@@ -308,7 +396,7 @@ function renderBoard(){
  for(const i of available){
   const [name,stat,xp]=templates[i],title=lore[i][0];
   const requirements=[boardDescription(title,name),stats[stat]].filter(Boolean).join(' · ');
-  standard.append(boardCard({title,category:'Kontrakt standardowy',kind:'standard',issuer:'Gildia Wędrowców',seal:'guild',
+  standard.append(boardCard({id:'standard:'+day()+':'+i,title,category:'Kontrakt standardowy',kind:'standard',issuer:'Gildia Wędrowców',seal:'guild',
    requirements,reward:xp+' EXP · '+contractGold(xp)+' złota',term:'Do północy',open:()=>showOffer(i)}));
  }
  if(available.length)groups.push(standard);
@@ -322,7 +410,7 @@ function renderBoard(){
    try{await economyCommit(n=>acceptWeekly(n,offer.key));button.closest('dialog')?.close();offerAccepted()}
    catch{alert('Nie zapisano zlecenia.');button.disabled=false}
   });
-  weekly.append(boardCard({title:offer.name,category:'Kontrakt tygodniowy',kind:'weekly',issuer:'Gildia Wędrowców',seal:'weekly',
+  weekly.append(boardCard({id:'weekly:'+offer.key,title:offer.name,category:'Kontrakt tygodniowy',kind:'weekly',issuer:'Gildia Wędrowców',seal:'weekly',
    requirements:offer.steps.join(' · '),reward:offer.xp+' EXP · '+contractGold(offer.xp)+' złota',
    term:'Bez terminu po przyjęciu',button}));
  }
@@ -332,25 +420,21 @@ function renderBoard(){
  renderJournalContracts();
 }
 let selectedJournalQuest=null;
-const journalSpread=matchMedia('(orientation: landscape) and (min-width: 600px)');
+let journalDetailPage={page:0};
 function previewJournalQuest(quest){
  const preview=$('journalQuestPreview');
- preview.replaceChildren();
  if(!quest){
-  preview.append(el('p','Wybierz zlecenie, aby zobaczyć jego szczegóły.'));
+  preview.replaceChildren(el('p','Wybierz zlecenie, aby zobaczyć jego szczegóły.'));
+  $('journal').classList.remove('journal-detail-open');
   return;
  }
- const [title,story]=questLore(quest),record=completion(quest);
- preview.append(el('h3',title));
- if(story)preview.append(el('p',textPages(story,220)[0].trimEnd()+(story.length>220?'…':'')));
-
- const amount=(record?.xp??quest.xp)+' EXP';
- preview.append(el('p',stats[quest.stat]+' · '+amount,'landscape-quest-meta'));
- if(!record&&Number.isFinite(quest.deadline))preview.append(timer(quest));
- if(quest.steps.length){
-  preview.append(el('p',quest.steps.filter(step=>step.done).length+' / '+quest.steps.length+' etapów wykonanych'));
- }
- preview.append(action('Zarządzaj zleceniem',()=>showQuest(quest)));
+ renderQuestDetails(quest,preview,journalDetailPage);
+ const back=action('‹',()=>{
+  $('journal').classList.remove('journal-detail-open');
+  $('quests').querySelector('[data-journal-selected]')?.focus();
+ },'round-control journal-return');
+ back.setAttribute('aria-label','Wróć do listy zleceń');
+ preview.prepend(back);
 }
 function currentBrzezinyOffers(){
  const progress=data.authoredCampaign;
@@ -359,12 +443,14 @@ function currentBrzezinyOffers(){
 const journalPages=new Map(), storyJournalPage={page:0};
 function renderJournalContracts(){
  const root=$('quests');
- const historyOpen=root.querySelector('.journal-completed')?.open;
+ const previousGroup=root.querySelector('details[open]')?.dataset.group;
+ const hasGroups=root.querySelector('details')!==null;
  root.replaceChildren();
  const storyOffers=currentBrzezinyOffers().filter(offer=>offer.status!=='available');
  if(storyOffers.length){
   const group=el('details',undefined,'journal-contract-group');
-  group.open=true;
+  group.name='journal-contract-groups';group.dataset.group='story';
+  group.open=previousGroup==='story'||!hasGroups;
   group.append(el('summary','Zlecenia fabularne · Brzeziny'));
   for(const offer of storyOffers){
    const row=el('article',undefined,'journal-contract-row');
@@ -391,17 +477,28 @@ function renderJournalContracts(){
  const free=active.filter(({quest})=>!Number.isFinite(quest.deadline));
  const done=entries.filter(entry=>entry.record).sort((a,b)=>b.record.time-a.record.time);
  const selected=entries.find(({quest})=>quest.id===selectedJournalQuest)?.quest??timed[0]?.quest??free[0]?.quest??null;
+ if(selectedJournalQuest!==selected?.id)journalDetailPage={page:0};
  selectedJournalQuest=selected?.id??null;
  previewJournalQuest(selected);
  for(const [title,list,finished] of [['Najbliższe terminy',timed,false],['Aktywne bez terminu',free,false],['Ukończone zadania',done,true]]){
   if(!list.length)continue;
   const group=el('details',undefined,finished?'journal-contract-group journal-completed':'journal-contract-group');
-  group.open=finished?!!historyOpen:true;
+  group.name='journal-contract-groups';group.dataset.group=title;
+  group.open=previousGroup===title||(!hasGroups&&!finished&&!root.querySelector('details[open]'));
   group.append(el('summary',title+' · '+list.length));
   const rows=el('div',undefined,'journal-contract-rows');
   for(const {quest:q,record} of list){
    const title=questLore(q)[0];
-   const row=el('article',undefined,'journal-contract-row');
+   const row=action('',()=>{
+    if(selectedJournalQuest!==q.id)journalDetailPage={page:0};
+    selectedJournalQuest=q.id;
+    for(const item of root.querySelectorAll('[data-journal-selected]'))item.removeAttribute('data-journal-selected');
+    row.dataset.journalSelected='';
+    $('journal').classList.add('journal-detail-open');
+    previewJournalQuest(q);
+    $('journal').scrollTop=0;
+    if(innerWidth<=innerHeight)$('journalQuestPreview').querySelector('.journal-return').focus();
+   },'journal-contract-row');
    const summary=el('div',undefined,'journal-contract-copy');
    summary.append(el('h4',title));
    const metadata=el('div',undefined,'journal-contract-meta');
@@ -410,16 +507,10 @@ function renderJournalContracts(){
    else if(q.type==='daily')metadata.append(el('span','Reset dzienny'));
    metadata.append(el('strong',(record?.xp??q.xp)+' EXP'));
    summary.append(metadata);
-   const open=action('Odczytaj',()=>{
-    if(!journalSpread.matches){showQuest(q);return}
-    selectedJournalQuest=q.id;
-    for(const item of root.querySelectorAll('[data-journal-selected]'))item.removeAttribute('data-journal-selected');
-    row.dataset.journalSelected='';
-    previewJournalQuest(q);
-   });
    if(q.id===selectedJournalQuest)row.dataset.journalSelected='';
-   open.setAttribute('aria-label','Odczytaj: '+title);
-   row.append(questArt(q.stat),summary,open);
+   row.dataset.questId=q.id;
+   row.setAttribute('aria-label','Odczytaj: '+title);
+   row.append(questArt(q.stat),summary);
    rows.append(row);
   }
   if(!journalPages.has(title))journalPages.set(title,{page:0});
@@ -439,7 +530,17 @@ for(const [id,k,def] of [['livingFx','pathfinder-fx',true],['livingHaptic','path
 function journeyCommit(next){try{validateJourney(next);persist(next);data=next;render();return true}catch(e){alert('Nie zapisano zmian. Sprawdź wolne miejsce lub dane.');return false}}
 function journeyId(){return crypto.randomUUID()}
 function ritualDone(r){return data.log.some(l=>l.id==='ritual:'+r.id+':'+chronKey(Date.now()))}
-function ritualReward(r){if(ritualDone(r)||r.paused||!r.days.includes(new Date().getDay()))return;let before=progressSnapshot(),next=structuredClone(data),withheld=Math.min(debt(),r.xp);next.log.push({id:'ritual:'+r.id+':'+chronKey(Date.now()),name:r.name,stat:r.stat,extra:[...(r.extra||[])],xp:r.xp-withheld,withheld,time:Date.now()});if(journeyCommit(next))announce(before,r.xp-withheld)}
+async function ritualReward(r){
+ if(restoring||ritualDone(r)||r.paused||!r.days.includes(new Date().getDay()))return;
+ const before=progressSnapshot(),withheld=Math.min(debt(),r.xp);
+ const entry={id:'ritual:'+r.id+':'+chronKey(Date.now()),name:r.name,stat:r.stat,extra:[...(r.extra||[])],
+  xp:r.xp-withheld,withheld,time:Date.now()};
+ recordAdvance(entry,before.asc.total);
+ try{
+  await economyCommit(next=>{next.log.push(entry);return true;});
+  announce(before,entry.xp);
+ }catch{alert('Nie zapisano rytuału. Spróbuj ponownie.');}
+}
 const currentRitualPage={page:0},manageRitualPage={page:0};
 function ritualEditor(old){let d=el('dialog'),name=el('input'),xp=el('input'),stat=el('select'),days=[];name.placeholder='Nazwa rytuału';name.maxLength=120;name.value=old?.name||'';xp.type='number';xp.min=1;xp.max=100;xp.value=old?.xp||10;stats.forEach((v,i)=>stat.add(new Option(v,i)));stat.value=old?.stat??3;d.append(el('h2',old?'Edytuj rytuał':'Nowy rytuał'));
 const basic=[el('label','Nazwa'),name,el('label','EXP (1–100)'),xp,el('label','Główny atrybut'),stat];let extraBox=el('fieldset'),extraInputs=[];extraBox.append(el('legend','Dodatkowe atrybuty'));stats.forEach((v,i)=>{let c=el('input'),l=el('label');c.type='checkbox';c.style.width='auto';c.checked=(old?.extra||[]).includes(i);extraInputs.push(c);l.append(c,document.createTextNode(' '+v));extraBox.append(l)});let sync=()=>extraInputs.forEach((c,i)=>{c.disabled=i===+stat.value;if(c.disabled)c.checked=false});stat.onchange=sync;sync();const attributes=[extraBox,el('p','EXP jest dzielone między wybrane atrybuty, nie mnożone.','muted')];const weekday=el('fieldset');['Nd','Pn','Wt','Śr','Cz','Pt','So'].forEach((v,i)=>{let l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';c.checked=old?old.days.includes(i):true;days.push(c);l.append(c,document.createTextNode(' '+v+' '));weekday.append(l)});const store=action('Zapisz',()=>{let selected=days.flatMap((c,i)=>c.checked?[i]:[]);if(!name.value.trim()||!selected.length||!Number.isInteger(+xp.value)||+xp.value<1||+xp.value>100){alert('Uzupełnij nazwę, dni i EXP.');return}let next=structuredClone(data),r={id:old?.id||journeyId(),name:name.value.trim(),xp:+xp.value,stat:+stat.value,extra:extraInputs.flatMap((c,i)=>c.checked&&i!==+stat.value?[i]:[]),days:selected,paused:old?.paused||false};next.rituals=next.rituals.filter(x=>x.id!==r.id);next.rituals.push(r);if(journeyCommit(next))d.close()},'primary');
@@ -474,22 +575,120 @@ for(let [stat,ideas] of guildIdeas.entries())for(let [i,name] of ideas.entries()
 for(let i=7;i<templates.length;i++)$('template').add(new Option(templates[i][0],i));
 
 
-// Origins: separate local prologue, with an optional one-time starting award.
-function originsCommit(next){try{normalizeOrigins(next);persist(next);data=next;render();return true}catch{alert('Nie zapisano Origins. Sprawdź wolne miejsce.');return false}}
-function originsAward(next,amount,selected){let o=normalizeOrigins(next);if(o.reward!==null||![0,500,1000].includes(amount))throw Error('Nagroda Origins została już rozliczona.');if(amount&&(!Array.isArray(selected)||selected.length<2||selected.length>6||new Set(selected).size!==selected.length||selected.some(i=>!Number.isInteger(i)||i<0||i>=stats.length)))throw Error('Wybierz od 2 do 6 atrybutów.');o.reward=amount;if(!amount)return 0;let remaining=debt(),earned=0;selected.forEach((stat,i)=>{let gross=Math.floor(amount/selected.length)+(i<amount%selected.length?1:0),withheld=Math.min(remaining,gross);remaining-=withheld;earned+=gross-withheld;next.log.push({id:'origins-award:'+i,name:'Origins · '+stats[stat],stat,extra:[],xp:gross-withheld,withheld,time:Date.now()})});return earned}
-function historyEditor(){let o=normalizeOrigins(data),d=el('dialog'),body=el('section'),head=el('div',undefined,'character-heading');head.append(el('h3','Opowiedz swoją historię'),action('✕',()=>d.close(),'close-red'));body.append(head);const message=el('p','Opisz obecną drogę i cele. Możesz pominąć prywatne szczegóły. Tekst zostanie przekazany do AI tylko wtedy, gdy sam go wkleisz.','muted');const groups=[];const fields=el('div');let context=el('textarea'),goals=el('textarea'),story=el('textarea');context.rows=5;context.maxLength=6000;context.placeholder='Co robię obecnie? Co mam za sobą?';context.value=o.context||(!o.narrative?[o.story,o.achievements].filter(Boolean).join('\n\n').slice(0,6000):'');goals.rows=3;goals.maxLength=3000;goals.placeholder='Nad czym chcę pracować?';goals.value=o.currentGoals||(!o.narrative?o.goals:'');story.rows=9;story.maxLength=12000;story.placeholder='Wklej gotową opowieść dark fantasy…';story.value=o.narrative||'';for(let [text,field] of [['Moja droga',context],['Moje cele',goals]]){let label=el('label',text);label.append(field);groups.push([text,[label]])}const copy=action('Kopiuj polecenie dla AI',()=>{if(!context.value.trim()&&!goals.value.trim()){alert('Wpisz kilka słów o swojej drodze lub celach.');return}copyCharacterText('Napisz po polsku klimatyczną historię bohatera w stylu dark fantasy, w trzeciej osobie, 400–700 słów, z akapitami. Zachowaj fakty, nie wymyślaj osiągnięć, nie przyznawaj EXP. Zwróć wyłącznie gotowy tekst opowieści. Nie ujawniaj danych osób trzecich.\nMoja droga: '+context.value.trim()+'\nMoje cele: '+goals.value.trim())});let label=el('label','Gotowa opowieść');label.append(story);const saveStory=action('Zapisz historię',async()=>{if(!story.value.trim()){alert('Wklej gotową opowieść.');return}let n=structuredClone(data),p=normalizeOrigins(n);p.context=context.value.trim();p.currentGoals=goals.value.trim();p.narrative=story.value.trim();p.updated=Date.now();p.seen=true;try{normalizeOrigins(n);await persist(n);data=n;render();d.close()}catch{alert('Nie udało się zapisać historii. Dotychczasowa historia została zachowana.')}},'primary');groups[0][1].unshift(message);groups[1][1].push(copy);groups.push(['Opowieść',[label]]);body.append(fields);formSteps(fields,groups,{submit:saveStory});d.append(body);d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
-function renderOrigins(){let root=$('originsPanel');if(!root)return;let o=normalizeOrigins(data),head=el('div',undefined,'character-heading');head.append(el('h2','Historia postaci'),infoButton('Informacje o historii',()=>{let items=['Historia jest zapisywana lokalnie. Konsultacje AI korzystają z dodatkowego kontekstu tylko po Twoim wyborze. Zapis opowieści nie przyznaje EXP. Dawny prolog został zachowany.'];if(o.narrative)items.push(action('Usuń aktualną opowieść',()=>{if(!confirm('Usunąć aktualną opowieść i jej opis? Dawny prolog i EXP pozostaną.'))return;let n=structuredClone(data);Object.assign(n.origins,{narrative:'',context:'',currentGoals:''});if(originsCommit(n))d.close()}));let d=infoDialog('Historia postaci',items)}));root.replaceChildren(head);let old=[o.story,o.achievements,o.goals].filter(Boolean).join('\n\n');let text=o.narrative||old;if(text){const prose=el('div');root.append(prose);viewPages(prose,textPages(text,200).map(part=>el('p',part,'character-narrative')),1);}else root.append(el('p','Twoja legenda czeka na pierwszy rozdział.','muted'));root.append(action(o.narrative?'Zaktualizuj opowieść':'Stwórz opowieść',historyEditor,'primary'));if(o.narrative&&old){let archive=el('details');const prose=el('div');archive.append(el('summary','Dawny prolog'),prose);viewPages(prose,textPages(old,200).map(part=>el('p',part,'origin-text')),1);root.append(archive)}if(o.reward===null)root.append(action('Rozlicz pochodzenie',()=>originsEditor(false)))}
-function originsEditor(first){if(document.getElementById('originsDialog'))return;let o=normalizeOrigins(data),d=el('dialog'),body=el('section');d.id='originsDialog';d.classList.toggle('origins-welcome',first);d.setAttribute('aria-label',first?'Pierwsza podróż':'Nagroda pochodzenia');d.append(body);body.append(el('small','PATHFINDER · ORIGINS','gold'),el('h2',first?'Każdy bohater ma swoją historię':'Jednorazowa nagroda pochodzenia'),el('p','Opowiedz tyle, ile chcesz. Wszystkie pola są opcjonalne. Nie podawaj danych osób trzecich ani innych poufnych informacji.','muted'));const pages=el('div',undefined,'origin-pages'),reward=el('div'),groups=[];body.append(pages);let fields={};for(let [k,label,hint,max] of [['story','Moja droga','Co robisz obecnie? Co masz za sobą?…',6000],['achievements','Co udało Ci się osiągnąć?','Dawne sukcesy i umiejętności…',3000],['goals','Dokąd zmierzasz?','Cele i niedokończone przedsięwzięcia…',3000]]){let l=el('label',label),t=el('textarea');t.rows=k==='story'?5:3;t.maxLength=max;t.value=o[k];t.placeholder=hint;l.append(t);if(first)groups.push([label,[l]]);fields[k]=t}
- let select=null,checks=[];if(o.reward===null){reward.append(el('h3','Jednorazowa nagroda za pochodzenie'),el('p','To umowna premia RPG, nie ocena człowieka. Możesz zacząć od zera. Wybór jest ostateczny, a istniejący dług EXP może zmniejszyć nagrodę.','muted'));select=el('select');for(let [v,label] of [['later','Zdecyduję później'],['0','Nowicjusz · 0 EXP'],['500','Doświadczony wędrowiec · 500 EXP'],['1000','Weteran · 1000 EXP']])select.add(new Option(label,v));reward.append(select);let grid=el('div',undefined,'origin-stats');grid.hidden=true;stats.forEach((name,i)=>{let l=el('label'),c=el('input');c.type='checkbox';c.style.width='auto';checks.push(c);l.append(c,document.createTextNode(' '+name));grid.append(l)});let hint=el('p','Wybierz 2–6 atrybutów; EXP zostanie podzielone możliwie równo.','muted');hint.hidden=true;select.onchange=()=>{grid.hidden=hint.hidden=!(+select.value>0)};const attrPages=el('div');const choices=[...grid.children];viewPages(attrPages,Array.from({length:Math.ceil(choices.length/4)},(_,i)=>{const row=el('div',undefined,'origin-stats');row.append(...choices.slice(i*4,i*4+4));return row}),1);grid.className='';grid.append(attrPages);reward.append(hint,grid);}else reward.append(el('p','Nagroda została już rozliczona. Edycja historii nie daje kolejnego EXP.','muted'));
- groups.push(['Pochodzenie',[reward]]);
- const submit=action(first?'Rozpocznij podróż':'Zapisz wybór',()=>{try{let n=structuredClone(data),p=normalizeOrigins(n);for(let k of Object.keys(fields))p[k]=fields[k].value.trim();p.seen=true;p.updated=Date.now();let earned=0,before=progressSnapshot();if(select&&select.value!=='later'){let amount=+select.value;if(!confirm('Zapisać jednorazowy wybór '+amount+' EXP?'))return;earned=originsAward(n,amount,checks.flatMap((c,i)=>c.checked?[i]:[]))}if(originsCommit(n)){d.close();if(earned)announce(before,earned)}}catch(e){alert(e.message)}},'primary');formSteps(pages,groups,{submit});
- body.append(action(first?'Pomiń na razie':'Anuluj',()=>{if(first){let n=structuredClone(data);n.origins.seen=true;if(!originsCommit(n))return}d.close()}));d.oncancel=e=>{if(first){e.preventDefault();let n=structuredClone(data);n.origins.seen=true;if(originsCommit(n))d.close()}};d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
+// The original Origins records and settled awards remain part of existing saves.
+function creatorProgress(){
+ const {asc,levels}=progressSnapshot(),[level,...attributes]=levels;
+ return {exp:asc.total,level,rank:rankAt(level),attributes:stats.map((name,index)=>[name,attributes[index]])};
+}
+let failedCreatorWrite;
+async function creatorCommit(update){
+ if(restoring)throw Error('archive_busy');
+ restoring=true;
+ try{
+  await flushArchive().catch(error=>{if(error!==failedCreatorWrite||error.conflict)throw error;});
+  const next=structuredClone(data);
+  update(next);
+  validateBackup(next);
+  try{await persist(next);}catch(error){failedCreatorWrite=error;throw error;}
+  failedCreatorWrite=undefined;
+  data=next;
+ }finally{restoring=false;}
+ try{fillProfile();render();}catch{console.error('Karta Wędrowca zapisana. Odświeżenie widoku nie powiodło się.');}
+}
+function launchCreator(first=false,onDone){
+ openCreator({first,profile:cleanProfile(data.profile),origins:normalizeOrigins(data),progress:creatorProgress(),
+  portraitUrl:p=>p.portrait||(p.archetype?forgeArt(p.archetype):'./overhaul-art/wanderer.webp'),
+  upload:readPlayerPortrait,
+  save:draft=>creatorCommit(next=>{
+   next.profile=cleanProfile({...next.profile,name:draft.name.trim(),description:draft.description.trim(),
+    portrait:draft.portrait,archetype:draft.archetype});
+   const origins=normalizeOrigins(next);
+   if(draft.narrativeEdited)origins.narrative=draft.narrative.trim();
+   Object.assign(origins,{context:draft.context.trim(),currentGoals:draft.currentGoals.trim(),
+    preferences:draft.preferences.trim(),publish:draft.publish,creatorPending:false,seen:true,updated:Date.now()});
+  }),
+  skip:()=>creatorCommit(next=>{next.origins.creatorPending=false;}),
+  onDone,
+ });
+}
+function openBiography(){
+ const dialog=el('dialog',undefined,'pf-vn dialogue-experience');
+ const anchor=el('section');
+ const o=normalizeOrigins(data);
+ dialog.setAttribute('aria-label','Biografia Wędrowca');
+ dialog.append(sceneArtwork('archive','edran'),anchor);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
+ mountChronicler(dialog,anchor,()=>dialog.close(),{
+  biography:true,
+  seed:[data.profile.description,o.context,o.currentGoals,o.preferences].filter(Boolean).join('\n\n').slice(0,3000),
+  replace:()=>Boolean(data.origins.narrative),
+ });
+}
+const originsViewPage={page:0};
+function renderOrigins(){
+ const root=$('originsPanel');
+ if(!root)return;
+ const o=normalizeOrigins(data);
+ root.replaceChildren(el('h2','Pochodzenie Wędrowca'));
+ const fields=[
+  ['Dotychczasowa droga',o.context],['Kierunek podróży',o.currentGoals],['Preferencje',o.preferences],
+  ['Zatwierdzona biografia',o.narrative],
+  ['Dawne zapiski pochodzenia',[o.story,o.achievements,o.goals].filter(Boolean).join('\n\n')],
+ ].filter(([,value])=>value);
+ if(fields.length){
+  const pages=el('div');
+  root.append(pages);
+  viewPages(pages,fields.flatMap(([title,value])=>textPages(value,200).map(part=>{
+   const row=el('section');row.append(el('h3',title),el('p',part,'character-narrative'));return row;
+  })),1,originsViewPage);
+ }else root.append(el('p','Wędrowiec nie dopisał jeszcze swojego pochodzenia.','muted'));
+ root.append(action('Edytuj Kartę Wędrowca',()=>launchCreator()),action('Przygotuj biografię z Kronikarzem',openBiography));
+ if(fields.length)root.append(action('Usuń informacje o pochodzeniu',async()=>{
+  if(!confirm('Usunąć historię, cele, preferencje i szkic biografii? Rozliczone nagrody pozostaną.'))return;
+  try{
+   await creatorCommit(next=>Object.assign(next.origins,{context:'',currentGoals:'',preferences:'',narrative:'',
+    story:'',achievements:'',goals:'',publish:false}));
+   discardCreatorDraft();
+   discardBiographyDraft();
+  }catch{alert('Nie udało się usunąć informacji. Spróbuj ponownie.');}
+ }));
+}
+async function readPlayerPortrait(file){
+ if(!validPortrait(file))throw Error('portrait_file');
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  if(img.width*img.height>40000000)throw Error('portrait_size');
+  const canvas=document.createElement('canvas'),scale=Math.min(1,640/Math.max(img.width,img.height));
+  canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  const portrait=canvas.toDataURL('image/jpeg',.82);
+  if(portrait.length>=500000)throw Error('portrait_size');
+  return portrait;
+ }finally{URL.revokeObjectURL(url);}
+}
 
-normalizeOrigins(data);
-let showOriginsWelcome=!data.origins.seen&&!data.log.length&&!data.quests.length&&!data.profile.name&&!data.profile.portrait&&!(data.reports||[]).length;
-
-setTimeout(()=>{$('splash').remove();if(showOriginsWelcome&&!document.querySelector('dialog[open]'))originsEditor(true)},1600);fillProfile();let lastDay=day();setInterval(()=>{if(day()!==lastDay){lastDay=day();render()}},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});render();tick();setInterval(tick,1000);
-
+fillProfile();let lastDay=day();setInterval(()=>{if(day()!==lastDay){lastDay=day();render()}},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});render();tick();setInterval(tick,1000);
+export function readyStart(onArrival){
+renderWallet();
+const start=$('startContinue');
+start.hidden=false;
+start.focus();
+start.addEventListener('click',()=>{
+ const main=document.querySelector('main');
+ main.inert=false;
+ $('splash').remove();
+ const world=document.querySelector('nav [data-tab=world]');
+ world.click();
+ world.focus();
+ const untouched=data.origins.creatorPending===true&&!data.log.length&&!data.quests.length&&
+  !data.authoredCampaign?.trail?.length&&!data.authoredCampaign?.line&&
+  data.storyWorld?.node==='arrival'&&!data.storyWorld?.line;
+ if(untouched)launchCreator(true,onArrival);
+},{once:true});
+}
 
 // PF_KAEL_CONTRACT_ENGINE_1 — commit through the existing archive, not a second store.
 export async function offerKaelContracts(visit,chosen,availableMinutes){
@@ -500,32 +699,67 @@ export async function offerKaelContracts(visit,chosen,availableMinutes){
 // Only approved personal chapters; callers must explicitly request sharing.
 export function latestApprovedChapter(){const rows=(data.book?.chapters||[]).slice().sort((a,b)=>b.week.localeCompare(a.week));return rows.length?{title:rows[0].title,prose:rows[0].prose}:null}
 export function readKaelMemory(){return {...(data.kaelMemory||{profile:'',goals:'',preferences:''})}}
-export function kaelProfileDraft(){return {profile:String(data.profile?.description||'').slice(0,600),goals:String(data.origins?.currentGoals||data.origins?.goals||'').slice(0,600)}}
+export function kaelProfileDraft(){
+ const o=data.origins;
+ return {profile:[data.profile?.description,o?.context].filter(Boolean).join('\n\n').slice(0,600),
+  goals:String(o?.currentGoals||o?.goals||'').slice(0,600),preferences:o?.preferences||''};
+}
 export function kaelHistory(){const clip=s=>String(s||'').slice(0,100);return {active:data.quests.filter(q=>!completion(q)).slice(-4).map(q=>clip(q.name)),completed:[...data.log].sort((a,b)=>b.time-a.time).slice(0,4).map(q=>clip(q.name))}}
 export async function writeKaelMemory(value){
  if(restoring)throw Error('archive_busy');restoring=true;
  try{await flushArchive();const next=validateBackup({...structuredClone(data),kaelMemory:{...value}});await persist(next);data=next;}finally{restoring=false;}
 }
 
-// PF_MERCHANTS_V1 — commit each purchase/equip/visit atomically to the archive.
+// The same archive transaction serves purchases, equipment and reward settlement.
+let failedEconomyWrite;
 async function economyCommit(mutate){
  if(restoring)throw Error('archive_busy');restoring=true;
- try{await flushArchive();const next=structuredClone(data);if(!mutate(next))throw Error('economy_denied');validateBackup(next);await persist(next);data=next;}
+ try{
+  await flushArchive().catch(error=>{if(error!==failedEconomyWrite||error.conflict)throw error;});
+  const next=structuredClone(data);
+  if(!mutate(next))throw Error('economy_denied');
+  validateBackup(next);
+  try{await persist(next);}catch(error){failedEconomyWrite=error;throw error;}
+  failedEconomyWrite=undefined;
+  data=next;
+ }
  finally{restoring=false;}
  try{render()}catch(e){console.error('Economy: saved, redraw failed',e?.name||'Error')}
 }
-function cloakImage(p){const img=el('img',undefined,'living-cloak');img.src='./living-art/'+p.id+'.svg';img.alt='';return img}
-const purchasedGearPage={page:0};
-function renderPurchasedGear(root){
- const e=data.economy;root.append(el('p','Kosmetyka · nie zwiększa EXP i nie zmienia portretu.','muted'));
- const items=[];
- for(const p of shop.filter(x=>x.category!=='room'&&e.purchases.some(y=>y.id===x.id))){const row=el('article',undefined,'guild-merchant-item'),active=e.equipped===p.id;const b=action(active?'Zdejmij':'Załóż',async()=>{b.disabled=true;try{await economyCommit(n=>equip(n,active?null:p.id))}catch{alert('Nie udało się zapisać wyposażenia.')}finally{b.disabled=false}});row.append(cloakImage(p),el('strong',p.symbol+' '+p.name),el('p',active?'Założony':'W ekwipunku','muted'),b);items.push(row)}
- if(items.length){const pages=el('div');root.append(pages);viewPages(pages,items,playerPageSize(105,1,4),purchasedGearPage)}
- else root.append(el('p','Nie kupiono jeszcze wyposażenia.','muted'));
+export function chroniclerContext(){
+ return {
+  beasts:(data.beasts??[]).filter(personalBeast).map(({id,name,archetype})=>({id,name,archetype:archetype??''})),
+  continuity:((data.reports??[]).filter(row=>personalReport(row)&&row.story).at(-1)?.story??latestApprovedChapter()?.prose??'').slice(0,500),
+ };
 }
+let failedChroniclerSave;
+export async function saveChroniclerReport(id,report,references,{biography=false}={}){
+ if(restoring)throw Error('archive_busy');
+ restoring=true;
+ try{
+  await flushArchive().catch(error=>{if(error!==failedChroniclerSave||error.conflict)throw error;});
+  if(data.reports?.some(row=>row.id==='personal-ai:'+id))return;
+  const next=structuredClone(data);
+  const time=Date.now();
+  const originStory=biography&&report.story;
+  if(originStory){
+   Object.assign(normalizeOrigins(next),{narrative:originStory,publish:true,updated:time});
+  }
+  applyPersonalReport(next,id,originStory?{...report,title:'',story:''}:report,references,time,mergeWorld);
+  if(originStory&&!next.reports.some(row=>row.id==='personal-ai:'+id)){
+   next.reports.push({id:'personal-ai:'+id,time,title:'',story:'',notes:[]});
+  }
+  validateBackup(next);
+  try{await persist(next);}catch(error){failedChroniclerSave=error;throw error;}
+  failedChroniclerSave=undefined;
+  data=next;
+ }finally{restoring=false;}
+ try{render();}catch{console.error('Kronikarz: zapis ukończony, odświeżenie widoku nieudane.');}
+}
+function cloakImage(p){const img=el('img',undefined,'living-cloak');img.src='./living-art/'+p.id+'.svg';img.alt='';return img}
 function openMerchant(){
  if(restoring||document.querySelector('#guildMerchant'))return;
- const d=el('dialog');d.id='guildMerchant';d.setAttribute('aria-label','Kupiec gildii');const section=el('section');d.append(section);document.body.append(d);let busy=false;const shopPage={page:0};
+ const d=el('dialog');d.id='guildMerchant';d.className='rovan-shop dialogue-experience';d.setAttribute('aria-label','Kupiec gildii');const section=el('section',undefined,'rovan-shop-content');d.append(sceneArtwork('market','rovan'),section);document.body.append(d);let busy=false;const shopPage={page:0};
  const initialPurchases=data.economy.purchases.length;
  const unowned=shop.filter(item=>item.category!=='room'&&!data.economy.purchases.some(p=>p.id===item.id));
  const gold=wallet(data).gold;
@@ -535,14 +769,14 @@ function openMerchant(){
  },{once:true});
  function draw(message=''){
   const w=wallet(data),e=data.economy;const counter=el('header',undefined,'merchant-counter');
-  counter.append(el('h3','Kupiec — Rovan'),el('p','— Dobry płaszcz nie wybierze za ciebie drogi, ale może ci na niej towarzyszyć.','story'),el('p','◈ '+w.gold+' złota','gold'),el('p','Wyposażenie kosmetyczne, bez premii EXP. Każdy płaszcz możesz kupić raz.','muted'));
-  const portrait=el('img',undefined,'merchant-portrait');
-  portrait.src='./living-art/rovan.webp';portrait.alt='';counter.prepend(portrait);
+  const back=action('‹',()=>{if(!busy)d.close()},'round-control');
+  back.setAttribute('aria-label','Zamknij');
+  counter.append(el('h3','Kram Rovana'),el('p','◈ '+w.gold+' złota','gold'),back);
   const stock=el('div',undefined,'merchant-stock');
-  section.replaceChildren(counter,stock);
-  for(const p of shop.filter(x=>x.category!=='room')){const owned=e.purchases.some(x=>x.id===p.id),row=el('article',undefined,'guild-merchant-item');const buy=action(owned?'Posiadany':'Kup · '+p.price+' złota',async()=>{if(busy||!confirm('Kupić '+p.name+' za '+p.price+' złota?'))return;busy=true;section.querySelectorAll('button').forEach(x=>x.disabled=true);try{await economyCommit(n=>purchase(n,p.id));draw('Zakup zapisany. Znajdziesz go w zakładce Postać → Ekwipunek.')}catch{draw('Nie udało się kupić. Sprawdź saldo i zapis archiwum.')}finally{busy=false}});buy.disabled=owned||w.gold<p.price;row.append(cloakImage(p),el('h4',p.symbol+' '+p.name),el('small',p.rarity+' · '+p.price+' złota','gold'),el('p',p.description),buy);stock.append(row)}
-  viewPages(stock,[...stock.children],innerHeight<540?1:2,shopPage);
-  section.append(el('p',message,'muted'),action('Zamknij',()=>{if(!busy)d.close()}));
+  section.replaceChildren(counter,el('p','Wyposażenie kosmetyczne','merchant-note'),stock);
+  for(const p of shop.filter(x=>x.category!=='room')){const owned=e.purchases.some(x=>x.id===p.id),row=el('article',undefined,'guild-merchant-item');row.dataset.rarity=p.rarity;const buy=action(owned?'Posiadany':'Kup · '+p.price+' złota',async()=>{if(busy||!confirm('Kupić '+p.name+' za '+p.price+' złota?'))return;busy=true;section.querySelectorAll('button').forEach(x=>x.disabled=true);try{await economyCommit(n=>purchase(n,p.id));draw('Zakup zapisany. Znajdziesz go w zakładce Postać → Ekwipunek.')}catch{draw('Nie udało się kupić. Sprawdź saldo i zapis archiwum.')}finally{busy=false}});buy.disabled=owned||w.gold<p.price;row.append(cloakImage(p),el('h4',p.symbol+' '+p.name),el('small',p.rarity+' · '+p.price+' złota','gold'),el('p',p.description),buy);stock.append(row)}
+  viewPages(stock,[...stock.children],()=>innerWidth>innerHeight?3:2,shopPage);
+  const status=el('p',message,'muted');status.setAttribute('role','status');section.append(status);
  }
  d.oncancel=e=>{if(busy)e.preventDefault()};d.onclose=()=>d.remove();draw();d.showModal();
 }

@@ -12,7 +12,7 @@ export function sanctuaryPilot({oracle,books,door,atlas}) {
     spots:Object.entries({oracle,books,door}).map(([id,actions])=>({id,actions,...visuals[id],file:asset+visuals[id].file})),atlas});
 }
 
-export function locationScene({name,key,art,spots,atlas,back,balances}) {
+export function locationScene({name,key,art,spots,atlas,balances}) {
   const scene=document.createElement('section');
   scene.className='sanctuary-pilot'+(key==='hall'?' guild-hall-scene':'');
   if(art)scene.style.setProperty('--art','url('+art+')');
@@ -55,11 +55,6 @@ export function locationScene({name,key,art,spots,atlas,back,balances}) {
     scene.classList.add('sanctuary-revealed');
     timeout=setTimeout(()=>scene.classList.remove('sanctuary-revealed'),2200);
   };
-  if(back){
-    const previous=document.createElement('button');
-    previous.type='button';previous.textContent='‹ Wróć';previous.onclick=back;
-    toolbar.append(previous);
-  }
   toolbar.append(map,reveal);
   if(balances)scene.append(balances);
   const atmosphere=document.createElement('div');

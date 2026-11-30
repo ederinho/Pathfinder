@@ -135,3 +135,16 @@ dialog.guild-contract-dialog .guild-contract :is(footer,.guild-contract-pager) b
 dialog.guild-contract-dialog .guild-contract button.primary {
   background-image:url('./living-locations-v1/ui/button-active.webp');
 }
+
+#guildBoard #offers .board-empty-slot { width:100%; height:100%; pointer-events:none; }
+.guild-contract-dialog .guild-contract-body strong { color:#361b0a; }
+#contractDetail.guild-contract-dialog .guild-contract button.round-control,
+dialog.guild-contract-dialog .guild-contract button.round-control {
+  width:44px; height:44px; padding:0; border-radius:50%;
+  background:#42261b; border:1px solid #896342;
+}
+#contractDetail.guild-contract-dialog .guild-contract footer .primary,
+dialog.guild-contract-dialog .guild-contract footer .primary { min-width:0; }
+@media (orientation:landscape) {
+ #guildBoard #offers .view-page-controls:not([hidden]) { bottom:-24px; }
+}

@@ -2,7 +2,7 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pf23-test-'));
 (async()=>{try{
- const web=path.join(tmp,'www');fs.mkdirSync(web);fs.writeFileSync(path.join(web,'package.json'),'{"type":"module"}');for(const f of fs.readdirSync(path.join(root,'www')).filter(x=>x.endsWith('.js')))fs.copyFileSync(path.join(root,'www',f),path.join(web,f));
+ const web=path.join(tmp,'www');fs.mkdirSync(web);fs.writeFileSync(path.join(web,'package.json'),'{"type":"module"}');for(const f of fs.readdirSync(path.join(root,'www')).filter(x=>/\.m?js$/.test(x)))fs.copyFileSync(path.join(root,'www',f),path.join(web,f));
  const load=f=>import(pathToFileURL(path.join(web,f)).href),m=await load('living-chronicle-921.js'),b=await load('book-921.js'),s=await load('storage-921.js'),story=await load('story-921.js'),beyond=await load('beyond-921.js');
  const at=d=>new Date(d+'T12:00:00').getTime(),now=at('2026-11-27');const q={id:'kael-test',name:'Nauka japońskiego · 20 min',story:'Studium Run',stat:2,type:'contract',xp:20,extra:[],steps:[]};
  const d={quests:[q],log:[{id:q.id,name:q.name,stat:2,extra:[],xp:20,time:at('2026-11-23')},{id:'old',name:'Poza tygodniem',stat:2,extra:[],xp:5,time:at('2026-11-22')},{id:'future',name:'Przyszłość',stat:2,extra:[],xp:5,time:at('2026-11-28')}],book:{version:1,started:'2026-11-27',chapters:[]}};

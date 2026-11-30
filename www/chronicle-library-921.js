@@ -1,13 +1,17 @@
+import {worldBookTitle,personalBookTitle} from './book-921.js';
+import {playerPageSize,viewPages} from './view-pages-921.js';
+
 const shelves = [
- ['world','Kronika świata','Poznana fabuła i wybory'],
- ['personal','Księga własnej drogi','Zatwierdzona powieść osobista'],
- ['deeds','Dokonania','Rozwój, kalendarz, raporty i rozliczenia'],
- ['archive','Archiwum','Dawne prywatne wpisy'],
+ ['world',worldBookTitle,'Poznana fabuła i wybory','◇'],
+ ['personal',personalBookTitle,'Zatwierdzona powieść osobista','✦'],
+ ['deeds','Księga Dokonań','Ukończone zadania i osiągnięcia','◈'],
+ ['archive','Prywatne Archiwum','Dawne prywatne wpisy','▤'],
 ];
 let selected=null;
 let deedsView=0;
+const achievementPage={page:0};
 
-export function chronicleLibrary(root,archive,{el,action}){
+export function chronicleLibrary(root,archive,{el,action,achievements=[]}){
  const cover=root.querySelector('.book-cover');
  const [world,personal]=cover.querySelectorAll('.book-volume');
  const overview=[...cover.children].filter(node=>node!==world&&node!==personal);
@@ -22,9 +26,12 @@ export function chronicleLibrary(root,archive,{el,action}){
  const bar=el('header');
  bar.append(heading,back);pane.append(bar,contents);
  const buttons=new Map();
- for(const [key,title,description] of shelves){
+ for(const [key,title,description,mark] of shelves){
   const button=action('',()=>show(key,true));
-  button.append(el('strong',title),el('span',description));
+  button.dataset.book=key;
+  const sigil=el('span',mark,'chronicle-cover-mark');
+  sigil.setAttribute('aria-hidden','true');
+  button.append(sigil,el('strong',title),el('span',description));
   buttons.set(key,button);home.append(button);
  }
  const volumes={world,personal,archive};
@@ -36,11 +43,19 @@ export function chronicleLibrary(root,archive,{el,action}){
  personal.append(standalone);
  const deedsMenu=el('div',undefined,'chronicle-deeds-menu');
  const [streak,growth,calendar,filter,reports,records,note]=deeds;
- const views=[[streak],[growth],[calendar,filter],[reports],[records,note]];
+ const awards=el('section');
+ awards.append(el('h4','Osiągnięcia'));
+ const list=el('div');awards.append(list);
+ if(achievements.length){
+  viewPages(list,achievements.map(([title,description])=>{
+   const row=el('article');row.append(el('strong',title),el('p',description,'muted'));return row;
+  }),playerPageSize(72,1,6),achievementPage);
+ }else list.append(el('p','Brak zapisanych osiągnięć.','muted'));
+ const views=[[records,note],[awards],[streak],[growth],[calendar,filter],[reports]];
  const blocks=views.map((nodes,index)=>{
   const section=el('section');
   section.append(...nodes);
-  const button=action(['Seria','Rozwój','Kalendarz','Raporty','Rozliczenia'][index],()=>{
+  const button=action(['Rozliczenia','Osiągnięcia','Seria','Rozwój','Kalendarz','Raporty'][index],()=>{
    deedsView=index;
    showDeeds();
   });
@@ -65,6 +80,7 @@ export function chronicleLibrary(root,archive,{el,action}){
   if(key==='deeds'){
    contents.replaceChildren(deedsMenu,...blocks);
    showDeeds();
+   records.open=true;
   }else{
    contents.replaceChildren(volumes[key]);
    volumes[key].open=true;

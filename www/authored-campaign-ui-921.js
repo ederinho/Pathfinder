@@ -1,3 +1,4 @@
+import {mountChronicler} from './chronicler-ui-921.js';
 import {playNpcLine} from './living-audio-921.js';
 import {mountDialoguePages} from './dialogue-layout-921.js';
 import {viewPages} from './view-pages-921.js';
@@ -152,23 +153,27 @@ export function showAuthoredCampaign(onClose) {
   draw();
 }
 
-export async function showLocalConversation(npc,onClose) {
+export async function showLocalConversation(npc,onClose,services=[]) {
   const ambient = npc === 'ambient';
-  if (!ambient && !canSpeakLocally(npc)) return;
+  const chronicler = npc==='edran' && services.find(service=>service.chronicler);
+  const formalVisit = chronicler && !canSpeakLocally(npc);
+  if (!ambient && !formalVisit && !canSpeakLocally(npc)) return;
   const ambientId = ambient ? readAvailableOverheard() : null;
   if (ambient&&!ambientId) return;
-  const profile = ambient ? {name:'Przy kominku',location:'hall'} : readConversationOptions(npc);
+  const profile = ambient ? {name:'Przy kominku',location:'hall'} : formalVisit ? {name:'Edran',location:'archive',greetings:[]} : readConversationOptions(npc);
   const memory = readLocalWorld().npcs[npc];
   const newCandidates = ambient ? [] : profile.greetings.filter(row=>!memory?.recent.includes(row.id));
   const regular = newCandidates.filter(row=>row.id!=='I.R.10');
   const candidates = regular.length ? regular : newCandidates;
-  const greeting = ambient ? null : candidates.length ? candidates[Math.floor(Math.random()*candidates.length)] :
+  const greeting = ambient || formalVisit ? null : candidates.length ? candidates[Math.floor(Math.random()*candidates.length)] :
     availableConversation(profile.greetings.map(row=>({...row,npc,location:profile.location})),
       {npc,location:profile.location,day:1,facts:new Map(),recent:memory?.recent??[]});
-  const dialog = node('dialog','','pf-vn pf-story authored-scene dialogue-experience');
+  const dialog = node('dialog','','pf-vn pf-story authored-scene dialogue-experience npc-conversation');
   dialog.setAttribute('aria-label',ambient?'Zasłyszana rozmowa':'Rozmowa · '+profile.name);
   const header = node('header','','vn-top');
-  const leave = button('Wróć do świata',() => dialog.close());
+  const leave = button('‹',() => {if(!busy){if(dialog.classList.contains('chronicler-active'))dialog.dispatchEvent(new Event('cancel',{cancelable:true}));else dialog.close();}});
+  leave.classList.add('round-control');
+  leave.setAttribute('aria-label','Wróć do świata');
   header.append(node('span',profile.name,'vn-location'),leave);
   const panel = node('section','','vn-panel');
   const status = node('p','','muted');
@@ -190,20 +195,58 @@ export async function showLocalConversation(npc,onClose) {
     line.style.fontStyle='';title.textContent=speaker;panel.scrollTop=0;
     pager?.stop();
     playNpcLine(dialog,speaker+'|'+value,value==='…'?null:speaker,value);
-    pager=mountDialoguePages(line,value,{animate:true,final:visible=>{actions.hidden=!visible;}});
+    pager=mountDialoguePages(line,value,{animate:true,compact:true,final:visible=>{actions.hidden=!visible;}});
   }
-  function choices(...controls) { if(controls.length>4)viewPages(actions,controls,3);else actions.replaceChildren(...controls);actions.querySelector('button')?.focus(); }
+  function choices(...controls) {
+    if(controls.length>4){
+      viewPages(actions,controls,()=>innerWidth>innerHeight?6:4);
+      for(const [index,control] of [...actions.querySelectorAll('.view-page-controls button')].entries()){
+        control.setAttribute('aria-label',control.textContent);
+        control.textContent=index===0?'‹':'›';
+        control.classList.add('round-control');
+      }
+    }else actions.replaceChildren(...controls);
+    if(!actions.hidden)actions.querySelector('button')?.focus();
+  }
+  function forward(callback,label='Dalej'){
+    const control=button('›',callback);
+    control.classList.add('round-control');control.setAttribute('aria-label',label);
+    return control;
+  }
+  function decorateReply(control,icon){
+    const mark=node('span',icon,'npc-reply-icon');
+    mark.setAttribute('aria-hidden','true');
+    control.prepend(mark);
+    return control;
+  }
+  function serviceChoices(){
+    const report = () => {
+      pager?.stop();
+      mountChronicler(dialog,panel,menu);
+    };
+    const local = chronicler
+      ? [decorateReply(button('Opowiedz o swojej drodze',report),'✦'),
+         decorateReply(button('Rozlicz swoje dokonania',report),'◈'),
+         decorateReply(button('Zajrzyj do Kroniki',()=>{dialog.close();document.querySelector('nav [data-tab=history]').click();}),'▤')]
+      : [];
+    return [...local,...services.filter(service=>!service.chronicler).map(({label,activate,icon})=>{
+      const control=button(label,activate);
+      return decorateReply(control,icon);
+    })];
+  }
   function options(items,after) {
-    return items.map(item => button(item.label,() => {
-      if (item.service) { dialog.close(); document.getElementById(item.service)?.click(); return; }
+    return items.map((item,index) => {
+      const control=button(item.label,() => {
+      if (item.service) { document.getElementById(item.service)?.click(); return; }
       text(item.reply.startsWith('— ')?item.reply:'— '+item.reply,item.speaker??profile.name);
-      const continuation=button('Dalej',after);
+      const continuation=forward(after);
       if(item.serviceAfter)choices(button('Otwórz sklep',()=>{
-        dialog.close();
         document.getElementById(item.serviceAfter)?.click();
       }),continuation);
       else choices(continuation);
-    }));
+      });
+      return decorateReply(control,['◇','✦','◈','◌'][index%4]);
+    });
   }
   function finish() {
     const pool=readConversationOptions(npc).farewells;
@@ -216,19 +259,26 @@ export async function showLocalConversation(npc,onClose) {
     });
   }
   function menu() {
+    const legacy = chronicler ? [button('Opcje archiwum',()=>{
+      choices(button('Zaimportuj wcześniejszy raport JSON',()=>{
+        dialog.close();
+        chronicler.activate();
+      }),button('Wróć do rozmowy',menu));
+    })] : [];
+    if(formalVisit){choices(...serviceChoices(),...legacy,button('Zakończ rozmowę',()=>dialog.close()));return;}
     choices(...readConversationOptions(npc).topics.map(topic => button(topic.label,() => showLines(topic.lines,() => {
       const end = () => {
         if (readLocalWorld().npcs[npc]?.topics.includes(topic.id)) menu();
         else save(topic.id,menu);
       };
       choices(...options(topic.options,end),button('Wróć do tematów',end));
-    }))),button('Pożegnaj się',finish));
+    }))),...serviceChoices(),...legacy,button('Pożegnaj się',finish));
   }
   function showLines(lines,done,index=0) {
     const row = lines[index];
     text(row.text,!row.speaker?profile.name:row.speaker === 'VEYRA' ? 'Wyrocznia' : row.speaker);
     line.style.fontStyle=row.speaker?'':'italic';
-    choices(button('Dalej',() => index+1<lines.length ? showLines(lines,done,index+1) : done()));
+    choices(forward(() => index+1<lines.length ? showLines(lines,done,index+1) : done()));
   }
   panel.append(title,line,actions,status);
   const portrait = npc;
@@ -238,14 +288,21 @@ export async function showLocalConversation(npc,onClose) {
   dialog.addEventListener('close',() => {pager?.stop();dialog.remove();onClose?.();},{once:true});
   document.body.append(dialog);
   dialog.showModal();
-  if (ambient) {
+  if (formalVisit) {
+    text('— Jeśli chcesz, opowiedz mi o swojej drodze.');
+    menu();
+  } else if (ambient) {
     showLines(ambientId==='IX.A02'?hallConversation:supplyConversation,() => choices(button('Odejdź od kominka',() => save(ambientId,() => dialog.close()))));
   } else {
+    text(greeting.text);
     const start = () => {
-      text(greeting.text);
-      choices(...options(greeting.options,menu),button('Przejdź do rozmowy',menu),button('Pożegnaj się',finish));
+      status.textContent='';
+      choices(...serviceChoices(),...options(greeting.options,menu),button('Przejdź do rozmowy',menu),button('Pożegnaj się',finish));
     };
-    choices(button('Wysłuchaj powitania',() => save(greeting.id,start)));
-    text('…');
+    save(greeting.id,start).then(()=>{
+      if(!actions.children.length){
+        choices(button('Ponów zapis rozmowy',()=>save(greeting.id,start)));
+      }
+    });
   }
 }

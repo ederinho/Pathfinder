@@ -38,7 +38,7 @@ import {contractXP} from './kael-contracts.js';
   function context(){const c={};if(shareMemory.checked)c.memory=readKaelMemory();if(shareHistory.checked)c.history=kaelHistory();return c;}
   function refreshPreview(){preview.textContent=JSON.stringify(context(),null,2);}
   shareMemory.onchange=shareHistory.onchange=refreshPreview;
-  memoryDraft.onclick=()=>{if(busy||saving||vaultBusy)return;const d=kaelProfileDraft();profile.value=d.profile;goals.value=d.goals;memoryStatus.textContent='Szkic niewysłany. Sprawdź, popraw i zapisz.';};
+  memoryDraft.onclick=()=>{if(busy||saving||vaultBusy)return;const d=kaelProfileDraft();profile.value=d.profile;goals.value=d.goals;if(d.preferences)preferences.value=d.preferences;memoryStatus.textContent='Szkic niewysłany. Sprawdź, popraw i zapisz.';};
   async function storeMemory(clear){if(busy||saving||vaultBusy)return;if(clear&&!confirm('Usunąć aktualną pamięć Kaela? Starsze kopie nie zmienią się.'))return;saving=true;for(const e of [send,memorySave,memoryClear,memoryDraft,profile,goals,preferences])e.disabled=true;try{await writeKaelMemory(clear?{profile:'',goals:'',preferences:''}:memoryFields());populate(readKaelMemory());refreshPreview();memoryStatus.textContent='Zapis lokalny gotowy.';}catch{memoryStatus.textContent='Nie udało się zapisać pamięci.';}finally{saving=false;for(const e of [send,memorySave,memoryClear,memoryDraft,profile,goals,preferences])e.disabled=false;}}
   memorySave.onclick=()=>storeMemory(false);memoryClear.onclick=()=>storeMemory(true);
   const memoryFieldsPanel=make('div');

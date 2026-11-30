@@ -48,13 +48,15 @@ with sync_playwright() as runner:
         page.set_default_timeout(8500)
         page.goto(args.url)
         expect(page.locator('#archiveStatus')).to_have_text('Zapis lokalny · IndexedDB')
+        page.locator('#startContinue').click()
         page.get_by_role('button',name='Pomiń na razie').click()
 
         def shot(name):
             if args.screens:
                 page.screenshot(path=args.screens/f'{name}-{width}x{height}.png',animations='disabled')
 
-        page.evaluate("document.getElementById('newQuest').click()")
+        page.locator('[data-tab=journal]').click()
+        page.locator('#newQuest').click()
         editor=page.locator('#editor')
         editor.locator('#name').fill('Oficjalne testowe zlecenie z długim tytułem ' + 'X'*68)
         for _ in range(3):
@@ -117,12 +119,13 @@ with sync_playwright() as runner:
         page.locator('#settingsOpen').click()
         settings=page.locator('#settingsDialog')
         settings.locator('[data-settings-open=ai]').click()
-        settings.locator('#cinematicAISettings').click()
-        dev=page.get_by_role('dialog',name='Połączenie AI i autoryzacja')
+        settings.locator('[data-settings-next]').click()
+        dev=settings.locator('#cinematicAISettings')
         dev.get_by_role('button',name='Autoryzacja',exact=True).click()
         expect(dev.locator('input[type=password]')).to_be_visible()
         shot('ustawienia-dev')
-        dev.get_by_role('button',name='Zamknij',exact=True).click()
+        if height>width:page.locator('.hud-back').click()
+        page.locator('.hud-back').click()
         for npc,service,title in [
             ('kael','kaelWorldEntry','Twoja odpowiedź dla Kaela'),
             ('oracle','oracleWorldEntry','Twoja odpowiedź dla Wyroczni'),

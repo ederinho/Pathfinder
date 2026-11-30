@@ -24,7 +24,7 @@ export function playerPageSize(rowHeight, columns, max) {
   };
 }
 
-export function viewPages(root, entries, size, state = {page:0}) {
+export function viewPages(root, entries, size, state = {page:0}, render = entry => entry) {
   const content = document.createElement('div');
   content.className = 'view-page-content';
   const bar = document.createElement('div');
@@ -43,7 +43,7 @@ export function viewPages(root, entries, size, state = {page:0}) {
     previousCount = count;
     const total = Math.max(1, Math.ceil(entries.length/count));
     state.page = Math.max(0, Math.min(state.page,total-1));
-    content.replaceChildren(...entries.slice(state.page*count,(state.page+1)*count));
+    content.replaceChildren(...entries.slice(state.page*count,(state.page+1)*count).map(render));
     prev.disabled = state.page===0;
     next.disabled = state.page+1===total;
     status.textContent = 'Strona '+(state.page+1)+' / '+total;

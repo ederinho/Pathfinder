@@ -1,0 +1,110 @@
+body.production-hud.player-interface-active > main > #character {
+  overflow: visible;
+  padding: 5px clamp(7px,1.4vw,18px);
+  background: linear-gradient(100deg,#15110fe8,#1e160fc7),var(--player-scene) center / cover;
+}
+#character .overhaul-section-heading { padding-inline-end: 44px; }
+#character .overhaul-section-heading h2 { margin: 0; }
+#character .character-nav {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 4px;
+  margin: 4px 0 7px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+#character :is(.character-nav,.wanderer-tools) button {
+  min-height: 42px;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 7px;
+  font-size: .86rem;
+  overflow-wrap: anywhere;
+}
+#character #c-overview {
+  display: grid;
+  grid-template-columns: minmax(78px,.55fr) minmax(0,1fr);
+  gap: 6px 13px;
+  align-items: start;
+}
+#character #profile { grid-row: span 2; padding: 0; }
+#character #profile .character-portrait {
+  display: block;
+  width: 100%;
+  max-height: min(48dvh,330px);
+  object-fit: contain;
+  object-position: center top;
+  margin: 0;
+}
+#character #hero { display: grid; gap: 4px; min-width: 0; }
+#character #hero .character-heading { padding: 0; min-height: 38px; }
+#character #hero h2 { font: clamp(1.1rem,2.7vw,1.8rem) Georgia,serif; overflow-wrap: anywhere; }
+#character #characterDescription { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+#character #characterDescription button { margin: 0; min-height: 42px; }
+#character .wanderer-equipped { display: flex; align-items: center; gap: 7px; min-height: 32px; }
+#character .wanderer-equipped img { width: 32px; height: 32px; object-fit: contain; }
+#character .wanderer-tools { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 5px; }
+#character .wanderer-tools [aria-pressed=true] { background: #483522; border-color: #ac875a; }
+#character #wandererProgress + .wanderer-tools { margin-block: 6px 0; }
+#character .wanderer-panel,
+#character .wanderer-history-record {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid #8d74546b;
+  background: linear-gradient(115deg,#302219d9,#18130fe8);
+  overflow-wrap: anywhere;
+}
+#character .wanderer-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  font: clamp(1rem,2.3vw,1.35rem) Georgia,serif;
+}
+#character .wanderer-panel h3 img { width: 29px; height: 29px; }
+#character .wanderer-panel p { margin: 2px 0 4px; line-height: 1.3; }
+#character .wanderer-panel progress { margin: 2px 0; }
+#character :is(.wanderer-attributes,.wanderer-relics) > .view-page-content {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 6px;
+}
+#character .wanderer-attribute {
+  display: grid;
+  grid-template-columns: 26px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 50px;
+  margin: 0;
+  padding: 4px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#character .wanderer-attribute :is(img,svg) { width: 26px; height: 26px; }
+#character .wanderer-history > .view-page-content { display: grid; gap: 4px; }
+#character .wanderer-history-record { display: grid; gap: 1px; }
+#character .wanderer-gear-layout {
+  display: grid;
+  grid-template-columns: minmax(64px,.45fr) minmax(0,1fr);
+  gap: 8px;
+  align-items: start;
+}
+#character .wanderer-gear-model { display: grid; gap: 2px; text-align: center; }
+#character .wanderer-gear-model img { width: 100%; height: min(28dvh,160px); object-fit: contain; }
+#character .wanderer-panel > :is(img,svg) { display:block; width: 42px; height: 42px; object-fit: contain; }
+#character .wanderer-owned > .view-page-content { display: grid; gap: 3px; }
+#character .wanderer-owned button { margin: 0; min-height: 40px; padding: 2px 6px; overflow-wrap: anywhere; }
+#character .wanderer-balances { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+#character .view-page-controls { margin: 4px 0 0; }
+#character .view-page-controls > button { min-width: 44px; margin: 0; padding: 2px 7px; }
+@media (orientation:portrait) {
+  #character .character-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #character :is(.wanderer-attributes,.wanderer-relics) > .view-page-content { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #character #c-overview { grid-template-columns: minmax(0,1fr); }
+  #character #profile { grid-row: auto; }
+  #character #profile .character-portrait { max-height: min(32dvh,260px); }
+}

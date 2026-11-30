@@ -73,6 +73,7 @@ export async function openArchive(){
    const raw=localStorage.getItem(key);
    if(localStorage.getItem(MARK))throw Error('Brak zapisu IndexedDB po wcześniejszej migracji. Nie przywracam automatycznie starej wersji.');
    const data=raw===null?normalize({quests:[],log:[],profile:cleanProfile()},{fresh:true}):readLegacyData(JSON.parse(raw));
+   if(raw===null)data.origins.creatorPending=true;
    store.put(currentRecord(data,1),SLOT);
    return {data,revision:1};
   });

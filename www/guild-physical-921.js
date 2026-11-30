@@ -3,16 +3,24 @@ import {viewPages} from './view-pages-921.js';
 const art='./visual-guild-v01/board/';
 
 export function physicalBoard(root, cards, state) {
- const draw=viewPages(root,cards,6,state);
- const grid=root.querySelector('.view-page-content');
- function setSlots(){
-  Array.from(grid.children).forEach((card,index)=>{
-   card.style.setProperty('--notice', 'url('+art+'notice-0'+(index+1)+'.webp)');
-  });
- }
- root.querySelectorAll('.view-page-controls button').forEach(button=>button.addEventListener('click',setSlots));
- setSlots();
- return ()=>{draw();setSlots()};
+ const active=new Map(cards.map(card=>[card.dataset.offerKey,card]));
+ const slots=state.slots??=[];
+ for(const key of active.keys())if(!slots.includes(key))slots.push(key);
+ // Keep holes for the lifetime of the board. A redraw must never shift the other notices.
+ const count=Math.max(6,Math.ceil(slots.length/6)*6);
+ const entries=Array.from({length:count},(_,index)=>{
+  const card=active.get(slots[index]);
+  if(card){
+   card.dataset.slot=String(index);
+   card.style.setProperty('--notice','url('+art+'notice-0'+(index%6+1)+'.webp)');
+   return card;
+  }
+  const empty=document.createElement('span');
+  empty.className='board-empty-slot';
+  empty.setAttribute('aria-hidden','true');
+  return empty;
+ });
+ viewPages(root,entries,6,state);
 }
 
 export function physicalContract(dialog, title, paragraphs, accept, {el,action}) {
@@ -23,11 +31,13 @@ export function physicalContract(dialog, title, paragraphs, accept, {el,action})
  region.setAttribute('aria-live','polite');
  const pager=el('div',undefined,'guild-contract-pager');
  const footer=el('footer');
- const close=action('Odłóż',()=>{if(!accept.disabled)dialog.close()});
+ const close=action('‹',()=>{if(!accept.disabled)dialog.close()},'round-control');
+ close.setAttribute('aria-label','Odłóż');
  footer.append(close,accept);
  const status=el('span');
  const prev=action('‹',()=>move(index-1));
  const next=action('›',()=>move(index+1));
+ prev.classList.add('round-control');next.classList.add('round-control');
  prev.setAttribute('aria-label','Poprzednia strona kontraktu');
  next.setAttribute('aria-label','Następna strona kontraktu');
  pager.append(prev,status,next);
@@ -50,7 +60,14 @@ export function physicalContract(dialog, title, paragraphs, accept, {el,action})
  }
  function whileSaving(event){if(accept.disabled)event.preventDefault();}
  function content(start,end){
-  region.textContent=chars.slice(start,end).join('').trim();
+  region.replaceChildren();
+  const lines=chars.slice(start,end).join('').trim().split('\n');
+  for(const [index,line] of lines.entries()){
+   if(index)region.append(document.createTextNode('\n'));
+   const field=line.match(/^(Wystawiający|Opis|Wymagania|Termin|Nagroda): (.*)$/u);
+   if(field)region.append(el('strong',field[1]+': '),document.createTextNode(field[2]));
+   else region.append(document.createTextNode(line));
+  }
  }
  function move(to){
   index=to;content(...pages[index]);
@@ -60,7 +77,7 @@ export function physicalContract(dialog, title, paragraphs, accept, {el,action})
  function layout(){
   const offset=pages[index]?.[0]??0;
   pages=[];
-  region.textContent=chars.join('');
+  content(0,chars.length);
   pager.hidden=true;
   if(region.scrollHeight<=region.clientHeight+1){
    pages=[[0,chars.length]];

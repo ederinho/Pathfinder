@@ -8,6 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url')
 parser.add_argument('snapshot', type=Path)
+parser.add_argument('--screens',type=Path)
 args = parser.parse_args()
 snapshot = json.loads(args.snapshot.read_text())
 seed = """value => new Promise((resolve,reject)=>{
@@ -28,6 +29,7 @@ with sync_playwright() as runner:
     page.goto(args.url)
     page.locator('#archiveStatus').wait_for(state='attached')
     expect(page.locator('#archiveStatus')).to_have_text('Zapis lokalny · IndexedDB')
+    page.locator('#startContinue').click()
     page.get_by_role('button',name='Pomiń na razie').click()
     page.evaluate("document.getElementById('toggleOffers').click()")
     board=page.locator('#guildBoard')
@@ -53,6 +55,12 @@ with sync_playwright() as runner:
              steps=[], stepDay=sample['today'], deadline=sample['now']+86_400_000)
         for i, name in enumerate(templates)
     ]
+    data['quests'].extend(
+        dict(id=f'qa-extra-{i}', name=f'Dodatkowy kontrakt QA {i}', type='contract',
+             stat=2, xp=25, extra=[], steps=[], stepDay=sample['today'],
+             deadline=sample['now']+86_400_000)
+        for i in range(16)
+    )
     long_name = 'Długie zlecenie ' + 'W' * 95
     data['quests'].insert(0, dict(
         id='qa-long', name=long_name, story='',
@@ -68,12 +76,35 @@ with sync_playwright() as runner:
     page.evaluate(seed, snapshot)
     page.goto(args.url)
     expect(page.locator('#archiveStatus')).to_have_text('Zapis lokalny · IndexedDB')
+    page.locator('#startContinue').click()
     page.evaluate("document.getElementById('toggleOffers').click()")
     expect(page.locator('#guildBoard .noticeboard-empty')).to_be_visible()
     page.keyboard.press('Escape')
+    page.locator('[data-tab=journal]').click()
+    def shot(label):
+        if args.screens:
+            args.screens.mkdir(parents=True,exist_ok=True)
+            page.screenshot(path=args.screens/f'{label}.png')
+    timed=page.locator('[data-group="Najbliższe terminy"]')
+    if not timed.evaluate('e=>e.open'):timed.locator('summary').click()
+    names=set()
+    forward=timed.get_by_role('button',name='Następna',exact=True)
+    for _ in range(170):
+        names.update(timed.locator('.journal-contract-row').evaluate_all("rows=>rows.map(row=>row.dataset.questId)"))
+        if not forward.is_enabled():break
+        forward.evaluate('button=>button.click()')
+    assert len(names)>=145,len(names)
+    free=page.locator('[data-group="Aktywne bez terminu"]')
+    if not free.evaluate('e=>e.open'):free.locator('summary').click()
+    for width,height in [(640,360),(869,400),(900,400),(1024,600)]:
+        page.set_viewport_size({'width':width,'height':height})
+        free.get_by_role('button',name='Odczytaj: '+long_name,exact=True).click()
+        expect(page.locator('#journalQuestPreview')).to_be_visible()
+        shot(f'dziennik-{width}x{height}')
     page.set_viewport_size({'width': 360, 'height': 800})
-    page.locator('#quests').get_by_role('button', name='Odczytaj: '+long_name, exact=True).click()
-    detail = page.locator('#contractDetail')
+    expect(page.locator('#quests')).to_be_hidden()
+    detail = page.locator('#journalQuestPreview')
+    expect(page.locator('#contractDetail')).to_be_hidden()
     expect(detail).to_be_visible()
     forward = detail.get_by_role('button', name='Następna', exact=True)
     for _ in range(50):
@@ -84,9 +115,10 @@ with sync_playwright() as runner:
     expect(last).to_be_visible()
     last.check()
     expect(last).to_be_checked()
-    page.keyboard.press('Escape')
+    shot('dziennik-szczegoly-360x800')
+    detail.get_by_role('button',name='Wróć do listy zleceń').click()
     page.locator('[data-tab=history]').click()
-    page.get_by_role('button',name='Archiwum Dawne prywatne wpisy').click()
+    page.locator('[data-book=archive]').click()
     archive = page.locator('#oldDiary')
     next_page = archive.get_by_role('button', name='Następna')
     for _ in range(29):

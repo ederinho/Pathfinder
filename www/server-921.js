@@ -20,10 +20,10 @@ export async function consultationToken(cap,origin) {
  return (await scopedVault(cap,origin).readToken()).token||'';
 }
 
-export function openServerSettings(){
- if(document.querySelector('[aria-label="Połączenie AI i autoryzacja"][open]'))return;
+export function openServerSettings(host){
+ if(!host&&document.querySelector('[aria-label="Połączenie AI i autoryzacja"][open]'))return;
  const el=(tag,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;return e};
- const d=el('dialog'),s=el('section'),input=el('input'),status=el('p'),token=el('input'),remember=el('input');
+ const d=el(host?'div':'dialog'),s=el('section'),input=el('input'),status=el('p'),token=el('input'),remember=el('input');
  d.className='consultation-editor';
  d.setAttribute('aria-label','Połączenie AI i autoryzacja');
  input.type='url';input.value=activeOrigin()===LOCAL?'':activeOrigin();input.placeholder='https://twoj-serwer.up.railway.app';input.autocomplete='off';input.spellcheck=false;
@@ -45,7 +45,13 @@ export function openServerSettings(){
    if(confirm('Czy to Twój własny serwer? '+origin))save(origin);}
   catch{status.textContent='Podaj adres HTTPS w domenie up.railway.app, bez ścieżki.';}
  });
- originPage.append(el('p','Wybierz własny serwer Railway lub połączenie lokalne USB.'),label('Adres HTTPS',input),https,button('Używaj lokalnego USB',()=>save(LOCAL)));
+ const actions=(...buttons)=>{
+  const row=el('div');
+  row.className='server-settings-actions';
+  row.append(...buttons);
+  return row;
+ };
+ originPage.append(el('p','Wybierz własny serwer Railway lub połączenie lokalne USB.'),label('Adres HTTPS',input),actions(https,button('Używaj lokalnego USB',()=>save(LOCAL))));
  const verify=button('Sprawdź i użyj tokenu',async()=>{
   if(checking)return;
   const t=token.value.trim(),origin=activeOrigin();
@@ -74,13 +80,25 @@ export function openServerSettings(){
   catch{status.textContent='Nie udało się usunąć tokenu.';}
   finally{checking=false;verify.disabled=forget.disabled=false;}
  });
- authPage.append(label('Token Dev (64 znaki)',token),label('Zapamiętaj w Keystore',remember),verify,forget);
+ authPage.append(label('Token Dev (64 znaki)',token),label('Zapamiętaj w Keystore',remember),actions(verify,forget));
  const show=auth=>{originPage.hidden=auth;authPage.hidden=!auth;};
- const header=el('header');
- header.append(el('h3','Połączenie AI i autoryzacja'),button('Zamknij',()=>{if(!checking)d.close();}));
- s.append(header,button('Połączenie',()=>show(false)),button('Autoryzacja',()=>show(true)),originPage,authPage,status);
- d.append(s);document.body.append(d);
- d.oncancel=event=>{if(checking)event.preventDefault();};
- d.onclose=()=>{token.value='';d.remove();};
- show(false);d.showModal();
+ const tabs=el('div');
+ tabs.className='server-settings-actions';
+ tabs.append(button('Połączenie',()=>show(false)),button('Autoryzacja',()=>show(true)));
+ if(!host){
+  const header=el('header');
+  header.append(el('h3','Połączenie AI i autoryzacja'),button('Zamknij',()=>{if(!checking)d.close();}));
+  s.append(header);
+ }
+ s.append(tabs,originPage,authPage,status);
+ d.append(s);
+ show(false);
+ if(host){
+  host.append(d);
+ }else{
+  document.body.append(d);
+  d.oncancel=event=>{if(checking)event.preventDefault();};
+  d.onclose=()=>{token.value='';d.remove();};
+  d.showModal();
+ }
 }

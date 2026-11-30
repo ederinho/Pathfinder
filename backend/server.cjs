@@ -5,11 +5,12 @@ const { randomBytes, timingSafeEqual } = require('node:crypto');
 const assert = require('node:assert/strict');
 const {makeProvider,selfTest:aiSelfTest,usageSummary,validateContext}=require('./openai-provider.cjs');
 const oracle=require('./oracle-protocol.cjs');
-const {uuid,period}=require('./quota.cjs');
+const {uuid,period,quota}=require('./quota.cjs');
 const chronicle=require('./chronicle-protocol.cjs');
 const HOST = '127.0.0.1';
 const {remoteConfig}=require('./remote-config.cjs');
 const MAX_BYTES = 16384;
+const reportProtocol = import('../www/chronicler-report-921.mjs');
 function response(res, status, body) {
   res.writeHead(status, {'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'});
   res.end(JSON.stringify(body));
@@ -36,6 +37,10 @@ function fixture(minutes,input={}) {
   return {schema:'pathfinder-guild-response-v1',mode:'mock',npc:'kael',dialogue:'— Zanim ruszysz dalej, wybierz cel i wykonaj pierwszy krok.',contracts,memoryUpdates:input.context?.memory&&input.message==='TEST PAMIĘCI: moim nowym celem jest nauka gry na gitarze.'&&input.context.memory.goals!=='Nauka gry na gitarze.'?[{field:'goals',value:'Nauka gry na gitarze.',evidence:input.message}]:[],usage:{inputTokens:0,outputTokens:0,apiCost:0}};
 }
 function makeServer(token, provider=null, usageReader=usageSummary) {
+  let mockChronicleWeek;
+  function reserveMockChronicle() {
+    mockChronicleWeek=quota(mockChronicleWeek?[mockChronicleWeek]:[],'chronicle');
+  }
   const server=http.createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
     // Reject browser cross-origin requests. Native integration is a later step.
     if(req.headers.origin) return response(res,403,{error:'origin_not_allowed'});
@@ -45,15 +50,24 @@ function makeServer(token, provider=null, usageReader=usageSummary) {
       try{return response(res,200,{ok:true,service:'pathfinder',mode:provider?'openai':'mock',usage:usageReader()})}
       catch{return response(res,503,{error:'ledger_unavailable'})}
     }
-    const isOracle=req.url==='/v1/oracle/consult',isBook=req.url==='/v1/chronicle/compose', max=isBook?65536:isOracle?32768:MAX_BYTES;
-    if(!isOracle&&!isBook&&req.url!=='/v1/guild/consult') return response(res,404,{error:'not_found'});
+    const isOracle=req.url==='/v1/oracle/consult',isBook=req.url==='/v1/chronicle/compose', isReport=req.url==='/v1/chronicle/report', max=isBook||isReport?65536:isOracle?32768:MAX_BYTES;
+    if(!isOracle&&!isBook&&!isReport&&req.url!=='/v1/guild/consult') return response(res,404,{error:'not_found'});
     if(req.method!=='POST') return response(res,405,{error:'method_not_allowed'});
     if(!authenticated(req,token)) return response(res,401,{error:'unauthorized'});
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||'')) return response(res,415,{error:'json_required'});
     if(Number(req.headers['content-length'])>max) return response(res,413,{error:'payload_too_large'});
     try {
       const input=await readJson(req,max);
-      if(isBook){const v=chronicle.validate(input);return response(res,200,provider?await provider({...v,npc:'chronicle'}):{schema:'pathfinder-chronicle-response-v1',mode:'mock',week:period().week,title:'Próba Kroniki (MOCK)',prose:'Kronikarz przyjął zapis do testu. To przykładowy tekst, nie opowieść wygenerowana przez AI.',usage:{apiCost:0}});}
+      if(isReport){
+        const protocol=await reportProtocol;
+        let payload;
+        try { payload=protocol.reportInput(input); }
+        catch { return response(res,400,{error:'invalid_report_input'}); }
+        if(!provider)reserveMockChronicle();
+        return response(res,200,provider ? await provider({npc:'chronicle-report',...payload}) :
+          {schema:protocol.responseVersion,mode:'mock',report:protocol.mockReport(payload)});
+      }
+      if(isBook){const v=chronicle.validate(input);if(!provider)reserveMockChronicle();return response(res,200,provider?await provider({...v,npc:'chronicle'}):{schema:'pathfinder-chronicle-response-v1',mode:'mock',week:period().week,title:'Próba Kroniki (MOCK)',prose:'Kronikarz przyjął zapis do testu. To przykładowy tekst, nie opowieść wygenerowana przez AI.',usage:{apiCost:0}});}
       if(isOracle){const v=oracle.validateOracle(input),session=req.headers['x-pathfinder-session'];if(provider&&!uuid(session))return response(res,400,{error:'invalid_session'});return response(res,200,provider?await provider({...v,npc:'oracle',session}):oracle.fixture(v));}
       if(!input || typeof input!=='object' || Array.isArray(input) || typeof input.message!=='string' || !input.message.trim() || input.message.length>2000 || !Number.isInteger(input.availableMinutes) || input.availableMinutes<0 || input.availableMinutes>240) return response(res,400,{error:'invalid_input'});
       input.context=validateContext(input.context);
@@ -88,6 +102,19 @@ async function selfTest() {
       r=await call({message:'Synthetic test only',availableMinutes:n});assert.equal(r.status,200);const b=await r.json();assert.equal(b.mode,'mock');assert.equal(b.usage.apiCost,0);assert.ok(b.contracts.length<=3);assert.ok(b.contracts.reduce((s,c)=>s+c.minutes,0)<=n);
     }
     console.log('OK - MOCK CONTRACTS AND TIME LIMIT');
+    const reportUrl=base+'/v1/chronicle/report';
+    const body={message:'Ukończyłem syntetyczny szkic.',continuity:'',beasts:[]};
+    const postReport=(value,authorization=true,url=reportUrl)=>fetch(url,{
+      method:'POST',headers:{'Content-Type':'application/json',...(authorization?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(value),
+    });
+    r=await postReport(body,false);assert.equal(r.status,401);await r.text();
+    r=await postReport({...body,privateArchive:'synthetic'});assert.equal(r.status,400);await r.text();
+    r=await postReport(body);assert.equal(r.status,200);const payload=await r.json();
+    assert.equal(payload.mode,'mock');(await reportProtocol).reportResult(payload.report,body);
+    r=await postReport(body);assert.equal(r.status,429);await r.text();
+    r=await postReport({message:'Test'},true,base+'/v1/chronicle/compose');
+    assert.equal(r.status,429);await r.text();
+    console.log('OK - PERSONAL REPORT AUTH, SCHEMA AND SHARED MOCK QUOTA');
     console.log('OK - BACKEND TESTS PASSED');
   } finally {await new Promise(resolve=>server.close(resolve));}
 }

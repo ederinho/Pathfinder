@@ -8,7 +8,11 @@ export function fitDialogue(text,line) {
  Object.assign(probe.style,{width:line.clientWidth+'px',font:style.font,lineHeight:style.lineHeight,
   whiteSpace:'pre-wrap',overflowWrap:'anywhere'});
  line.parentElement.append(probe);
- const height=(Number.parseFloat(style.lineHeight)||24)*(innerHeight<=440?4:6);
+ const lineHeight=Number.parseFloat(style.lineHeight)||24;
+ const panel=line.closest('.npc-conversation .vn-panel');
+ const panelHeight=panel&&Number.parseFloat(getComputedStyle(panel).maxHeight);
+ // Leave room for the speaker, reply controls, and the page arrows.
+ const height=panelHeight?Math.max(lineHeight,panelHeight-165):lineHeight*(innerHeight<=440?4:6);
  const pages=[];
  try{
   for(let start=0;start<chars.length;){
@@ -31,12 +35,17 @@ export function fitDialogue(text,line) {
  return pages;
 }
 
-export function mountDialoguePages(line,text,{display,animate=false,final=()=>{},previousLabel='Poprzednia strona',nextLabel='Następna strona'}={}) {
+export function mountDialoguePages(line,text,{display,animate=false,final=()=>{},previousLabel='Poprzednia strona',nextLabel='Następna strona',compact=false}={}) {
  const nav=document.createElement('div');
  nav.className='view-page-controls dialogue-pages';
  const previous=document.createElement('button'),next=document.createElement('button'),counter=document.createElement('span');
  previous.type=next.type='button';
- previous.textContent=previousLabel;next.textContent=nextLabel;
+ previous.textContent=compact?'‹':previousLabel;
+ next.textContent=compact?'›':nextLabel;
+ if(compact){
+  previous.classList.add('round-control');next.classList.add('round-control');
+  previous.setAttribute('aria-label',previousLabel);next.setAttribute('aria-label',nextLabel);
+ }
  counter.setAttribute('aria-live','polite');
  nav.append(previous,counter,next);
  const reveal=document.createElement('button');
@@ -57,7 +66,7 @@ export function mountDialoguePages(line,text,{display,animate=false,final=()=>{}
   nav.hidden=pages.length<=1;
   counter.textContent=(index+1)+' / '+pages.length;
   if(!animate||!animated||matchMedia('(prefers-reduced-motion: reduce)').matches||
-   document.body.matches('.fx-off,.living-battery')){final(next.disabled);return;}
+   document.body.matches('.text-fx-off,.living-battery')){final(next.disabled);return;}
   const units=Array.from(value);
   let shown=0;
   line.textContent='';reveal.hidden=false;final(false);

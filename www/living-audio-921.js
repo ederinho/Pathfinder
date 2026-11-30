@@ -13,6 +13,7 @@ const buses={};
 const voices=new WeakMap();
 const notes=new Set();
 let ctx,filter,musicTimer,uiTimer,location='guild',gesture=false,pageActive=true,activeVoice=null;
+const effectsEnabled=()=>document.getElementById('sound')?.checked;
 const available=()=>pageActive&&!document.hidden&&!prefs.battery;
 const sustained=()=>gesture&&available()&&(prefs.music||prefs.ambient||activeVoice);
 function gain(bus,value){buses[bus]?.gain.setTargetAtTime(value,ctx.currentTime,.09)}
@@ -72,6 +73,10 @@ function stopVoice(){activeVoice=null;stopNotes('voice');}
 async function sync(){
  document.body.classList.toggle('living-battery',prefs.battery);
  if(!available()||!prefs.voice||prefs.voiceVolume===0)stopVoice();
+ if(ctx){
+  gain('effect',effectsEnabled()?effectVolume():0);
+  if(!effectsEnabled())stopNotes('effect');
+ }
  if(!sustained()){
   clearInterval(musicTimer);musicTimer=null;
   if(ctx){stopNotes('music');stopNotes('effect');try{await ctx.suspend()}catch{}}
@@ -118,7 +123,7 @@ export async function playNpcLine(dialog,id,speaker,text){
 export function silenceNpc(dialog){if(activeVoice?.dialog===dialog){stopVoice();sync();}}
 function save(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}}
 function playEffects(frequencies,length,level,spacing=0){
- if(!document.getElementById('sound')?.checked||!effectVolume()||!available())return;
+ if(!effectsEnabled()||!effectVolume()||!available())return;
  try{
   if(!build())return;
   ctx.resume().catch(()=>{});
@@ -136,6 +141,7 @@ for(const [k,id] of Object.entries({music:'livingMusic',ambient:'livingAmbient',
  if(typeof defaults[k]==='boolean')el.checked=prefs[k];else el.value=String(prefs[k]);
  el.addEventListener('input',()=>{prefs[k]=typeof defaults[k]==='boolean'?el.checked:Number(el.value);save();gesture=true;sync()});
 }
+document.getElementById('sound')?.addEventListener('change',sync);
 document.addEventListener('pointerdown',()=>{if(!gesture){gesture=true;sync()}},{passive:true});
 document.addEventListener('click',e=>{if(!gesture){gesture=true;sync()}if(e.target instanceof Element&&e.target.closest('button:not(:disabled)'))playEffects([480],.085,.025)});
 new MutationObserver(records=>{

@@ -1,0 +1,65 @@
+dialog.chronicler-active > header.vn-top { display: none; }
+dialog.chronicler-active > .chronicler-workspace {
+  position: absolute;
+  z-index: 4;
+  inset: max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  box-sizing: border-box;
+  width: min(640px,100% - 20px);
+  max-height: none;
+  min-height: 0;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto auto;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid #826746;
+  background: linear-gradient(120deg,#18130fed,#241a12ef);
+  color: #f1e3ce;
+  overflow: visible;
+}
+.chronicler-workspace > header, .chronicler-workspace > footer {
+  position: static;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.chronicler-workspace > header { justify-content: space-between; }
+.chronicler-workspace h2 { margin: 0; font: 1.4rem Georgia,serif; }
+.chronicler-workspace .chronicler-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+.chronicler-workspace p, .chronicler-workspace label { margin: 0; }
+.chronicler-workspace label:has(textarea) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.chronicler-workspace select, .chronicler-workspace textarea { box-sizing: border-box; width: 100%; }
+.chronicler-workspace select { min-height: 40px; margin: 0; padding: 4px 8px; }
+.chronicler-workspace .chronicler-fields {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(120px,2fr);
+  gap: 8px;
+  align-items: center;
+}
+.chronicler-workspace textarea { flex: 1; min-height: 0; resize: none; }
+.chronicler-workspace label:has(input[type=checkbox]) {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+  min-height: 34px;
+}
+.chronicler-workspace input[type=checkbox] { width: 22px; height: 22px; }
+.chronicler-workspace button { min-height: 42px; margin: 0; padding: 4px 10px; }
+.chronicler-workspace [role=status]:empty { display: none; }

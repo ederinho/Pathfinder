@@ -26,13 +26,14 @@ seed = """value=>new Promise((resolve,reject)=>{
 
 with sync_playwright() as runner:
     browser = runner.chromium.launch(executable_path='/usr/bin/chromium')
-    for width, height in [(640,360),(900,400),(1024,600),(360,800)]:
+    for width, height in [(640,360),(869,400),(900,400),(1024,600),(360,800)]:
         page = browser.new_page(viewport={'width':width,'height':height},service_workers='block')
         page.set_default_timeout(6000)
         errors = []
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.goto(args.url)
         expect(page.locator('#archiveStatus')).to_have_text('Zapis lokalny · IndexedDB')
+        page.locator('#startContinue').click()
         page.get_by_role('button',name='Pomiń na razie').click()
         names = page.locator('#template option').evaluate_all('options=>options.slice(1).map(o=>o.text)')
         now, today, week = page.evaluate("""async()=>{
@@ -64,7 +65,9 @@ with sync_playwright() as runner:
             page.evaluate(seed,snapshot)
             page.goto(args.url)
             expect(page.locator('#archiveStatus')).to_have_text('Zapis lokalny · IndexedDB')
-            page.evaluate("document.getElementById('toggleOffers').click()")
+            page.locator('#startContinue').click()
+            page.locator('[data-dest=guild]').click()
+            page.locator('[data-hotspot=board]').click()
             board = page.locator('#guildBoard')
             slips = board.locator('.noticeboard-slip')
             expect(slips).to_have_count(min(count,6))
@@ -118,14 +121,24 @@ with sync_playwright() as runner:
                 page.evaluate('pathfinderBack()')
                 expect(slips).to_have_count((count-1)%6+1)
             if count==30:
-                slips.last.click()
-                dialog=page.get_by_role('dialog',name='Wyprawa QA 29')
+                def positions():
+                    return slips.evaluate_all(
+                        "cards=>Object.fromEntries(cards.map(c=>[c.dataset.offerKey,[c.dataset.slot,c.offsetLeft,c.offsetTop]]))")
+                before=positions()
+                chosen=slips.nth(2)
+                accepted=chosen.get_attribute('data-offer-key')
+                chosen.click()
+                dialog=page.get_by_role('dialog',name='Wyprawa QA 26')
                 dialog.get_by_role('button',name='Przyjmij kampanię').evaluate('button=>{button.click();button.click()}')
                 expect(dialog).to_have_count(0)
-                expect(board.locator('.noticeboard-slip')).to_have_count(5)
+                expect(slips).to_have_count(5)
+                assert positions()=={key:position for key,position in before.items() if key!=accepted}
+                shot('tablica-po-przyjeciu')
                 page.reload()
                 expect(page.locator('#archiveStatus')).to_have_text('Zapis lokalny · IndexedDB')
+                page.locator('#startContinue').click()
+                page.locator('[data-tab=journal]').click()
                 page.locator('[data-jview=campaigns]').click()
-                expect(page.get_by_text('Wyprawa QA 29',exact=True)).to_be_visible()
+                expect(page.get_by_text('Wyprawa QA 26',exact=True)).to_be_visible()
         assert not errors,errors
         print(f'PASS {width}×{height} · 0/1/6/7/30 ofert, paginacja, pergamin, Skarbiec, akceptacja i restart',flush=True)

@@ -276,3 +276,182 @@ body.player-interface-active > main > .archive-footer {
 @media (orientation: landscape) and (max-height: 380px) {
   body.player-interface-active > main > :is(#journal,#character) { padding-block-end: 2px; }
 }
+
+/* The journal uses one leaf for the grouped index and one for the active entry. */
+#journal #journalQuestPreview .journal-detail-paper {
+  display:block;
+  background:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  margin:0;
+  padding:0;
+  color:#39291b;
+}
+#journal #journalQuestPreview :is(.paperlabel,.reward,.story,.countdown,.gold,label) {
+  color:#362716;
+  text-shadow:none;
+}
+#journal #journalQuestPreview .journal-detail-paper > .contractart,
+#journal #journalQuestPreview .journal-detail-paper::before,
+#journal #journalQuestPreview .journal-detail-paper::after { display:none; }
+#journal #journalQuestPreview :is(.view-page-controls,.paged-actions) { margin:4px 0; }
+#journal #journalQuestPreview .journal-detail-paper :is(p,label) {
+  margin:3px 0;
+  overflow-wrap:anywhere;
+}
+#journal #journalQuestPreview .journal-detail-paper label {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  gap:6px;
+}
+#journal #journalQuestPreview .journal-detail-paper label input { width:auto; flex:none; }
+#journal .journal-return { display:none; }
+
+#journal #quests button.journal-contract-row {
+  width:100%;
+  min-height:44px;
+  grid-template-columns:auto minmax(0,1fr);
+  text-align:start;
+}
+#journal #quests button.journal-contract-row[data-journal-selected] {
+  background:#9a6e3947;
+  outline:1px solid #80582a;
+}
+#journal #quests button.journal-contract-row :is(h4,.journal-contract-meta) {
+  margin:0;
+}
+#journal #journalQuestPreview[hidden] { display:none!important; }
+@media (max-width:599px), (orientation:portrait) {
+  #journal.journal-detail-open:has([data-jview=quests][aria-pressed=true]) #journalQuestPreview {
+    display:block;
+    background:none;
+    color:#39291b;
+  }
+  #journal.journal-detail-open:has([data-jview=quests][aria-pressed=true]) :is(#quests,#customQuestAction) {
+    display:none;
+  }
+  #journal .journal-return { display:inline-grid; place-items:center; }
+}
+
+#journal #quests button.journal-contract-row h4 {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+}
+#journal #journalQuestPreview .journal-detail-paper h3 {
+  overflow-wrap:anywhere;
+  font-size:clamp(.95rem,2.2vw,1.28rem);
+  line-height:1.1;
+  margin:3px 0;
+}
+#journal #journalQuestPreview :is(.view-page-controls,.paged-actions) {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+}
+#journal #journalQuestPreview .view-page-controls[hidden] { display:none; }
+#journal #journalQuestPreview :is(.view-page-controls,.paged-actions) button {
+  width:auto;
+  min-width:44px;
+  min-height:44px;
+  margin:0;
+  padding:3px 6px;
+  font-size:.78rem;
+}
+#journal #journalQuestPreview .view-page-controls span { color:#39291b; }
+#journal #journalQuestPreview .journal-detail-paper .quest-full-title {
+  font-weight:600;
+  line-height:1.15;
+  text-align:start;
+}
+@media (orientation:landscape) and (min-width:600px) {
+ #journal:has([data-jview=quests][aria-pressed=true]) #journalQuestPreview {
+  grid-area:1 / 2 / 3 / 3;
+  align-self:start;
+ }
+}
+
+#bestiary #beasts {
+  padding:6px;
+  background:linear-gradient(90deg,#39281df0,#261912f4),url('./visual-v03/journal/journal-leather-grain.webp') center/cover;
+}
+#bestiary .monster-book {
+  display:grid;
+  grid-template-columns:minmax(0,.9fr) minmax(0,1.15fr);
+  gap:6px 22px;
+  padding:8px 13px;
+  color:#392616;
+  background:linear-gradient(90deg,transparent 43%,#3e26147a 44%,transparent 48%),
+    url('./visual-v03/journal/journal-parchment-grain.webp') center/440px;
+  border:1px solid #977248;
+  box-shadow:0 3px 0 #2c1c13,0 5px 7px #110905;
+}
+#bestiary .monster-book-empty { grid-template-columns:1fr; }
+#bestiary .monster-index { min-width:0; }
+#bestiary .monster-index-entry {
+  width:100%; min-height:44px; margin:2px 0;
+  display:grid; gap:2px; text-align:start; padding:3px 6px;
+  color:#352313; background:#edd2a234; border:1px solid #977246;
+  overflow-wrap:anywhere;
+}
+#bestiary .monster-index-entry[data-beast-selected] { background:#98714074; border-color:#775126; }
+#bestiary .monster-index-entry strong { color:inherit; font:700 .9rem/1.12 Georgia,serif; }
+#bestiary .monster-index-entry small { color:#654626; font-size:.73rem; }
+#bestiary .monster-leaf { min-width:0; }
+#bestiary .monster-leaf :is(h2,h3,p,small,strong,label) {
+  color:#372615; margin:2px 0; text-shadow:none; overflow-wrap:anywhere;
+}
+#bestiary .monster-leaf-heading {
+  margin:0; padding:0; box-shadow:none; background:none; border:0; text-align:start;
+}
+#bestiary .monster-leaf-heading h3 { font:700 clamp(1rem,2.4vw,1.4rem)/1.15 Georgia,serif; }
+#bestiary .monster-leaf .monster-overview {
+  display:grid; grid-template-columns:minmax(65px,1fr) minmax(65px,1fr);
+  gap:3px 6px; align-items:center; text-align:start;
+}
+#bestiary .monster-leaf .monster-overview :is(img,svg,.monster-fallback) {
+  display:block; width:100%; height:clamp(72px,23dvh,180px); margin:0; object-fit:contain;
+}
+#bestiary .monster-leaf .monster-overview :is(img,.monster-fallback) { grid-row:span 3; }
+#bestiary .monster-leaf .monster-lore { white-space:pre-wrap; }
+#bestiary .monster-leaf textarea { max-height:20dvh; }
+#bestiary .monster-leaf .view-page-content > section { padding:4px 0; background:none; box-shadow:none; border:0; }
+#bestiary .monster-book .view-page-controls {
+  display:flex; flex-wrap:wrap; gap:3px; margin:4px 0 0; color:#382310;
+}
+#bestiary .monster-book .view-page-controls[hidden] { display:none; }
+#bestiary .monster-book .view-page-controls button { min-height:44px; font-size:.72rem; margin:0; padding:2px 5px; }
+#bestiary .monster-book .monster-info { padding:2px 0; background:none; color:#392616; border:0; box-shadow:none; }
+#bestiary .monster-book .monster-info summary { color:#392616; }
+#bestiary .monster-book .monster-info p { color:#392616; }
+#bestiary .monster-return { display:none; }
+@media (orientation:portrait),(max-width:599px) {
+ #bestiary .monster-book { grid-template-columns:1fr; background:url('./visual-v03/journal/journal-parchment-grain.webp') center/440px; }
+ #bestiary .monster-book:not(.monster-reading) .monster-leaf,
+ #bestiary .monster-reading .monster-index { display:none; }
+ #bestiary .monster-return { display:inline-grid; place-items:center; margin:0 6px 2px 0; float:left; }
+}
+#bestiary .monster-book > :is(.monster-index,.monster-leaf) {
+  background:none;
+  padding:0;
+  margin:0;
+  border:0;
+  box-shadow:none;
+}
+#bestiary .monster-book > :is(.monster-index,.monster-leaf)::before { display:none; }
+#bestiary .monster-book .view-page-controls { justify-content:space-between; }
+#bestiary .monster-book .view-page-controls .round-control { width:44px; padding:0; font-size:1.35rem; }
+#bestiary .monster-book .view-page-controls span { color:#382310; font-size:.82rem; }
+#bestiary .monster-book .monster-index-entry { background:#e3bc7dab; }
+#bestiary .monster-book .monster-index-entry[data-beast-selected] { background:#b8894bb5; }
+#bestiary .monster-book .monster-index-entry strong { color:#392311; }
+#bestiary .monster-book .monster-index-entry small { color:#513617; }
+#bestiary .monster-leaf-heading { display:block; }
+#bestiary .monster-leaf .monster-overview { margin:4px 0; }
+#bestiary .monster-leaf .view-page-controls {
+  padding-inline-end:calc(41px + env(safe-area-inset-right));
+}

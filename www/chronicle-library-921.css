@@ -63,3 +63,37 @@ body.chronicle-active > main > #history {
 #diaryArchive:not([hidden]) + .chronicle-empty-archive { display: none; }
 .chronicle-shelf-pane > header button { flex-shrink: 0; }
 .chronicle-shelf-pane > header h3 { min-width: 0; overflow-wrap: anywhere; }
+
+.chronicle-shelves {
+  gap:clamp(6px,1.4vw,14px);
+  padding:clamp(6px,1.5vw,15px);
+  background:repeating-linear-gradient(4deg,#1b1009e8 0 3px,#2b1a10 4px 6px);
+  border:1px solid #876545;
+  box-shadow:inset 0 6px 12px #110904;
+}
+#history .chronicle-shelves > button[data-book] {
+  --binding:#4b332a;
+  --cover-edge:#b38d5b;
+  align-content:center;
+  text-align:center;
+  min-height:clamp(88px,28dvh,198px);
+  padding:8px 12px 8px 16px;
+  background:linear-gradient(90deg,#110a07ac 0 5%,transparent 8%),
+    linear-gradient(125deg,var(--binding),#151015d9),url('./visual-v03/journal/journal-leather-grain.webp') center/cover;
+  border:1px solid var(--cover-edge);
+  box-shadow:inset 0 0 0 4px #140b0aa8, inset 6px 0 0 #a77a5046, 0 5px 9px #090504;
+}
+.chronicle-shelves > [data-book=world] { --binding:#403751; --cover-edge:#b1a098; }
+.chronicle-shelves > [data-book=personal] { --binding:#642e2b; --cover-edge:#bc8f67; }
+.chronicle-shelves > [data-book=deeds] { --binding:#3c4b36; --cover-edge:#a8a371; }
+.chronicle-shelves > [data-book=archive] { --binding:#655035; --cover-edge:#b29360; }
+#history .chronicle-shelves > button[data-book] .chronicle-cover-mark {
+  color:var(--cover-edge); font:clamp(1rem,4vh,2rem)/1 Georgia,serif;
+}
+#history .chronicle-shelves > button[data-book] > strong {
+  font-size:clamp(.93rem,2.2vw,1.48rem); overflow-wrap:anywhere;
+}
+#history .chronicle-shelves > button[data-book] > span:last-child { font-size:.72rem; }
+#history .chronicle-shelves > button[data-book]:focus-visible { outline:2px solid #e4bb75; }
+.chronicle-shelf-pane .book-contents .view-page-content { display:grid; gap:4px; }
+.chronicle-shelf-pane .book-volume > summary { font:700 .88rem Georgia,serif; }
