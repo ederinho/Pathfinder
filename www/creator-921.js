@@ -1,4 +1,4 @@
-import {cleanHybrid,hybridBodyOptions,hybridDefault,hybridIdentityOptions,hybridPortrait} from './hybrid-character-921.js';
+import {cleanHybrid,hybridBodyOptions,hybridDefault,hybridHairColors,hybridIdentityOptions,hybridPortrait} from './hybrid-character-921.js';
 const onboardingKey = 'pathfinder-creator-v1';
 const editingKey = 'pathfinder-creator-edit-v1';
 const limits = {name:40,description:1200,context:6000,currentGoals:3000,preferences:400,narrative:12000};
@@ -95,28 +95,227 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
     return img;
   }
   function showHybrid() {
-    const look=draft.hybrid??hybridDefault(hybridBodyOptions()[0]);
-    const layout=el('div');layout.className='creator-portrait';
-    const controls=el('div');controls.className='creator-hybrid-fields';
-    layout.append(hybridPortrait(look,equipped,'creator-hybrid-figure'),controls);
-    function choice(name,options,value,change){
-      const select=el('select');
-      for(const [id,title] of options)select.add(new Option(title,id??''));
-      select.value=value??'';
-      select.onchange=()=>{
-        change(select.value||null);persistDraft();draw();
-        [...stage.querySelectorAll('select')][[...controls.querySelectorAll('select')].indexOf(select)]?.focus();
-      };
-      controls.append(label(name,select));
+    const bodies = hybridBodyOptions();
+    const names = {M02:'Mężczyzna', F01:'Kobieta'};
+    const variantNames = {
+      M02: {
+        'FACE-02':'Z wyraźnymi bruzdami', 'FACE-03':'O mocnych brwiach',
+        'HAIR-01':'Krótkie, zaczesane na bok', 'HAIR-02':'Jasne, falowane', 'HAIR-03':'Ciemne, zmierzwione',
+        'BEARD-01':'Lekki zarost', 'BEARD-02':'Krótka broda', 'BEARD-03':'Pełna broda'
+      },
+      F01: {
+        'FACE-02':'O wyraźnych kościach policzkowych',
+        'HAIR-01':'Długi warkocz', 'HAIR-02':'Krótkie, zaczesane na bok', 'HAIR-03':'Rudy kok'
+      }
+    };
+    let look = draft.hybrid ?? hybridDefault(bodies[0]);
+    const diagnostic = new URLSearchParams(location.search).get('creator-debug')==='1';
+    const appearanceHistory = [];
+    let appearanceSlot = 'face';
+    const scene = el('div');
+    scene.className = 'creator-scene';
+    scene.dataset.camera = 'FULL_BODY';
+    const world = el('div');
+    world.className = 'creator-mirror-world';
+    const panorama = el('div');
+    panorama.className = 'creator-scene-panorama';
+    const reflection = el('div');
+    reflection.className = 'creator-mirror-reflection';
+    const ground = el('div');
+    ground.className = 'creator-scene-ground';
+    const actor = el('div');
+    actor.className = 'creator-scene-actor';
+    const figure = el('div');
+    figure.className = 'creator-scene-figure';
+    actor.append(figure);
+    const glass = el('div');
+    glass.className = 'creator-mirror-glass';
+    reflection.append(ground,actor,glass);
+    const frame = el('div');
+    frame.className = 'creator-mirror-frame';
+    world.append(panorama,reflection,frame);
+    scene.append(world);
+
+    const nav = el('nav');
+    nav.className = 'creator-scene-steps';
+    nav.setAttribute('aria-label','Etapy kreatora');
+    const silhouette = button('Sylwetka',()=>showControls('body'));
+    const appearance = button('Wygląd',()=>showControls('appearance'));
+    const clothing = button('Ubiór',()=>showControls('clothing'));
+    const profile = button('Tożsamość',()=>showControls('identity'));
+    nav.append(silhouette,appearance,clothing,profile);
+    for (const [control,glyph] of [[silhouette,'♙'],[appearance,'◐'],[clothing,'♢'],[profile,'✎']]) {
+      const icon = el('span',glyph);
+      icon.setAttribute('aria-hidden','true');
+      control.prepend(icon);
     }
-    choice('Sylwetka',hybridBodyOptions().map(id=>[id,id]),look.body,id=>{draft.hybrid=hybridDefault(id);});
-    for(const [slot,name,none] of [['face','Twarz','Bazowa'],['hair','Włosy','Bez włosów'],['beard','Zarost','Bez zarostu']]){
-      const variants=hybridIdentityOptions(look,slot);
-      choice(name,[[null,none],...variants.map((id,index)=>[id,'Wariant '+(index+1)])],
-       look[slot],id=>{draft.hybrid={...look,[slot]:id};});
+
+    const panel = el('aside');
+    panel.className = 'creator-scene-controls';
+    const options = el('div');
+    options.className = 'creator-scene-options';
+    const cameras = el('div');
+    if (diagnostic) {
+      cameras.className = 'creator-scene-cameras';
+      cameras.setAttribute('role','group');
+      cameras.setAttribute('aria-label','Diagnostyka kadru');
+      for (const [mode,caption] of [['FULL_BODY','Cała postać'],['PORTRAIT','Portret'],['UPPER_BODY','Górna część']]) {
+        const control = button(caption,()=>setCamera(mode));
+        control.dataset.frame = mode;
+        cameras.append(control);
+      }
+      const effects = button('Animacje',()=>{
+        scene.classList.toggle('creator-scene-still');
+        effects.setAttribute('aria-pressed',String(!scene.classList.contains('creator-scene-still')));
+      });
+      effects.setAttribute('aria-pressed','true');
+      cameras.append(effects);
+      stage.append(cameras);
     }
-    stage.append(layout);
-    actions.append(button('Użyj tej sylwetki',()=>{draft.hybrid=look;identity='profile';persistDraft();draw();}));
+    function setCamera(mode) {
+      scene.dataset.camera = mode;
+      for (const item of cameras.querySelectorAll('[data-frame]')) {
+        item.setAttribute('aria-pressed',String(item.dataset.frame===mode));
+      }
+    }
+    panel.append(options);
+    surface.prepend(scene);
+    const bodyPicker = el('div');
+    bodyPicker.className = 'creator-scene-body';
+    stage.append(nav,bodyPicker,panel);
+    meter.textContent = 'Krok 1 z 4';
+
+    let displayedFigure;
+    let pendingFigure;
+    function paint() {
+      const canvas = hybridPortrait(look,equipped,'creator-scene-canvas');
+      // Keep exactly one visible composition while the latest request decodes.
+      pendingFigure?.remove();
+      pendingFigure = canvas;
+      const observer = new MutationObserver(()=>{
+        if (canvas.hasAttribute('aria-busy')) return;
+        observer.disconnect();
+        if (pendingFigure!==canvas) return;
+        displayedFigure?.remove();
+        displayedFigure = canvas;
+        pendingFigure = null;
+      });
+      observer.observe(canvas,{attributes:true,attributeFilter:['aria-busy']});
+      figure.append(canvas);
+    }
+    function choose(value) {
+      look = value;
+      draft.hybrid = look;
+      persistDraft();
+      paint();
+    }
+    function selector(name,values,getValue,change,target=options) {
+      const row = el('div');
+      row.className = 'creator-scene-selector';
+      const heading = el('span',name);
+      const current = el('output');
+      current.setAttribute('aria-live','polite');
+      function move(delta) {
+        const index = values.findIndex(([id])=>id===getValue());
+        const [id,caption] = values[(index+delta+values.length)%values.length];
+        change(id);
+        current.textContent = caption;
+      }
+      const previous = button('‹',()=>move(-1));
+      previous.setAttribute('aria-label',name+' — poprzedni wariant');
+      const next = button('›',()=>move(1));
+      next.setAttribute('aria-label',name+' — następny wariant');
+      current.textContent = values.find(([id])=>id===getValue())?.[1] ?? '';
+      row.append(heading,previous,current,next);
+      target.append(row);
+    }
+    function showControls(view) {
+      const bodyView = view==='body';
+      const index = ['body','appearance','clothing','identity'].indexOf(view);
+      for (const [i,control] of [silhouette,appearance,clothing,profile].entries()) {
+        control.setAttribute('aria-current',i===index?'step':'false');
+      }
+      meter.textContent = 'Krok '+(index+1)+' z 4';
+      setCamera(view==='appearance'?'PORTRAIT':'FULL_BODY');
+      panel.hidden = bodyView;
+      bodyPicker.hidden = !bodyView;
+      bodyPicker.replaceChildren();
+      options.replaceChildren();
+      if (bodyView) {
+        selector('Sylwetka',bodies.map(id=>[id,names[id]]),()=>look.body,id=>{
+          appearanceHistory.length = 0;
+          appearanceSlot = 'face';
+          choose(hybridDefault(id));
+        },bodyPicker);
+        return;
+      }
+      if (view==='clothing') {
+        options.append(el('h3','Ubiór'),el('p','Podgląd aktualnego wyposażenia.'));
+        return;
+      }
+      if (view==='identity') {
+        options.append(field('name','Imię lub pseudonim',false),field('description','Krótka charakterystyka (opcjonalnie)'));
+        return;
+      }
+      options.append(el('h3','Wygląd Wędrowca'));
+      const categories = [['face','Twarz','Rysy naturalne'],['hair','Fryzura','Bez włosów'],['beard','Zarost','Gładko ogolony']]
+        .filter(([slot])=>hybridIdentityOptions(look,slot).length);
+      const tabs = el('div');
+      tabs.className = 'creator-appearance-categories';
+      tabs.setAttribute('role','group');
+      tabs.setAttribute('aria-label','Kategorie wyglądu');
+      const variants = el('div');
+      function showVariants([slot,name,none]) {
+        appearanceSlot = slot;
+        for (const tab of tabs.children) tab.setAttribute('aria-pressed',String(tab.dataset.slot===slot));
+        variants.replaceChildren();
+        const undo = button('Cofnij zmianę',()=>{
+          const previous = appearanceHistory.pop();
+          choose(previous.look);
+          showVariants(categories.find(([key])=>key===previous.slot));
+          variants.querySelector('.creator-appearance-undo:not(:disabled)')?.focus({preventScroll:true});
+          if (!appearanceHistory.length) variants.querySelector('button').focus({preventScroll:true});
+        });
+        undo.className = 'creator-appearance-undo';
+        undo.disabled = !appearanceHistory.length;
+        selector(name,[[null,none],...hybridIdentityOptions(look,slot).map(id=>[id,variantNames[look.body][id]])],
+          ()=>look[slot],id=>{
+            appearanceHistory.push({slot,look});
+            choose({...look,[slot]:id});
+            undo.disabled = false;
+          },variants);
+        if (slot==='hair'||slot==='beard') {
+          selector('Kolor włosów i zarostu',[[null,'Oryginalny'],...hybridHairColors],()=>look.hairColor??null,id=>{
+            appearanceHistory.push({slot,look});
+            const updated = {...look};
+            if (id) updated.hairColor = id;
+            else delete updated.hairColor;
+            choose(updated);
+            undo.disabled = false;
+          },variants);
+        }
+        variants.append(undo);
+      }
+      for (const category of categories) {
+        const tab = button(category[1],()=>showVariants(category));
+        tab.dataset.slot = category[0];
+        tabs.append(tab);
+      }
+      options.append(tabs,variants);
+      showVariants(categories.find(([slot])=>slot===appearanceSlot) ?? categories[0]);
+    }
+    function accept() {
+      draft.hybrid = look;
+      identity = 'profile';
+      persistDraft();
+      draw();
+      title.focus({preventScroll:true});
+    }
+    showControls('body');
+    paint();
+    const next = button('Dalej',accept);
+    next.className = 'creator-scene-next';
+    actions.append(next);
   }
   function showIdentity() {
     if(identity==='hybrid'){showHybrid();return;}
@@ -203,8 +402,11 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
     }
   }
   function draw() {
-    title.textContent = steps[draft.step];
+    const scenic = draft.step===1&&identity==='hybrid';
+    dialog.classList.toggle('creator-scenic',scenic);
+    title.textContent = scenic?'Kreator Wędrowca':steps[draft.step];
     meter.textContent = draft.step ? 'Etap '+draft.step+' z 4' : 'Pathfinder · Początek drogi';
+    surface.querySelector(':scope > .creator-scene')?.remove();
     stage.replaceChildren();
     actions.replaceChildren();
     if (draft.step===0) {
@@ -232,26 +434,28 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
     } else if (draft.step===3) {
       stage.append(field('currentGoals','Cele, umiejętności lub nawyki'),field('preferences','Preferencje i ograniczenia'));
     } else showReview();
-    const goBack = button('‹',()=>{
+    const goBack = button(scenic?'‹ Wróć':'‹',()=>{
       if (draft.step===1 && identity!=='profile') {identity='profile';draw();}
       else if (draft.step===1 && !first) dialog.close();
       else page(draft.step-1);
     });
     goBack.setAttribute('aria-label','Poprzedni etap');
+    if (scenic) goBack.className = 'creator-scene-back';
     actions.append(goBack);
     if (draft.step===1 && identity==='profile') {
-      actions.append(button('Sylwetka 2D',()=>{identity='hybrid';draw();stage.querySelector('select')?.focus();}));
+      actions.append(button('Sylwetka 2D',()=>{identity='hybrid';draw();stage.querySelector('[aria-current=step]')?.focus();}));
       actions.append(button('Wybierz portret',()=>{identity='portrait';draw();stage.querySelector('select')?.focus();}));
-    } else if(draft.step===1&&identity==='hybrid'){
-      actions.append(button('Dalej',()=>{draft.hybrid??=hybridDefault(hybridBodyOptions()[0]);page(2);}));
-    } else if (draft.step<4) {
+      actions.append(button('Dalej',()=>page(2)));
+    } else if (!scenic && draft.step<4) {
       if (draft.step===2 || draft.step===3) actions.append(button('Pomiń etap',()=>page(draft.step+1)));
       actions.append(button('Dalej',()=>page(draft.step+1)));
-    } else actions.append(button(first?'Przybądź do Ostatniej Latarni':'Zapisz Kartę Wędrowca',finish));
-    actions.append(button('Zapisz szkic i wyjdź',()=>{
+    } else if (draft.step===4) actions.append(button(first?'Przybądź do Ostatniej Latarni':'Zapisz Kartę Wędrowca',finish));
+    const saveDraft = button('Zapisz szkic i wyjdź',()=>{
       persistDraft();
       dialog.close();
-    }));
+    });
+    if (scenic) saveDraft.className = 'creator-scene-draft';
+    actions.append(saveDraft);
   }
   function size() {
     const viewport = window.visualViewport;

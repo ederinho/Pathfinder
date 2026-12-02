@@ -1,5 +1,5 @@
 self.PATHFINDER_OFFLINE = {
-  "revision": "e66ba261f2015777aec9",
+  "revision": "8314a5f04c4808602e54",
   "files": [
     "app-921.js",
     "archive-921.js",
@@ -124,6 +124,9 @@ self.PATHFINDER_OFFLINE = {
     "hybrid-character-921.js",
     "icon-192.png",
     "icon-512.png",
+    "immersion-art/creator-mirror/wanderer-mirror-frame.png",
+    "immersion-art/creator-mirror/wanderer-mirror-mask.png",
+    "immersion-art/creator-mirror/wanderer-mirror-view.webp",
     "immersion-art/locations/01_sala_gildii.webp",
     "immersion-art/locations/02_kram_rovana.webp",
     "immersion-art/locations/03_archiwum_edrana.webp",

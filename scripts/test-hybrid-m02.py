@@ -23,14 +23,23 @@ with sync_playwright() as pw:
   creator.get_by_role('button',name='Stwórz postać').click()
   creator.get_by_label('Imię lub pseudonim').fill('Wędrowiec M02')
   creator.get_by_role('button',name='Sylwetka 2D').click()
-  for label,value in [('Twarz','FACE-02'),('Włosy','HAIR-02'),('Zarost','BEARD-02')]:
-   creator.get_by_role('combobox',name=label,exact=True).select_option(value)
+  creator.get_by_role('button',name='Wygląd',exact=True).click()
+  creator.get_by_role('button',name='Twarz — następny wariant').click()
+  creator.get_by_role('button',name='Fryzura',exact=True).click()
+  creator.get_by_role('button',name='Fryzura — następny wariant').click()
+  creator.get_by_role('button',name='Zarost',exact=True).click()
+  for _ in range(2):
+   creator.get_by_role('button',name='Zarost — następny wariant').click()
+  creator.get_by_role('button',name='Kolor włosów i zarostu — następny wariant').click()
+  expect(creator.get_by_text('Czarny',exact=True)).to_be_visible()
   expect(creator.locator('canvas[data-layers]')).to_have_attribute('data-layers','base face beard hair')
   assert creator.evaluate("""d => [...d.querySelectorAll('button,select')].every(e=>{
     const r=e.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5;
   })""")
   before=page.evaluate(read)
   page.screenshot(path=shots/f'{width}-01-kreator.png')
+  creator.get_by_role('button',name='Dalej').click()
+  expect(creator.get_by_label('Imię lub pseudonim')).to_be_visible()
   creator.get_by_role('button',name='Dalej').click()
   for _ in range(2):
    creator.get_by_role('button',name='Pomiń etap').click()
@@ -39,7 +48,7 @@ with sync_playwright() as pw:
   expect(creator).to_have_count(0)
   expect(page.locator('dialog.authored-scene[open]')).to_have_attribute('data-scene','I.00')
   saved=page.evaluate(read)
-  assert saved['profile']['hybrid']=={'body':'M02','face':'FACE-02','hair':'HAIR-02','beard':'BEARD-02'}
+  assert saved['profile']['hybrid']=={'body':'M02','face':'FACE-02','hair':'HAIR-02','beard':'BEARD-02','hairColor':'black'}
   for key in ('log','quests','economy'): assert saved[key]==before[key]
   context.close()
 
