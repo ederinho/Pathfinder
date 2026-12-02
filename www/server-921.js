@@ -74,7 +74,7 @@ export function openServerSettings(host){
   finally{checking=false;verify.disabled=forget.disabled=token.disabled=remember.disabled=false;}
  });
  const forget=button('Usuń zapisany token',async()=>{
-  if(checking)return;
+  if(checking||!confirm('Usunąć zapisany token dla bieżącego połączenia?'))return;
   checking=true;verify.disabled=forget.disabled=true;
   try{const origin=activeOrigin();temporaryTokens.delete(origin);await scopedVault(cap,origin).forgetToken();token.value='';status.textContent='Token usunięty.';}
   catch{status.textContent='Nie udało się usunąć tokenu.';}

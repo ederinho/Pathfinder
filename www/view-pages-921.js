@@ -31,8 +31,13 @@ export function viewPages(root, entries, size, state = {page:0}, render = entry 
   bar.className = 'view-page-controls';
   const status = document.createElement('span');
   status.setAttribute('aria-live','polite');
-  const prev = control('Poprzednia',()=>{state.page--; draw();});
-  const next = control('Następna',()=>{state.page++; draw();});
+  const turn=direction=>{
+    state.page+=direction;
+    draw();
+    root.dispatchEvent(new CustomEvent('pathfinder-page-turn',{bubbles:true,detail:direction}));
+  };
+  const prev = control('Poprzednia',()=>turn(-1));
+  const next = control('Następna',()=>turn(1));
   bar.append(prev,status,next);
   root.replaceChildren(content,bar);
   let previousCount;

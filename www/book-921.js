@@ -36,78 +36,145 @@ export function worldBook(d){
  if(d.localWorld?.overheard.includes('IX.A02'))chapters.push({title:'Zasłyszane przy kominku',paragraphs:hallConversation.map(line=>line.speaker+': '+line.text)});
  return chapters.map(page=>({...page,id:page.id??(page.day?'day-'+page.day:/^Dzień \d+$/.test(page.title)?'day-'+page.title.slice(6):'overheard-IX.A02')}));
 }
-export function personalBook(d,templateTitle=()=>null){const groups=new Map();const add=(time,paragraph)=>{if(!Number.isFinite(time))return;const k=chronKey(time);if(!groups.has(k))groups.set(k,[]);groups.get(k).push({time,paragraph})};for(const l of d.log||[]){const m=deedRecord(l,d.quests||[],templateTitle);add(l.time,'W Kronice zapisano dokonanie: '+(m.questTitle!==l.name?'„'+m.questTitle+'” — ':'')+l.name+'.')}for(const r of d.reports||[])if(!personalReport(r))add(r.time,r.story);const daily=[...groups].map(([date,items])=>({date,title:date,paragraphs:items.sort((a,b)=>a.time-b.time).map(x=>x.paragraph)})),literary=(d.book?.chapters||[]).map(c=>({id:'approved-'+c.week,date:c.sourceWeek||c.week,title:(c.sourceWeek?periodLabel(d,c.sourceWeek):'Rozdział wcześniejszy · '+c.week)+' · '+c.title,paragraphs:[c.prose]}));const reports=(d.reports||[]).filter(row=>personalReport(row)&&row.story).map(row=>({id:'approved-'+row.id,date:chronKey(row.time),title:row.title,paragraphs:[row.story]}));const origin=d.origins?.publish===true&&(d.origins.narrative||d.origins.context);
+export function personalBook(d,templateTitle=()=>null){const groups=new Map();const add=(time,paragraph)=>{if(!Number.isFinite(time))return;const k=chronKey(time);if(!groups.has(k))groups.set(k,[]);groups.get(k).push({time,paragraph})};for(const l of d.log||[]){const m=deedRecord(l,d.quests||[],templateTitle);add(l.time,'W Kronice zapisano dokonanie: '+(m.questTitle!==l.name?'„'+m.questTitle+'” — ':'')+l.name+'.')}for(const r of d.reports||[])if(!personalReport(r))add(r.time,r.story);const daily=[...groups].map(([date,items])=>({date,title:date,paragraphs:items.sort((a,b)=>a.time-b.time).map(x=>x.paragraph)})),literary=(d.book?.chapters||[]).map(c=>({id:'approved-'+c.week,date:c.sourceWeek||c.week,title:(c.sourceWeek?periodLabel(d,c.sourceWeek):'Rozdział wcześniejszy · '+c.week)+' · '+c.title,heading:c.title,paragraphs:[c.prose]}));const reports=(d.reports||[]).filter(row=>personalReport(row)&&row.story).map(row=>({id:'approved-'+row.id,date:chronKey(row.time),title:row.title,paragraphs:[row.story]}));const origin=d.origins?.publish===true&&(d.origins.narrative||d.origins.context);
 const biography=origin?[{id:'approved-origins',date:'',title:'Pochodzenie · Przed Ostatnią Latarnią',paragraphs:[origin]}]:[];
 return [...biography,...daily,...literary,...reports].sort((a,b)=>a.date.localeCompare(b.date))}
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function bookHtml(title,chapters){return '<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+escape(title)+'</title><style>body{font:18px/1.75 Georgia,serif;color:#2f281f;background:#f5eddb;max-width:42em;margin:0 auto;padding:2em}header{text-align:center;min-height:70vh;display:grid;place-content:center;border:2px solid #92754a}h1,h2{font-weight:normal}section{margin:3em 0}p{white-space:pre-wrap}nav li{margin:.5em 0}@media print{body{background:white;color:black;padding:0;font-size:12pt}header,section{break-after:page}header{min-height:85vh}section:last-child{break-after:auto}p{orphans:3;widows:3}}</style><header><small>PATHFINDER</small><h1>'+escape(title)+'</h1><p>✦</p></header><nav><h2>Spis treści</h2><ol>'+chapters.map((c,i)=>'<li><a href="#c'+i+'">'+escape(c.title)+'</a></li>').join('')+'</ol></nav>'+chapters.map((c,i)=>'<section id="c'+i+'"><h2>'+escape(c.title)+'</h2>'+c.paragraphs.map(p=>'<p>'+escape(p)+'</p>').join('')+'</section>').join('')+'</html>'}
 export function bookText(title,chapters){return title+'\n\n'+chapters.map(c=>c.title+'\n\n'+c.paragraphs.join('\n\n')).join('\n\n———\n\n')}
-async function shareBook(title,chapters,format){const filename='pathfinder-'+(title===worldBookTitle?'swiat':'osobista')+'-'+Date.now()+'.'+format,content=format==='html'?bookHtml(title,chapters):bookText(title,chapters);if(window.Capacitor?.isNativePlatform?.()){const {Filesystem,Share}=window.Capacitor.Plugins||{};if(!Filesystem?.writeFile||!Share?.share)throw Error('Eksport niedostępny');const result=await Filesystem.writeFile({path:filename,data:content,directory:'CACHE',encoding:'utf8'});await Share.share({files:[result.uri],dialogTitle:'Zachowaj Kronikę'});}else{const u=URL.createObjectURL(new Blob([content],{type:format==='html'?'text/html;charset=utf-8':'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}}
-const readingPositions = new Map();
 const contentsPages = new Map();
+const readerStorageKey='pathfinder-chronicle-position-v1';
 
-export function openReader(title, chapters, index, {el,action,bookId=title}) {
- if(!chapters[index])return;
- const dialog=el('dialog',undefined,'chronicle-reader');
- dialog.setAttribute('aria-label',title);
- const heading=el('header'), headingText=el('div');
- const name=el('h2');
- headingText.append(el('small',title),name);
- heading.append(headingText,action('Zamknij czytnik',()=>dialog.close()));
- const text=el('article',undefined,'chronicle-reader-text');
- text.tabIndex=0;
- text.setAttribute('aria-label','Tekst rozdziału');
- const nav=el('footer',undefined,'view-page-controls chronicle-reader-nav');
- const prev=action('Poprzedni wpis',()=>move(index-1));
- const next=action('Następny wpis',()=>move(index+1));
- const progress=el('span');
- nav.append(prev,progress,next);
- const key=()=>JSON.stringify([bookId,chapters[index].id??index]);
- let anchor;
- function measure(){
-  const top=text.getBoundingClientRect().top;
-  const paragraphs=[...text.children];
-  const line=Math.max(0,paragraphs.findIndex(p=>p.getBoundingClientRect().bottom>top));
-  const rect=paragraphs[line]?.getBoundingClientRect();
-  anchor={line,part:rect?Math.max(0,(top-rect.top)/Math.max(1,rect.height)):0};
-  const max=text.scrollHeight-text.clientHeight;
-  progress.textContent=(index+1)+' / '+chapters.length+' · '+(max>0?Math.round(text.scrollTop/max*100):100)+'%';
- }
- function restore(position){
-  const para=position&&text.children[position.line];
-  if(para){
-   const rect=para.getBoundingClientRect();
-   text.scrollTop+=rect.top-text.getBoundingClientRect().top+rect.height*position.part;
-  }else text.scrollTop=0;
-  measure();
- }
- function save(){readingPositions.set(key(),anchor);}
- function move(to){
-  if(!chapters[to])return;
-  save();index=to;draw();text.focus();
- }
- function draw(){
-  const chapter=chapters[index];
-  name.textContent=chapter.title;
-  text.replaceChildren(...chapter.paragraphs.map(p=>el('p',p,'book-prose selectable')));
-  restore(readingPositions.get(key()));
-  prev.disabled=index===0;
-  next.disabled=index===chapters.length-1;
- }
- text.addEventListener('scroll',measure,{passive:true});
- const resize=new ResizeObserver(()=>{if(anchor)restore(anchor);});
- dialog.append(heading,text,nav);
- dialog.addEventListener('close',()=>{save();resize.disconnect();dialog.remove();},{once:true});
- document.body.append(dialog);
- dialog.showModal();
- draw();resize.observe(text);text.focus();
+function readingPosition(key, value){
+ try{
+  const saved=JSON.parse(localStorage.getItem(readerStorageKey))||{};
+  if(value===undefined)return saved[key];
+  localStorage.setItem(readerStorageKey,JSON.stringify({...saved,[key]:value}));
+ }catch{/* Reading remains available when storage is disabled. */}
 }
-export function renderBook(root,d,{el,action,onStart,onSaveChapter,templateTitle}){const panel=el('section',undefined,'book-cover'),c=cycle(d),world=worldBook(d),personal=personalBook(d,templateTitle).filter(chapter=>chapter.id?.startsWith('approved-'));panel.append(el('small','PATHFINDER · DWIE KSIĘGI','gold'),el('h2','Kronika Wędrowca'),el('p','66 dni własnej drogi · opowieść w twoim tempie'));const bar=el('progress');bar.max=66;bar.value=c.day;bar.setAttribute('aria-label','Dni cyklu osobistego');panel.append(el('strong',c.started?'Dzień osobisty '+c.day+' / 66':'Rozpocznij własne 66 dni'),bar);if(c.started){panel.append(el('p',c.active+' dni z dokonaniami · '+c.ritualDays+' dni z rytuałem','muted'));if(c.finished)panel.append(el('p','Pierwszy cykl dobiegł końca. Twoje rytuały pozostają z tobą.'))}else panel.append(action('Rozpocznij cykl osobisty',async()=>{if(confirm('Rozpocząć 66-dniowy cykl od dzisiaj? Nie ma kar za przerwy.'))try{await onStart()}catch{alert('Nie zapisano początku cyklu.')}}));panel.append(el('p','Czas fabularny: '+(d.beyond?.chapter.finished?7:d.storyWorld?.finished?chapterNodes[d.beyond?.chapter.node||'bridge'].day:d.storyWorld?.node==='arrival'&&d.authoredCampaign?campaignDay(d.authoredCampaign):storyNodes[d.storyWorld?.node||'arrival'].day)+' / 66 · fabuła bez blokady czasu','muted'));
- for(const [title,chapters] of [[worldBookTitle,world],[personalBookTitle,personal]]){const card=el('details',undefined,'book-volume');card.append(el('summary',title+' · '+chapters.length+' zapisanych dni'));const note=el('p',title===worldBookTitle?'Poznane fragmenty i dokonane wybory. Dawne zapisy odtwarzamy według aktualnego tekstu.':'Zatwierdzone rozdziały osobistej powieści. Szkice otworzysz w narzędziu narratora.','muted');card.append(note);if(title===personalBookTitle)card.append(action('Napisz rozdział z narratorem AI',()=>openBookAI(d,onSaveChapter,templateTitle)));if(chapters.length){
+
+export function openReader(title,chapters,index,{el,action,bookId=title}){
+ const entry=document.querySelector('#chronicles .chronicle-entry');
+ const chapter=chapters[index];
+ if(!entry||!chapter)return;
+ const library=[...entry.children];
+ const origin=document.activeElement;
+ const key=JSON.stringify([bookId,chapter.id??chapter.title]);
+ const source=Array.from(chapter.paragraphs.join('\n\n'));
+ const reader=el('div',undefined,'chronicle-reader');
+ reader.setAttribute('role','region');
+ reader.setAttribute('aria-label',title);
+ const left=el('div',undefined,'chronicle-leaf chronicle-leaf-left');
+ const right=el('div',undefined,'chronicle-leaf chronicle-leaf-right');
+ const first=el('div',undefined,'chronicle-leaf-text selectable');
+ const second=el('div',undefined,'chronicle-leaf-text selectable');
+ first.setAttribute('aria-label','Lewa strona');
+ second.setAttribute('aria-label','Prawa strona');
+ const heading=el('h3',chapter.heading??chapter.title);
+ heading.tabIndex=-1;
+ const back=action('‹ Spis tomów',close,'chronicle-reader-back');
+ back.dataset.chronicleBack='';
+ const prev=action('❮',()=>turn(-1),'chronicle-turn chronicle-prev');
+ const next=action('❯',()=>turn(1),'chronicle-turn chronicle-next');
+ prev.setAttribute('aria-label','Poprzednia rozkładówka');
+ next.setAttribute('aria-label','Następna rozkładówka');
+ const progress=el('span',undefined,'chronicle-progress');
+ progress.setAttribute('aria-live','polite');
+ left.append(el('small',title),heading,first,back);
+ right.append(second);
+ reader.append(left,right,prev,progress,next);
+ library.forEach(node=>{node.inert=true;});
+ entry.classList.add('chronicle-reading');
+ entry.append(reader);
+ let spreads=[],current=0,geometry='';
+ let anchor=readingPosition(key);
+ if(!Number.isInteger(anchor)||anchor<0||anchor>=source.length)anchor=0;
+
+ // Measure in the actual page boxes. Slices concatenate to the original text,
+ // including whitespace and paragraph breaks.
+ function take(box,start){
+  let low=start+1,high=source.length,end=start;
+  while(low<=high){
+   const middle=Math.floor((low+high)/2);
+   box.textContent=source.slice(start,middle).join('');
+   if(box.scrollHeight<=box.clientHeight){end=middle;low=middle+1;}
+   else high=middle-1;
+  }
+  if(end===start)return Math.min(start+1,source.length);
+  // Preserve a whole paragraph when the break still uses most of the page.
+  if(end<source.length){
+   const minimum=start+Math.ceil((end-start)/2);
+   for(let boundary=end;boundary>=minimum;boundary--){
+    if(source[boundary-2]==='\n'&&source[boundary-1]==='\n')return boundary;
+   }
+  }
+  if(end<source.length&&!/\s/u.test(source[end])){
+   let boundary=end;
+   while(boundary>start&&!/\s/u.test(source[boundary-1]))boundary--;
+   if(boundary>start)end=boundary;
+  }
+  return end;
+ }
+ function layout(){
+  if(!reader.isConnected){observer.disconnect();return;}
+  if(!first.clientHeight||!second.clientHeight)return;
+  const size=[first.clientWidth,first.clientHeight,second.clientWidth,second.clientHeight].join(':');
+  if(size===geometry)return;
+  geometry=size;
+  spreads=[];
+  let start=0;
+  do{
+   const middle=take(first,start),end=take(second,middle);
+   spreads.push([start,middle,end]);
+   start=end;
+  }while(start<source.length);
+  current=Math.max(0,spreads.findIndex(([, ,end])=>end>anchor));
+  paint();
+ }
+ function paint(){
+  const [start,middle,end]=spreads[current];
+  first.textContent=source.slice(start,middle).join('');
+  second.textContent=source.slice(middle,end).join('');
+  progress.textContent=(current+1)+' / '+spreads.length;
+  prev.disabled=current===0;
+  next.disabled=current===spreads.length-1;
+ }
+ function turn(offset){
+  if(!spreads[current+offset])return;
+  current+=offset;
+  anchor=spreads[current][0];
+  readingPosition(key,anchor);
+  paint();
+  reader.dispatchEvent(new CustomEvent('pathfinder-page-turn',{bubbles:true,detail:offset}));
+ }
+ function close(){
+  observer.disconnect();
+  reader.remove();
+  entry.classList.remove('chronicle-reading');
+  library.forEach(node=>{node.inert=false;});
+  origin?.focus();
+ }
+ const observer=new ResizeObserver(layout);
+ observer.observe(first);observer.observe(second);
+ layout();
+ heading.focus({preventScroll:true});
+}
+export function narrativeDay(d){
+ const story=d.storyWorld,chapter=d.beyond?.chapter;
+ if(!story)return null;
+ if(d.authoredCampaign&&((story.node==='arrival'&&story.line===0&&!story.finished)||chapter?.finished))
+  return campaignDay(d.authoredCampaign);
+ return story.finished?chapterNodes[chapter?.node]?.day??null:storyNodes[story.node]?.day??null;
+}
+export function renderBook(root,d,{el,action,onStart,onSaveChapter,templateTitle}){const panel=el('section',undefined,'book-cover'),c=cycle(d),world=worldBook(d),personal=personalBook(d,templateTitle).filter(chapter=>chapter.id?.startsWith('approved-'));panel.append(el('small','PATHFINDER · DWIE KSIĘGI','gold'),el('h2','Kronika Wędrowca'),el('p','66 dni własnej drogi · opowieść w twoim tempie'));const bar=el('progress');bar.max=66;bar.value=c.day;bar.setAttribute('aria-label','Dni cyklu osobistego');panel.append(el('strong',c.started?'Dzień osobisty '+c.day+' / 66':'Rozpocznij własne 66 dni'),bar);if(c.started){panel.append(el('p',c.active+' dni z dokonaniami · '+c.ritualDays+' dni z rytuałem','muted'));if(c.finished)panel.append(el('p','Pierwszy cykl dobiegł końca. Twoje rytuały pozostają z tobą.'))}else panel.append(action('Rozpocznij cykl osobisty',async()=>{if(confirm('Rozpocząć 66-dniowy cykl od dzisiaj? Nie ma kar za przerwy.'))try{await onStart()}catch{alert('Nie zapisano początku cyklu.')}}));panel.append(el('p','Czas fabularny: '+(narrativeDay(d)??"—")+' / 66 · fabuła bez blokady czasu','muted'));
+ for(const [title,chapters] of [[worldBookTitle,world],[personalBookTitle,personal]]){const card=el('details',undefined,'book-volume');card.append(el('summary',title+' · '+chapters.length+' zapisanych dni'));const note=el('p',title===worldBookTitle?'Poznane sceny i zapisane wybory.':'Zatwierdzona osobista opowieść.','muted');card.append(note);if(chapters.length){
   const contents=el('div',undefined,'book-contents');
   if(!contentsPages.has(title))contentsPages.set(title,{page:0});
-  viewPages(contents,chapters.map((ch,index)=>action(ch.title,
-    ()=>openReader(title,chapters,index,{el,action}),'book-chapter')),playerPageSize(58,1,6),contentsPages.get(title));
+  viewPages(contents,chapters.map((ch,index)=>{
+    const control=action(ch.heading??ch.title,()=>openReader(title,chapters,index,{el,action}),'book-chapter');
+    if(ch.heading)control.title=ch.title;
+    return control;
+  }),playerPageSize(58,1,6),contentsPages.get(title));
   card.append(contents);
  }else{card.append(el('p','Brak rozdziałów w tej księdze.','muted'));
- }for(const f of ['html','txt']){const b=action('Eksport '+f.toUpperCase(),async()=>{if(!confirm('Eksport księgi jest nieszyfrowany i nie zastępuje kopii zapasowej. Plik może zawierać prywatny tekst rozdziałów. Kontynuować?'))return;b.disabled=true;try{await shareBook(title,chapters,f)}catch{alert('Nie udało się wyeksportować księgi.')}finally{b.disabled=false}});b.disabled=!chapters.length;card.append(b)}panel.append(card)}root.prepend(panel)}
+ }if(title===personalBookTitle)card.append(action('Napisz rozdział z narratorem AI',()=>openBookAI(d,onSaveChapter,templateTitle),'chronicle-ink-link'));panel.append(card)}root.prepend(panel)}

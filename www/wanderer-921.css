@@ -1,5 +1,6 @@
 body.production-hud.player-interface-active > main > #character {
-  overflow: visible;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 5px clamp(7px,1.4vw,18px);
   background: linear-gradient(100deg,#15110fe8,#1e160fc7),var(--player-scene) center / cover;
 }
@@ -108,3 +109,82 @@ body.production-hud.player-interface-active > main > #character {
   #character #profile { grid-row: auto; }
   #character #profile .character-portrait { max-height: min(32dvh,260px); }
 }
+
+#character .wanderer-attributes .wanderer-attribute {
+  grid-template-columns: 24px minmax(0,1fr) auto;
+  min-height:44px;
+  color:#f1dfbf;
+  overflow-wrap:break-word;
+  hyphens:auto;
+}
+#character .wanderer-attributes .wanderer-attribute :is(img,svg) { width:24px; height:24px; }
+@media (orientation:landscape) and (min-width:800px) {
+  #character .wanderer-attributes > .view-page-content { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+
+@media (orientation:landscape) and (min-width:600px) {
+  #character #c-overview:has(> #stats) {
+    grid-template-columns:minmax(70px,.55fr) minmax(110px,.9fr) minmax(0,1.85fr);
+    grid-template-rows:auto 1fr;
+    column-gap:6px;
+  }
+  #character #c-overview > #profile { grid-area:1 / 1 / 3 / 2; }
+  #character #c-overview > #hero { grid-area:1 / 2; }
+  #character #c-overview > #characterDescription { grid-area:2 / 2; }
+  #character #c-overview > #stats { grid-area:1 / 3 / 3 / 4; min-width:0; }
+  #character #c-overview .wanderer-attributes > .view-page-content {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:2px;
+  }
+  #character #c-overview .wanderer-attribute {
+    grid-template-columns:17px minmax(0,1fr) auto;
+    gap:3px;
+    min-height:40px;
+    padding:3px;
+    font:.8rem/1.12 Georgia,serif;
+    border-color:#76614a;
+    box-shadow:none;
+    background:#2a221c;
+  }
+  #character #c-overview .wanderer-attribute :is(img,svg,.visual-attribute) { width:17px; height:17px; }
+  #character #c-overview #hero { padding:5px; }
+  #character #c-overview #hero h2 { font-size:clamp(.95rem,2.1vw,1.65rem); }
+  #character #c-overview .character-rankline { flex-wrap:wrap; gap:3px; }
+  #character #c-overview .wanderer-equipped { font-size:.8rem; overflow-wrap:anywhere; }
+}
+@media (orientation:landscape) and (min-width:900px) {
+  #character #c-overview .wanderer-attributes > .view-page-content {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  #character #c-overview .wanderer-attribute { min-height:44px; }
+}
+@media (orientation:landscape) and (min-width:600px) {
+  #character #c-overview #hero { grid-template-columns:minmax(0,1fr); grid-template-rows:none; }
+  #character #c-overview #hero > * { grid-column:1; grid-row:auto; }
+  #character #c-overview #hero .character-heading {
+    display:flex;
+    flex-wrap:wrap;
+    gap:2px;
+    min-width:0;
+  }
+  #character #c-overview #hero h2 { overflow-wrap:break-word; }
+  body:has(.hud-back:not([hidden])) #character #c-overview > #stats { padding-inline-end:36px; }
+}
+@media (orientation:landscape) and (min-width:600px) {
+  #character #c-overview > #profile { grid-area:1 / 1; }
+  #character #c-overview > #hero { grid-area:1 / 2 / 3 / 3; }
+  #character #c-overview > #characterDescription { grid-area:2 / 1; }
+  #character #c-overview #characterDescription button {
+    min-width:0;
+    max-width:100%;
+    padding:3px;
+    font:.75rem/1.2 system-ui,sans-serif;
+    overflow-wrap:break-word;
+  }
+}
+
+#character #hero {
+  background:#211814;
+  padding:5px;
+}
+#character #hero::before { content:none; }

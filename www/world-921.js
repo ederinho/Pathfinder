@@ -1,3 +1,4 @@
+import {animateBookSection} from './living-books-921.js';
 import {setAudioLocation} from './living-audio-921.js';
 import {panorama,silhouette} from './immersion-art-921.js';
 import {locationScene,sanctuaryPilot} from './sanctuary-pilot-921.js';
@@ -34,7 +35,14 @@ const locations=Object.freeze({
 const root=document.getElementById('world');
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b};
+const locationKey='pathfinder-world-location-v1';
 let current='guild', mapOpen=true,travelTimer=null;
+function savedRoom(){
+ try{
+  const room=localStorage.getItem(locationKey);
+  return room!=='guild'&&canTravel(room)?room:null;
+ }catch{return null;}
+}
 let mapOpenedFromRoom=false;
 function canTravel(id){
  if(!Object.hasOwn(locations,id))return false;
@@ -49,7 +57,7 @@ function motion(){return !document.hidden&&!window.matchMedia('(prefers-reduced-
 function cancelTravel(){if(travelTimer!==null)clearTimeout(travelTimer);travelTimer=null;root.classList.remove('world-leaving');root.removeAttribute('aria-busy');root.querySelectorAll('.map-pin,.atlas-destination').forEach(b=>{b.disabled=b.dataset.locked==='true'})}
 function transition(target,enter){if(travelTimer!==null)return;const finish=()=>{cancelTravel();enter();if(motion())root.querySelector('.world-map,.world-scene')?.animate?.([{opacity:.3,transform:'scale(1.012)'},{opacity:1,transform:'scale(1)'}],{duration:440,easing:'cubic-bezier(.2,.65,.2,1)'})};if(!motion()||!mapOpen){finish();return}const map=root.querySelector('.world-map');if(map&&target){const r=map.getBoundingClientRect(),b=target.getBoundingClientRect();map.style.transformOrigin=`${b.left+b.width/2-r.left}px ${b.top+b.height/2-r.top}px`};root.setAttribute('aria-busy','true');root.querySelectorAll('.map-pin,.atlas-destination').forEach(b=>b.disabled=true);root.classList.add('world-leaving');travelTimer=setTimeout(finish,350)}
 let lastSceneLocation;
-function remember(id){if(id!=='sanctuary')mapOpenedFromRoom=false;current=id;try{localStorage.setItem('pathfinder-world-location-v1',id)}catch{}}
+function remember(id){if(id!=='sanctuary')mapOpenedFromRoom=false;current=id;try{localStorage.setItem(locationKey,id)}catch{}}
 let previousRooms=[];
 function leaveRoom(){
  const last=previousRooms.pop();
@@ -72,6 +80,7 @@ function enterRoom(id){
 function go(id,target){
  if(!canTravel(id)||travelTimer!==null)return;
  transition(target,()=>{
+  if(!canTravel(id))return;
   previousRooms=[];
   const destination=id==='guild'?'hall':id;
   remember(destination);mapOpen=false;mapOpenedFromRoom=false;
@@ -83,6 +92,7 @@ function showMap(){
  mapOpenedFromRoom=current!=='guild';
  mapOpen=true;
  render();root.scrollTop=0;window.scrollTo(0,0);
+ root.querySelector('.atlas-title')?.focus({preventScroll:true});
 }
 const regionPins=[['guild',72,34],['road',69,76]];
 const iconPaths={guild:'M12 2v20M7 7h10M9 22h6M12 2l-5 5h10zM5 12h14l-2 7H7z',hall:'M4 4l15 15m1-15L5 19M3 15l6 6m6-18l6 6M3 3l4 1-3 3zM21 3l-4 1 3 3z',market:'M12 3v18M4 7h16M5 7l-3 8h6zM19 7l-3 8h6zM7 21h10',sanctuary:'M12 2l8 6H4zM6 10v10m6-10v10m6-10v10M3 22h18',archive:'M12 6Q6 2 3 5v15q5-3 9 0q4-3 9 0V5q-5-3-9 1zm0 0v14',chamber:'M17 3a9 9 0 1 0 4 15 9 9 0 0 1-4-15z',road:'M12 3l7 9-7 9-7-9zM12 8v5m0 3v1',lock:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4'};
@@ -101,6 +111,7 @@ function enterCampaign(story){
 function renderMap(){
  root.replaceChildren();
  const title=el('h2','Mapa świata','atlas-title');
+ title.tabIndex=-1;
  const map=el('section',undefined,'world-map atlas-map atlas-region');
  map.setAttribute('aria-label','Mapa regionu');
  const art=el('img',undefined,'atlas-art');
@@ -133,11 +144,35 @@ const nav=worldTab.closest('nav');
 const header=document.querySelector('main > header');
 const brand=el('div',undefined,'hud-brand');
 brand.append(...header.querySelectorAll(':scope > .visual-brand, :scope > .emblem, :scope > h1'));
-const gold=el('p',undefined,'hud-gold');
-const amount=el('span','0');amount.id='hudGold';
-gold.append(el('span','◈'),amount,el('span',' Złoto','hud-caption'));
-nav.prepend(brand,gold);
-nav.append(document.getElementById('settingsOpen'));
+const officialLogo=el('img',undefined,'hud-official-logo');
+officialLogo.src='./visual-v01/brand/logo.webp';
+officialLogo.alt='Pathfinder';
+brand.replaceChildren(officialLogo,el('h1','Pathfinder'));
+nav.prepend(brand);
+const settings=document.getElementById('settingsOpen');
+settings.append(document.createTextNode('Ustawienia'));
+nav.append(settings);
+const hudIcons={
+ journal:'./visual-v02/guild/nav-journal.webp',
+ character:'./visual-v02/guild/nav-character.webp',
+ world:'./visual-v01/icons/navigation/nav_map.webp',
+ history:'./visual-v02/guild/nav-chronicle.webp',
+ bestiary:'./visual-v02/guild/nav-bestiary.webp',
+ settingsDialog:'./visual-v02/guild/nav-settings.webp',
+};
+for(const control of nav.querySelectorAll('[data-tab]')){
+ const text=[...control.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE);
+ const label=el('span',text.map(node=>node.textContent).join('').trim(),'hud-label');
+ text.forEach(node=>node.remove());
+ const source=hudIcons[control.dataset.tab];
+ if(source){
+  const icon=el('img',undefined,'chronicle-hud-icon');
+  icon.src=source;
+  icon.alt='';
+  control.append(icon);
+ }
+ control.append(label);
+}
 nav.classList.add('shared-hud');
 nav.setAttribute('aria-label','Główne menu');
 document.body.classList.add('production-hud');
@@ -163,6 +198,7 @@ function syncHud(){
  const worldVisible=activeTab==='world';
  document.body.classList.toggle('player-interface-active',['journal','character','bestiary','history'].includes(activeTab));
  document.body.classList.toggle('chronicle-active',activeTab==='history');
+ document.body.classList.toggle('bestiary-active',activeTab==='bestiary');
  const backdrop=current==='hall'||current==='sanctuary'
   ? './living-locations-v1/scenes/'+(current==='hall'?'guild-hall':'oracle-sanctuary')+'.webp'
   : panorama(current)??'./overhaul-art/settlement.webp';
@@ -174,6 +210,10 @@ function returnToView(){
  const target=viewStack.pop();
  if(!target)return false;
  returning=true;
+ if(target.world){
+  ({current,mapOpen,mapOpenedFromRoom,previousRooms}=target.world);
+  if(!mapOpen&&canTravel(current))remember(current);
+ }
  document.querySelector('nav [data-tab="'+target.tab+'"]').click();
  target.subview?.click();
  returning=false;
@@ -188,7 +228,7 @@ window.pathfinderBack=()=>{
   return true;
  }
  if(activeTab==='settingsDialog'&&settingsBack())return true;
- const libraryBack=activeTab==='history'&&document.querySelector('.chronicle-shelf-pane:not([hidden]) [data-chronicle-back]');
+ const libraryBack=activeTab==='history'&&document.querySelector('.chronicle-reader [data-chronicle-back]');
  if(libraryBack){libraryBack.click();return true;}
  const journalBack=activeTab==='journal'&&document.querySelector('#journal.journal-detail-open .journal-return');
  if(journalBack&&journalBack.getClientRects().length){journalBack.click();return true;}
@@ -217,7 +257,7 @@ function renderGuildHall(focus){
  function talk(id){
   showLocalConversation(id,()=>root.querySelector('[data-hotspot="'+id+'"]')?.focus({preventScroll:true}));
  }
- const atlas=showMap;
+ const openMap=showMap;
  if(canTravel('market'))add('market',26,51,'Kram Rovana',[action('Idź: Kram Rovana',()=>enterRoom('market'))]);
  if(canTravel('archive'))add('archive',39,43,'Archiwum',[action('Idź: Archiwum Gildii',()=>enterRoom('archive'))]);
  add('board',61,45,'Tablica Gildii',[action('Tablica Gildii',()=>activate('toggleOffers'))]);
@@ -240,7 +280,7 @@ function renderGuildHall(focus){
  ]){
   if(canSpeakLocally(id))add(id,x,y,label,[action('Pogawędka: '+label,()=>talk(id))],silhouette(id)??marker,Boolean(silhouette(id)));
  }
- const {scene,title}=locationScene({name:'Sala Gildii',key:'hall',spots,atlas});
+ const {scene,title}=locationScene({name:'Sala Gildii',key:'hall',spots,openMap});
  root.replaceChildren(scene);
  if(focus){title.tabIndex=-1;title.focus({preventScroll:true});}
 }
@@ -248,7 +288,7 @@ const roomMarkers={
  market:{rovan:[66,77],equipment:[45,73],hall:[47,40]},
  archive:{edran:[47,70],alden:[29,79],chronicle:[68,67],hall:[86,40]},
  chamber:{diary:[28,69],character:[58,60],hall:[86,46]},
- courtyard:{tarek:[70,74],hall:[28,48],atlas:[86,50]},
+ courtyard:{tarek:[70,74],hall:[28,48]},
  road:{workshop:[54,43],herbalist:[27,45],bridge:[84,49],mill:[71,69],stone:[27,76],neri:[50,77],expedition:[66,29]},
  workshop:{torven:[54,72],road:[84,40]},
  herbalist:{mira:[39,73],road:[83,38]},
@@ -269,7 +309,7 @@ function renderPanoramicRoom(focus){
   const actor=npc&&silhouette(npc);
   spots.push({id,x,y,label,actions,file:actor||(travel?rune:marker),actor:Boolean(actor)});
  }
- const atlas=showMap;
+ const openMap=showMap;
  const conversation=(id,name)=>canSpeakLocally(id)
   ?[action('Pogawędka z '+name,()=>showLocalConversation(id,()=>root.querySelector('[data-hotspot="'+id+'"]')?.focus({preventScroll:true})))]
   :[];
@@ -299,7 +339,6 @@ function renderPanoramicRoom(focus){
  }
  if(room==='courtyard'){
   add('tarek','Tarek',conversation('tarek','Tarkiem'),{npc:'tarek'});
-  add('atlas','Mapa świata',[action('Otwórz atlas',()=>atlas('region'))],{travel:true});
  }
  if(room==='road'){
   for(const [id,label,npc,spoken] of [
@@ -321,12 +360,12 @@ function renderPanoramicRoom(focus){
  if(village)route('road','Brzeziny');
  else if(room!=='road')route('hall','Sala Gildii');
  const {scene,title}=locationScene({name:loc.name,key:room,art:panorama(room),spots,
-  atlas});
+  openMap});
  root.replaceChildren(scene);
  if(focus){title.tabIndex=-1;title.focus({preventScroll:true});}
 }
 function render(focus=false){
- if(!canTravel(current))remember('guild');
+ if(!canTravel(current)){current='guild';mapOpen=true;mapOpenedFromRoom=false;previousRooms=[];}
  syncHud();
  root.dataset.location=mapOpen?'':current;
  const entered=!mapOpen&&lastSceneLocation!==current;
@@ -345,7 +384,7 @@ function render(focus=false){
   const {scene,title}=sanctuaryPilot({
    oracle,books:[{label:'Osobiste kampanie',activate:()=>activate('campaigns','journal')}],
    door:[{label:'Idź: Sala Gildii',activate:()=>enterRoom('hall')}],
-   atlas:showMap,
+   openMap:showMap,
   });
   root.replaceChildren(scene);
   if(focus){title.tabIndex=-1;title.focus({preventScroll:true});}
@@ -354,19 +393,31 @@ function render(focus=false){
  renderPanoramicRoom(focus);
 }
 render();
-document.querySelectorAll('nav [data-tab]').forEach(tab=>tab.addEventListener('click',()=>{
- const next=tab.dataset.tab;
- if(!returning&&next!==activeTab){
-  const subview=document.querySelector(activeTab==='journal'?'[data-jview][aria-pressed=true]':'[data-cview][aria-pressed=true]');
-  viewStack.push({tab:activeTab,subview:activeTab==='journal'||activeTab==='character'?subview:null});
-  if(viewStack.length>32)viewStack.shift();
- }
- activeTab=next;
- cancelTravel();
- if(next==='world'){
-  render();
- }else syncHud();
-}));
+document.querySelectorAll('nav [data-tab]').forEach(tab=>{
+ tab.addEventListener('click',()=>{
+  if(tab.dataset.tab!==activeTab)animateBookSection(activeTab,'close');
+ },{capture:true});
+ tab.addEventListener('click',()=>{
+  const next=tab.dataset.tab;
+  const changed=next!==activeTab;
+  if(!returning&&next!==activeTab){
+   const subview=document.querySelector(activeTab==='journal'?'[data-jview][aria-pressed=true]':'[data-cview][aria-pressed=true]');
+   const world=activeTab==='world'?{current,mapOpen,mapOpenedFromRoom,previousRooms:[...previousRooms]}:null;
+   viewStack.push({tab:activeTab,world,subview:activeTab==='journal'||activeTab==='character'?subview:null});
+   if(viewStack.length>32)viewStack.shift();
+  }
+  if(next==='history'&&next!==activeTab&&!returning)
+   document.getElementById('chronicles').dispatchEvent(new Event('chronicleentry'));
+  activeTab=next;
+  cancelTravel();
+  if(next==='world'){
+   if(returning)render(true);else showMap();
+  }else syncHud();
+  if(changed)requestAnimationFrame(()=>{
+   if(activeTab===next)animateBookSection(next,'open');
+  });
+ });
+});
 
 readyStart(()=>{
  previousRooms=[];
@@ -374,4 +425,14 @@ readyStart(()=>{
  mapOpen=false;
  render();
  enterCampaign(readStory());
+},()=>{
+ const room=savedRoom();
+ if(!room)return;
+ remember(room);
+ mapOpen=false;
+ render();
 });
+
+if(matchMedia('(display-mode: standalone)').matches&&screen.orientation?.lock){
+ document.addEventListener('pointerup',()=>screen.orientation.lock('landscape').catch(()=>{}),{once:true});
+}

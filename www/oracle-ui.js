@@ -2,7 +2,7 @@ import {openReader} from './book-921.js';
 import {viewPages} from './view-pages-921.js';
 import {visualIcon} from './visual-assets-v01.js';
 import {activeOrigin,consultationToken,openServerSettings} from './server-921.js';
-import {responseEditor,consultationTabs,setupScene,heading as sceneHeading,speech,quickReplies,chapterButton,fold,personas} from './living-characters-921.js';
+import {responseEditor,consultationTabs,setupScene,openConsultationScene,heading as sceneHeading,speech,quickReplies,chapterButton,fold,personas} from './living-characters-921.js';
 import {readOracle,oracleOffer,startOracle,finishOracle,eraseOracle,saveOracleTurn,saveOracleMemory,offerOracleCampaign,latestApprovedChapter,recoverDialogueArchive} from './app-921.js';
 import {validTurn,ORACLE_MAX} from './oracle-921.js';
 const cap=window.Capacitor;
@@ -23,7 +23,7 @@ if(cap?.isNativePlatform?.()&&cap.getPlatform()==='android'){
   if(busy||d.open)return;
   origin=activeOrigin();consultationView.tab='Rozmowa';token='';share=false;status='';lastShown='';
   memOpen=false;shareOpen=false;metrics='';
-  draw();d.showModal();lock(true);
+  draw();openConsultationScene(d,'oracle');lock(true);
   try{token=await consultationToken(cap,origin);}
   catch{status='Autoryzacja jest dostępna w ustawieniach Dev.';}
   finally{lock(false);draw();}

@@ -170,3 +170,12 @@ dialog .form-step textarea { max-height:26dvh; }
 .monster-dialog .view-page-content textarea { max-height:23dvh; }
 #originsDialog .origin-pages { display:block; }
 #originsDialog .origin-pages > .form-step-navigation { padding:3px 0; border:0; background:none; }
+
+@media (max-height:300px) {
+  :is(#editor,#forgeDialog)[open] {
+    max-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overscroll-behavior:contain;
+    scroll-padding-block:8px;
+  }
+  :is(#editor,#forgeDialog) > section { padding-block:8px; }
+}

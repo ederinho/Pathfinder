@@ -455,3 +455,426 @@ body.player-interface-active > main > .archive-footer {
 #bestiary .monster-leaf .view-page-controls {
   padding-inline-end:calc(41px + env(safe-area-inset-right));
 }
+
+#journal #journalQuestPreview .journal-detail-paper {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+#journal #journalQuestPreview .journal-quest-body {
+  min-height:0;
+  max-height:max(72px,calc(100dvh - 230px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  overflow:auto;
+  overscroll-behavior:contain;
+  text-align:start;
+}
+#journal .journal-quest-body > .contractart { display:none; }
+#journal #journalQuestPreview .journal-quest-body :is(h3,p,label,li) {
+  hyphens:auto;
+  overflow-wrap:break-word;
+}
+#journal #journalQuestPreview :is(.paperlabel,.reward) { display:inline; margin-inline-end:.65em; }
+#journal .journal-quest-body:focus-visible { outline:2px solid #694623; outline-offset:-2px; }
+@media (orientation:landscape) and (min-height:320px) {
+  #journal #journalQuestPreview .journal-quest-body {
+    max-height:calc(100dvh - 178px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+/* The folio owns its vertical budget; both pages scroll independently. */
+body.production-hud > main > #journal:not(.hidden) {
+  display:grid;
+  grid-template-rows:auto auto minmax(0,1fr);
+  overflow:visible;
+}
+#journal .journal-folio {
+  display:grid;
+  min-height:0;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+  padding:clamp(4px,1vw,12px);
+  margin-block:2px 6px;
+}
+#journal .journal-folio > :is(#quests,#journey,#campaigns) {
+  min-height:0;
+  min-width:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#journal .journal-folio > :is(#journey,#campaigns) {
+  grid-area:1 / 1 / -1 / -1;
+}
+#journal .journal-folio #quests {
+  grid-area:2 / 1 / 3 / 2;
+  margin-block:0;
+  padding:4px;
+  background:#281d17;
+  color:#f0dfc0;
+  border:1px solid #6f563c;
+  box-shadow:none;
+}
+#journal #quests .journal-contract-group > summary {
+  color:#f0dfc0;
+  padding:5px;
+  min-height:36px;
+}
+#journal #quests .journal-contract-row {
+  background:#35271c;
+  color:#f0dfc0;
+  border:1px solid #7d6142;
+  border-radius:3px;
+  margin:2px 0;
+  padding:3px 6px;
+  overflow:visible;
+}
+#journal #quests .journal-contract-row :is(h4,.journal-contract-meta) {
+  display:block;
+  color:inherit;
+  overflow-wrap:break-word;
+  overflow:visible;
+}
+#journal #quests .journal-contract-row[data-journal-selected] {
+  background:#53402b;
+  outline-offset:-2px;
+}
+#journal #quests .journal-contract-meta strong { margin-inline-start:.35em; }
+#journal #journalQuestPreview {
+  display:grid;
+  min-width:0;
+  min-height:0;
+  align-self:stretch;
+  grid-template-rows:minmax(0,1fr);
+  padding:4px;
+  background:linear-gradient(#f4dfb34d,#f4dfb34d);
+}
+#journal #journalQuestPreview .journal-detail-paper { min-height:0; }
+#journal #journalQuestPreview .journal-quest-body {
+  max-height:none;
+  flex:1 1 auto;
+}
+#journal #journalQuestPreview .paged-actions { flex:none; }
+@media (orientation:landscape) and (min-width:600px) {
+  #journal:has([data-jview=quests][aria-pressed=true]) .journal-folio {
+    grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);
+    gap:2px 10px;
+  }
+}
+@media (orientation:portrait), (max-width:599px) {
+  #journal:not(.journal-detail-open) #journalQuestPreview { display:none; }
+  #journal.journal-detail-open:has([data-jview=quests][aria-pressed=true]) #journalQuestPreview {
+    display:grid;
+    grid-area:1 / 1 / -1 / -1;
+    grid-template-rows:auto minmax(0,1fr);
+  }
+  #journal.journal-detail-open #journalQuestPreview:has(> p:only-child) { grid-template-rows:auto; }
+}
+@media (orientation:landscape) and (min-width:600px) {
+  #journal:has([data-jview=quests][aria-pressed=true]) #journalQuestPreview {
+    display:grid;
+    align-self:stretch;
+  }
+}
+@media (max-width:599px) {
+  #journal .journal-cover,
+  #character > .overhaul-section-heading { padding-inline-end:112px; }
+}
+#journal #quests .countdown { color:#f1d2a4!important; }
+#journal #quests .countdown.urgent { color:#ffc1ab!important; }
+
+/* Bestiary scroll is contained within the index and open leaf. */
+body.production-hud > main > #bestiary:not(.hidden) {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  overflow:visible;
+}
+#bestiary > #beasts {
+  display:grid;
+  grid-template-rows:auto auto minmax(0,1fr);
+  min-height:0;
+  min-width:0;
+}
+#bestiary .monster-filters { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+#bestiary .monster-filters button { min-height:44px; margin:0; overflow-wrap:break-word; }
+#bestiary .monster-filters [aria-pressed=true] { outline:2px solid #e6bf83; outline-offset:-2px; }
+#bestiary .monster-book > :is(.monster-index,.monster-leaf) {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#bestiary .monster-index-entry { min-height:44px; overflow-wrap:break-word; hyphens:auto; }
+#bestiary .monster-leaf-heading h3 { overflow-wrap:break-word; hyphens:auto; }
+#bestiary #bestiaryCampaigns { justify-self:start; min-height:44px; margin:3px 44px 0 0; }
+@media (max-width:599px) {
+  #bestiary > h2 { padding-inline-end:112px; }
+}
+
+/* Bestiary P0-07 uses its own book illustration at its original 3:2 ratio. */
+body.production-hud.bestiary-active > main > #bestiary {
+  padding:0;
+  display:grid;
+  place-items:center;
+  overflow:visible;
+}
+body.production-hud.bestiary-active #bestiary > h2 {
+  position:absolute;
+  top:0;
+  width:1px;
+  height:1px;
+  margin:0;
+  overflow:hidden;
+  clip-path:inset(50%);
+}
+body.production-hud.bestiary-active #bestiary #beasts {
+  width:100%;
+  height:100%;
+  display:grid;
+  place-items:center;
+  padding:30px 5px 25px;
+  background:none;
+  border:0;
+  box-shadow:none;
+  min-height:0;
+}
+#bestiary #beasts .monster-book {
+  position:relative;
+  display:block;
+  width:min(100%,calc((100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 1.5));
+  aspect-ratio:3/2;
+  container-type:inline-size;
+  background:url('./bestiary-art/book_open.webp') center/contain no-repeat;
+  border:0;
+  margin:0;
+  padding:0;
+  box-shadow:none;
+  color:#342317;
+}
+#bestiary #beasts .monster-book > :is(.monster-index,.monster-leaf) {
+  position:absolute;
+  top:15%;
+  height:71%;
+  width:32%;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  box-shadow:none;
+  font:clamp(12px,2.7cqw,19px)/1.22 Georgia,serif;
+}
+#bestiary #beasts .monster-index { left:15%; }
+#bestiary #beasts .monster-leaf { left:53%; }
+#bestiary #beasts .monster-book :is(h3,p,label,small,strong) {
+  color:inherit;
+  text-shadow:none;
+  margin:2px 0;
+  overflow-wrap:anywhere;
+}
+#bestiary #beasts .monster-book h3 { font:normal clamp(15px,4cqw,27px)/1.08 Georgia,serif; }
+#bestiary #beasts .monster-book .monster-long-name { font-size:clamp(12px,2.7cqw,18px); }
+#bestiary #beasts .monster-book :is(section,.view-page-content,.view-page-controls,.monster-fallback) {
+  background:none;
+  border:0;
+  box-shadow:none;
+}
+#bestiary #beasts .monster-book :is(section,article,button)::before,
+#bestiary #beasts .monster-book :is(section,article,button)::after { content:none; }
+#bestiary #beasts .monster-filters { display:flex; flex-wrap:wrap; gap:3px; margin:4px 0; }
+body.production-hud #bestiary #beasts .monster-book button {
+  min-height:24px;
+  margin:0;
+  padding:2px 3px;
+  color:#4e2a1c;
+  text-shadow:none;
+  background:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  font:inherit;
+}
+body.production-hud #bestiary #beasts .monster-filters button {
+  min-height:28px;
+  padding-inline:2px 6px;
+  font-size:.86em;
+  color:#573321;
+  border-bottom:1px solid #79583652;
+}
+body.production-hud #bestiary #beasts .monster-filters [aria-pressed=true] {
+  outline:none;
+  color:#652b1c;
+  font-weight:bold;
+  border-bottom:1px solid currentColor;
+}
+body.production-hud #bestiary #beasts .monster-filters [aria-pressed=true]:focus-visible {
+  outline:2px solid #753d29;
+}
+body.production-hud #bestiary #beasts .monster-book .monster-index-entry {
+  display:block;
+  width:100%;
+  text-align:left;
+  min-height:30px;
+  border-bottom:1px solid #78533255;
+  overflow-wrap:anywhere;
+}
+#bestiary #beasts .monster-index-entry[data-beast-selected] { font-weight:bold; text-decoration:underline; }
+#bestiary #beasts :is(.monster-list-page,.monster-detail-pages) { flex:1; min-height:0; display:flex; flex-direction:column; }
+#bestiary #beasts .monster-book .view-page-content { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; }
+#bestiary #beasts .monster-book .view-page-controls:not([hidden]) {
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center;
+  gap:0;
+  flex:none;
+  margin:0 0 10px;
+  padding:0;
+}
+#bestiary #beasts .monster-book .view-page-controls span {
+  text-align:center;
+  white-space:nowrap;
+  font:700 clamp(10px,2.1cqw,14px)/1 Georgia,serif;
+  font-variant-numeric:tabular-nums;
+}
+body.production-hud #bestiary #beasts .monster-book .view-page-controls button {
+  width:44px;
+  min-width:44px;
+  min-height:44px;
+  font:700 1.5rem/1 system-ui,sans-serif;
+  text-align:center;
+  color:#2d160e;
+  text-shadow:0 0 2px #f7d8a4,0 0 4px #f7d8a4;
+}
+#bestiary #beasts .monster-book .view-page-controls button:disabled { opacity:.4; }
+#bestiary #beasts .monster-leaf .monster-overview { display:block; margin:0; }
+#bestiary #beasts .monster-leaf .monster-overview :is(.monster-picture,.monster-fallback) {
+  width:100%;
+  height:clamp(102px,36vh,200px);
+  max-width:none;
+  max-height:none;
+  margin:0;
+  object-fit:contain;
+}
+#bestiary #beasts .monster-picture[src^="./bestiary-art/"] { mix-blend-mode:multiply; }
+#bestiary #beasts .monster-ink-note {
+  padding-block:8px;
+  font-style:italic;
+}
+#bestiary #beasts .monster-plate-caption {
+  display:none;
+  font:clamp(11px,2.05cqw,14px)/1.2 Georgia,serif;
+}
+@media(min-height:390px) {
+  @container (min-width:465px) {
+    #bestiary #beasts .monster-leaf:not(:has(.monster-long-name)) .monster-plate-caption { display:block; }
+  }
+}
+dialog.pf-vn.bestiary-handover > :is(.bestiary-reward-art,.bestiary-reward-shade) {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+dialog.pf-vn.bestiary-handover > .bestiary-reward-art {
+  object-fit:cover;
+  object-position:center;
+}
+dialog.pf-vn.bestiary-handover > .bestiary-reward-shade {
+  background:linear-gradient(to top,#180e09ed 0%,#180e099c 23%,transparent 53%);
+}
+dialog.pf-vn.dialogue-experience.bestiary-handover > .vn-top { display:none; }
+dialog.pf-vn.bestiary-handover > .bestiary-reward {
+  position:absolute;
+  inset:auto max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left));
+  display:grid;
+  justify-items:center;
+  gap:2px;
+  margin:0;
+  padding:0 6px 6px;
+  text-align:center;
+  background:none;
+  border:0;
+  box-shadow:none;
+  color:#fff1d2;
+  text-shadow:0 2px 5px #160e09;
+  font:clamp(13px,1.9vw,18px)/1.2 Georgia,serif;
+}
+dialog.bestiary-handover > .bestiary-reward::before,
+dialog.bestiary-handover > .bestiary-reward::after { content:none; }
+dialog.bestiary-handover .bestiary-reward :is(h2,p) { margin:0; color:inherit; }
+dialog.bestiary-handover .bestiary-reward h2 {
+  font:normal clamp(23px,3.8vw,42px)/1.15 Georgia,serif;
+}
+dialog.bestiary-handover .bestiary-reward-label {
+  font-size:.68em;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+}
+body dialog.bestiary-handover .bestiary-reward button {
+  min-height:44px;
+  margin:0;
+  padding:0 14px;
+  color:inherit;
+  background:none;
+  border:0;
+  box-shadow:none;
+  text-shadow:inherit;
+  text-decoration:underline;
+  text-underline-offset:.2em;
+}
+
+/* Only these decorative faces move. The interactive page remains in its layout. */
+.living-book-effect {
+  position:fixed;
+  z-index:9;
+  pointer-events:none;
+  isolation:isolate;
+  overflow:clip;
+  perspective:900px;
+  perspective-origin:50% 46%;
+}
+.living-book-leaf {
+  position:absolute;
+  z-index:1;
+  inset:7% 7% 9% 50%;
+  transform-origin:left center;
+  transform-style:preserve-3d;
+}
+.living-book-face {
+  position:absolute;
+  inset:0;
+  border-radius:2% 5% 5% 2%;
+  backface-visibility:hidden;
+  background:#d4b481 url('./visual-v03/journal/journal-parchment-grain.webp') center/cover;
+  box-shadow:inset 4px 0 7px #65432145,inset -2px 0 4px #65432135,2px 2px 8px #2b170b55;
+}
+.living-book-reverse {
+  transform:rotateY(180deg);
+  border-radius:5% 2% 2% 5%;
+  box-shadow:inset -4px 0 7px #65432145,inset 2px 0 4px #65432135,2px 2px 8px #2b170b55;
+}
+.living-book-effect:not([data-effect=turn]) .living-book-front {
+  background:linear-gradient(90deg,#150c07a8,transparent 11%),
+    #382317 url('./visual-v03/journal/journal-leather-grain.webp') center/cover;
+}
+.living-book-effect[data-cover=bestiary]:not([data-effect=turn]) .living-book-front {
+  background:transparent url('./living-books-art/bestiary-cover.webp') left center/100% 100% no-repeat;
+  box-shadow:none;
+}
+.living-book-shadow {
+  position:absolute;
+  inset:8% 7% 10% 47%;
+  background:linear-gradient(90deg,transparent 0%,#28150855 7%,#28150824 18%,transparent 60%);
+}
+.living-book-effect[data-backward] .living-book-leaf {
+  inset:7% 50% 9% 7%;
+  transform-origin:right center;
+}
+.living-book-effect[data-backward] .living-book-shadow {
+  inset:8% 47% 10% 7%;
+  background:linear-gradient(270deg,transparent 0%,#28150855 7%,#28150824 18%,transparent 60%);
+}
+body:is(.fx-off,.living-battery) .living-book-effect { display:none; }
+@media (prefers-reduced-motion:reduce) {
+  .living-book-effect { display:none; }
+}

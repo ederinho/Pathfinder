@@ -92,6 +92,7 @@ with sync_playwright() as playwright:
         page.reload()
         page.locator('#startContinue').click()
         expect(page.locator('#archiveStatus')).to_have_text('Zapis lokalny · IndexedDB')
+        page.locator('[data-tab=world]').tap()
         page.locator('[data-dest=guild]').tap()
         expect(hall).to_be_visible()
         for id in ('silas','morrigan','lita','tarek'):
@@ -102,5 +103,10 @@ with sync_playwright() as playwright:
         }).map(node=>node.dataset.hotspot)""")
         assert not actors,actors
         shot('sala-gildii-po-odblokowaniu')
+        page.locator('[data-tab=world]').tap()
+        expect(page.locator('[data-dest=road]')).to_be_enabled()
+        page.locator('[data-dest=road]').tap()
+        expect(page.locator('#world')).to_have_attribute('data-location','road')
+        expect(page.locator('.atlas-region')).to_have_count(0)
         assert not errors,errors
         print(f'PASS {width}×{height} · hotspoty, Tablica, Dziennik, spotkania, przejścia, atlas i brak scrolla',flush=True)

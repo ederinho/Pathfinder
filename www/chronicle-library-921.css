@@ -1,58 +1,3 @@
-body.chronicle-active > main > #history {
-  margin: 0;
-  min-height: 0;
-  padding: 4px clamp(8px,2vw,22px);
-  overscroll-behavior: contain;
-  overflow: auto;
-  background: transparent;
-}
-#history > h2 { margin: 0 0 6px; font-size: clamp(1.22rem,3vw,1.8rem); }
-.chronicle-shelves {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 8px;
-}
-.chronicle-shelves > button {
-  display: grid;
-  align-content: center;
-  gap: 5px;
-  min-height: clamp(74px,22dvh,150px);
-  padding: 9px;
-  text-align: left;
-  color: #f8e8cc;
-  background: linear-gradient(105deg,#21140bed,#493320cc,#21140bf7),url('./visual-v03/journal/journal-leather-grain.webp') center/cover;
-  border: 1px solid #a88359;
-  box-shadow: inset 4px 0 #bd875f76, inset 0 0 0 3px #24160d, 0 4px 14px #110a07bd;
-}
-.chronicle-shelves strong { font: 700 clamp(1rem,2.5vw,1.55rem) Georgia,serif; }
-.chronicle-shelves span { font-size: .78rem; color: #e5cfaa; }
-.chronicle-shelf-pane {
-  padding: 6px 9px;
-  color: #f4e5cb;
-  background: linear-gradient(#36271cfa,#1d140ef5);
-  border: 1px solid #987246;
-}
-.chronicle-shelf-pane > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.chronicle-shelf-pane :is(h3,p) { margin: 3px 0; }
-.chronicle-shelf-pane button { min-height: 44px; overflow-wrap: anywhere; }
-.chronicle-shelf-pane .book-volume { margin: 2px 0; padding: 2px 4px; }
-.chronicle-shelf-pane .book-volume > summary { font-size: .85rem; }
-.chronicle-deeds-menu { display: flex; gap: 4px; flex-wrap: wrap; }
-.chronicle-deeds-menu [aria-pressed=true] { background: #705133; color: #fff2db; }
-#history .chron-hero { padding: 4px; margin: 3px 0; }
-#history .chron-growth { padding: 5px; margin: 3px 0; }
-.chronicle-reader .chronicle-reader-text {
-  background: linear-gradient(90deg,#9f67362e,transparent 7%,transparent 93%,#9f67362e),
-    #ebd7ad url('./visual-v03/journal/journal-parchment-grain.webp') center / 460px;
-  overflow-wrap: anywhere;
-  overflow-anchor: none;
-}
-.chronicle-reader .book-prose { white-space: pre-wrap; line-height: 1.65; }
-.chronicle-reader .chronicle-reader-nav { margin: 0; padding: 0; }
-.chronicle-reader-nav span { white-space: nowrap; color: #e6c895; }
-@media (orientation:portrait),(max-width:599px) {
-  body.chronicle-active > main > #history { grid-row: 2; }
-}
 .living-chronicle-dialog section { padding: 8px 12px; }
 .living-chronicle-dialog section > div[hidden] { display: none; }
 .living-chronicle-dialog h3,
@@ -60,40 +5,166 @@ body.chronicle-active > main > #history {
 .living-chronicle-dialog textarea { min-height: 0; height: clamp(66px,23dvh,220px); resize: none; }
 .living-chronicle-dialog label { margin-block: 3px; }
 
-#diaryArchive:not([hidden]) + .chronicle-empty-archive { display: none; }
-.chronicle-shelf-pane > header button { flex-shrink: 0; }
-.chronicle-shelf-pane > header h3 { min-width: 0; overflow-wrap: anywhere; }
 
-.chronicle-shelves {
-  gap:clamp(6px,1.4vw,14px);
-  padding:clamp(6px,1.5vw,15px);
-  background:repeating-linear-gradient(4deg,#1b1009e8 0 3px,#2b1a10 4px 6px);
-  border:1px solid #876545;
-  box-shadow:inset 0 6px 12px #110904;
+body.production-hud.chronicle-active > main > #history:not(.hidden) {
+  display:block;
+  min-height:0;
+  margin:0;
+  padding:0;
+  background:transparent;
 }
-#history .chronicle-shelves > button[data-book] {
-  --binding:#4b332a;
-  --cover-edge:#b38d5b;
-  align-content:center;
+body.production-hud:is(.chronicle-active,.bestiary-active) > main {
+  background:linear-gradient(90deg,#14100db5,transparent 58%),linear-gradient(0deg,#130e0a9c,transparent 35%),url('./living-locations-v1/scenes/guild-hall.webp') center/cover no-repeat;
+}
+body.production-hud:is(.chronicle-active,.bestiary-active) > main > .hud-back { display:none; }
+body.production-hud:is(.chronicle-active,.bestiary-active) > main > #pathfinderHud ~ .hud-toggle {
+  background:none;
+  border:0;
+  box-shadow:none;
+  border-radius:0;
+  text-shadow:0 1px 3px #100905;
+  left:var(--hud-safe);
+  bottom:calc(2px + env(safe-area-inset-bottom));
+}
+body.production-hud:is(.chronicle-active,.bestiary-active) > main > #pathfinderHud > [data-tab] > .chronicle-hud-icon {
+  display:block;
+  width:24px;
+  height:24px;
+  flex:0 0 24px;
+  object-fit:contain;
+}
+body:is(.chronicle-active,.bestiary-active) .hud-official-logo {
+  /* Composite the official RGB mark without its dark square. */
+  mix-blend-mode:screen;
+  mask-image:radial-gradient(ellipse closest-side,#000 78%,transparent);
+}
+#history > h2 { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+#history #chronicles {
+  height:100%;
+  background:none;
+  border:0;
+  box-shadow:none;
+  display:grid;
+  place-items:center;
+  padding:calc(34px + env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 3px;
+  min-height:0;
+}
+.chronicle-entry {
+  position:relative;
+  width:min(100%,calc((100dvh - 38px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 2));
+  aspect-ratio:2;
+  container-type:inline-size;
+  background:url('./chronicle-art/open-book.webp') center/contain no-repeat;
+  filter:drop-shadow(0 11px 9px #0e0906ba);
+  color:#332217;
+  color-scheme:light;
+  font-family:Georgia,serif;
+}
+.chronicle-entry :is(.chronicle-shelves,.chronicle-shelf-pane,.chronicle-leaf) {
+  position:absolute;
+  top:15%;
+  height:70%;
+  width:36%;
+  min-width:0;
+  font:clamp(12px,2.1cqw,20px)/1.32 Georgia,serif;
+  display:flex;
+  flex-direction:column;
+  margin:0;
+  padding:0;
+  border:0;
+  box-shadow:none;
+  background:none;
+}
+.chronicle-entry :is(.chronicle-shelves,.chronicle-leaf-left) { left:9%; }
+.chronicle-entry :is(.chronicle-shelf-pane,.chronicle-leaf-right) { left:55%; }
+.chronicle-entry :is(.chronicle-reading > .chronicle-shelves,.chronicle-reading > .chronicle-shelf-pane) { visibility:hidden; }
+.chronicle-entry h3 {
+  flex:none;
+  margin:0 0 .25em;
+  color:#472b1b;
+  font:normal clamp(17px,3.8cqw,39px)/1.04 Georgia,serif;
+  overflow-wrap:anywhere;
+}
+.chronicle-entry small {
+  color:#352218;
+  font-size:clamp(9px,1.45cqw,14px);
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  flex:none;
+}
+body.production-hud #history #chronicles .chronicle-entry button {
+  min-height:30px;
+  min-width:0;
+  padding:1px 3px;
+  background:none;
+  box-shadow:none;
+  border:0;
+  border-radius:0;
+  color:#40241b;
+  font:inherit;
+  text-align:start;
+  text-shadow:none;
+  margin:0;
+}
+#history .chronicle-entry button:focus-visible { outline:2px solid #874b42; }
+body.production-hud #history #chronicles .chronicle-entry .chronicle-shelves > button { border-bottom:1px solid #77573355; }
+body.production-hud #history #chronicles .chronicle-shelves [aria-current] { color:#4a2019; font-weight:bold; }
+#history .chronicle-entry :is(.chapter,.book-chapter,.chronicle-reader-back) { text-decoration:underline; text-underline-offset:.2em; }
+#history .chronicle-entry button:disabled { opacity:.42; }
+.chronicle-shelf-content { min-height:0; overflow:auto; overscroll-behavior:contain; }
+/* Legacy Chronicle nodes can contain cards, folds and drawn ornaments.
+   Give them the same ink-only treatment throughout the book. */
+#history #chronicles .chronicle-entry :where(section,article,details,summary,.chron-hero,.chron-growth,.chron-fold,.view-page-content,.view-page-controls) {
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  outline-offset:2px;
+  text-shadow:none;
+  color:inherit;
+}
+#history #chronicles .chronicle-entry :where(section,article,details,summary,button)::before,
+#history #chronicles .chronicle-entry :where(section,article,details,summary,button)::after { content:none; }
+#history #chronicles .chronicle-entry :is(.book-volume[open],.chronicle-cycle) {
+  margin:0;
+  padding:0;
+  border:0;
+}
+#history #chronicles .chronicle-entry :is(.muted,.gold,.chron-kicker,.chron-period) { color:#352218; }
+#history #chronicles .chronicle-entry :is(.chronicle-ink-link,.chronicle-cycle > summary) {
+  color:#4a2019;
+  text-decoration:underline;
+  text-underline-offset:.2em;
+}
+#history #chronicles .chronicle-entry .chronicle-cycle > summary { cursor:pointer; padding:4px 3px; }
+.chronicle-shelf-content .book-volume > summary { display:none; }
+.chronicle-shelf-content .book-volume .muted,
+.chronicle-shelf-content > .muted { color:#352218; }
+.chronicle-shelf-content p { margin:.25em 0; font-size:.86em; }
+#history .chronicle-shelf-content :is(.book-contents,.book-contents .view-page-content) { padding:0; margin:0; }
+.chronicle-deeds-menu { display:flex; flex-wrap:wrap; gap:0 8px; }
+#history .chronicle-deeds-menu [aria-pressed=true] { font-weight:bold; }
+#diaryArchive:not([hidden]) + .chronicle-empty-archive { display:none; }
+.chronicle-reader { position:absolute; inset:0; padding:0; margin:0; background:none; border:0; box-shadow:none; }
+.chronicle-entry .chronicle-leaf { height:73%; }
+#history .chronicle-leaf-text { flex:1 1 0; min-height:0; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit; font:inherit; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; }
+#history .chronicle-leaf-right .chronicle-leaf-text { margin-top:1.55em; margin-bottom:30px; }
+body.production-hud #history #chronicles .chronicle-entry .chronicle-reader-back { flex:none; align-self:center; min-height:44px; }
+body.production-hud #history #chronicles .chronicle-entry .chronicle-turn {
+  position:absolute;
+  bottom:10%;
+  min-width:44px;
+  min-height:44px;
   text-align:center;
-  min-height:clamp(88px,28dvh,198px);
-  padding:8px 12px 8px 16px;
-  background:linear-gradient(90deg,#110a07ac 0 5%,transparent 8%),
-    linear-gradient(125deg,var(--binding),#151015d9),url('./visual-v03/journal/journal-leather-grain.webp') center/cover;
-  border:1px solid var(--cover-edge);
-  box-shadow:inset 0 0 0 4px #140b0aa8, inset 6px 0 0 #a77a5046, 0 5px 9px #090504;
+  font:700 1.4rem/1 system-ui,sans-serif;
+  color:#371b12;
+  text-shadow:0 0 3px #f7d8a4;
 }
-.chronicle-shelves > [data-book=world] { --binding:#403751; --cover-edge:#b1a098; }
-.chronicle-shelves > [data-book=personal] { --binding:#642e2b; --cover-edge:#bc8f67; }
-.chronicle-shelves > [data-book=deeds] { --binding:#3c4b36; --cover-edge:#a8a371; }
-.chronicle-shelves > [data-book=archive] { --binding:#655035; --cover-edge:#b29360; }
-#history .chronicle-shelves > button[data-book] .chronicle-cover-mark {
-  color:var(--cover-edge); font:clamp(1rem,4vh,2rem)/1 Georgia,serif;
+.chronicle-prev { left:6%; }
+.chronicle-next { right:6%; }
+.chronicle-progress { position:absolute; right:22%; bottom:13%; font-size:clamp(10px,1.8cqw,15px); }
+.hud-brand .hud-official-logo { width:42px; height:36px; object-fit:contain; margin:0; }
+#landscape-required { display:none; }
+@media (orientation:portrait) {
+  body > :not(#landscape-required):not(script) { display:none!important; }
+  #landscape-required { display:grid; min-height:100dvh; place-content:center; padding:24px; text-align:center; }
 }
-#history .chronicle-shelves > button[data-book] > strong {
-  font-size:clamp(.93rem,2.2vw,1.48rem); overflow-wrap:anywhere;
-}
-#history .chronicle-shelves > button[data-book] > span:last-child { font-size:.72rem; }
-#history .chronicle-shelves > button[data-book]:focus-visible { outline:2px solid #e4bb75; }
-.chronicle-shelf-pane .book-contents .view-page-content { display:grid; gap:4px; }
-.chronicle-shelf-pane .book-volume > summary { font:700 .88rem Georgia,serif; }

@@ -1,7 +1,7 @@
 import {playerPageSize,viewPages} from './view-pages-921.js';
 import {replacePortrait, visualIcon} from './visual-assets-v01.js';
 import {activeOrigin,consultationToken,openServerSettings} from './server-921.js';
-import {responseEditor,consultationTabs,setupScene,heading as sceneHeading,speech,quickReplies,chapterButton,personas} from './living-characters-921.js';
+import {responseEditor,consultationTabs,setupScene,openConsultationScene,heading as sceneHeading,speech,quickReplies,chapterButton,personas} from './living-characters-921.js';
 // PF_KAEL_CONTRACT_ENGINE_1
 import {offerKaelContracts,readKaelMemory,writeKaelMemory,kaelHistory,kaelProfileDraft,kaelVisitOffer,settleKaelVisit,latestApprovedChapter,recoverDialogueArchive} from './app-921.js';
 import {stats} from './core-921.js';
@@ -87,7 +87,7 @@ import {contractXP} from './kael-contracts.js';
     refreshPreview();showPrice();retry.hidden=!pending;
     if(pending)status.textContent='Odpowiedź czeka na ponowienie zapisu bez API.';
     composer.hidden=false;greeting.hidden=false;next.hidden=true;
-    chapter.disabled=!latestApprovedChapter();dialog.showModal();
+    chapter.disabled=!latestApprovedChapter();openConsultationScene(dialog,'kael');
     vaultBusy=true;send.disabled=true;
     try{const value=await consultationToken(cap,origin);if(o===opening)token=value;}
     catch{status.textContent='Autoryzacja jest dostępna w ustawieniach Dev.';}

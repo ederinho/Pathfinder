@@ -210,3 +210,63 @@ body.production-hud > main > #settingsDialog {
   font-size: .84rem;
 }
 #cinematicAISettings .consultation-editor [role=status] { margin-top: 5px; }
+
+#settingsDialog .settings-categories,
+#settingsDialog .settings-pages {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scroll-padding-block:6px;
+}
+#settingsDialog .settings-pages { display:block; }
+#settingsDialog .settings-categories button {
+  flex:none;
+  min-height:44px;
+  overflow-wrap:break-word;
+}
+#settingsDialog .settings-categories button[aria-pressed=true] {
+  box-shadow:inset 2px 0 #e0bb7e;
+  font-weight:700;
+}
+#settingsDialog :is(button,input,textarea):focus-visible {
+  outline:2px solid #e0bb7e;
+  outline-offset:-2px;
+}
+#settingsDialog .settings-leaf {
+  color:#efe5d0;
+  background:#221a15;
+}
+#settingsDialog .settings-leaf button,
+#settingsDialog .settings-category-back { min-height:44px; }
+#settingsDialog .settings-category-back { margin-inline-start:auto; }
+@media (orientation:portrait), (max-width:599px) {
+  #settingsDialog .settings-shell { grid-template-columns:minmax(0,1fr); }
+  #settingsDialog .settings-pages,#settingsDialog .settings-pager { grid-column:1; }
+  #settingsDialog .settings-title { padding-inline-end:110px; gap:4px 12px; }
+  #settingsDialog .settings-audio-row { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Keep all seven 44px category targets visible on the compact landscape shell. */
+@media (orientation:landscape) and (max-height:380px) {
+  #settingsDialog .settings-shell { padding-block:4px; row-gap:3px; }
+  #settingsDialog .settings-title { min-height:30px; }
+  #settingsDialog .settings-title h2 { font-size:1.32rem; }
+}
+#settingsDialog .settings-pager button { min-height:44px; }
+#settingsDialog .settings-category-title { color:#e4cca4; }
+body.production-hud > main > #settingsDialog.settings-editing-compact {
+  max-height:var(--settings-visible-height,100%);
+}
+#settingsDialog.settings-editing-compact .settings-shell {
+  grid-template-columns:minmax(0,1fr);
+}
+#settingsDialog.settings-editing-compact .settings-categories { display:none; }
+#settingsDialog.settings-editing-compact :is(.settings-leaf,.settings-memory) { gap:4px; }
+#settingsDialog.settings-editing-compact .settings-leaf { padding-block:4px; }
+#settingsDialog.settings-editing-compact .settings-memory textarea { min-height:56px; }
+#settingsDialog.settings-editing-compact :is(.settings-pages,.settings-pager) { grid-column:1; }
+dialog.settings-backup-password[open] {
+  max-height:var(--backup-visible-height,calc(100dvh - 16px));
+  overflow:auto;
+  overscroll-behavior:contain;
+}

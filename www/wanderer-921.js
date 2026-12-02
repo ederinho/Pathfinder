@@ -56,19 +56,19 @@ function pane(el,title) {
  root.append(el('h3',title));
  return root;
 }
-export function drawAttributeSheet(root,{el,action,glyph,bar,values,log,talents}) {
+export function drawAttributeSheet(root,{el,action,glyph,bar,values,log,talents,onSelect}) {
  function draw(focus=false){
   root.replaceChildren();
   if(selectedAttribute===null){
    const cards=stats.map((name,index)=>{
-    const button=action('',()=>{selectedAttribute=index;draw(true);},'wanderer-attribute');
+    const button=action('',()=>{selectedAttribute=index;onSelect();draw(true);},'wanderer-attribute');
     button.append(glyph(index),el('span',name),el('strong',String(levelAt(values[index]))));
     button.dataset.attribute=String(index);
     return button;
    });
    const list=el('div',undefined,'wanderer-attributes');
    root.append(list);
-   pager(list,cards,()=>innerWidth>innerHeight?6:4,attributeIndex);
+   pager(list,cards,()=>innerWidth>innerHeight?12:4,attributeIndex);
    if(focus)list.querySelector('button')?.focus();
    return;
   }
@@ -90,6 +90,11 @@ export function drawAttributeSheet(root,{el,action,glyph,bar,values,log,talents}
   if(focus)back.focus();
  }
  draw();
+ return ()=>{
+  if(selectedAttribute===null)return;
+  selectedAttribute=null;
+  draw();
+ };
 }
 
 export function drawProgress(root,{el,action,exp,bar,log,campaigns,awards,reports,links}){

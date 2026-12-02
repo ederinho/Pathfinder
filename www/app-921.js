@@ -1,3 +1,4 @@
+import {hybridPortrait} from './hybrid-character-921.js';
 import {drawAttributeSheet,drawInventory,drawProgress,rankAt,recordAdvance} from './wanderer-921.js';
 import {openCreator,discardCreatorDraft} from './creator-921.js';
 import {mountChronicler,discardBiographyDraft} from './chronicler-ui-921.js';
@@ -13,7 +14,7 @@ import {showAuthoredCampaign} from './authored-campaign-ui-921.js';
 import {sceneArtwork} from './awakening-art-921.js';
 import {applyStaticArtwork, attributeIcon, visualIcon} from './visual-assets-v01.js';
 import {questRecord,deedRecord} from './living-chronicle-921.js';
-import {openReader,renderBook,startCycle,saveBookChapter,cycle} from './book-921.js';
+import {openReader,renderBook,startCycle,saveBookChapter,cycle,narrativeDay} from './book-921.js';
 import {normalizeBeyond,chapterStep,weeklyOffers,acceptWeekly,addGoal,setGoalStep,removeGoal,relationship} from './beyond-921.js';
 import {playRewardChime as chime} from './living-audio-921.js';
 import {normalizeStory,storyStep,noteEncounter} from './story-921.js';
@@ -36,7 +37,18 @@ let data={quests:[],log:[],profile:cleanProfile()}, editing=null, restoring=fals
 try{data=await openArchive()}catch(e){
  $('splash')?.remove();document.querySelector('main').style.display='none';let panel=el('section');panel.style.margin='20px';panel.append(el('h2','Nie można otworzyć archiwum'),el('p','Nie nadpisano istniejących danych. '+e.message),action('Spróbuj ponownie',()=>location.reload()));let label=el('label','Przywróć kopię, jeśli archiwum jest puste'),input=el('input');input.type='file';input.accept='.json,application/json';label.append(input);panel.append(label);document.body.append(panel);input.onchange=async()=>{input.disabled=true;try{let f=input.files[0];if(!f)return;if(f.size>14000000)throw Error('size');let raw=JSON.parse(await f.text());if(raw?.schema===backupSchema){let password=await backupPassword(false);if(password===null)return;raw=await decryptBackup(raw,password)}else if(f.size>backupLimit)throw Error('size');let d=validateBackup(raw);if(confirm('Przywrócić kopię do pustego archiwum?')){await recoverMissingArchive(d);location.reload()}}catch(err){alert('Nie przywrócono kopii. '+err.message)}finally{input.disabled=false;input.value=''}};throw e;
 }
-function persist(next){let task=queueArchive(next);task.catch(()=>{});return task}
+function hudValues(state){return {gold:wallet(state).gold,day:narrativeDay(state)};}
+function showHudValues(values){
+ $('hudGold').textContent=String(values.gold);
+ $('hudDay').parentElement.hidden=values.day===null;
+ $('hudDay').textContent=values.day??'';
+}
+function persist(next){
+ const values=hudValues(next);
+ const task=queueArchive(next);
+ task.then(()=>showHudValues(values),()=>{});
+ return task;
+}
 function save(){persist(data)}
 watchArchive(({pending,failure})=>{let p=$('archiveStatus');p.textContent=failure?'Błąd zapisu: '+failure.message+' Wyeksportuj kopię przed zamknięciem.':pending?'Zapisywanie w archiwum…':'Zapis lokalny · IndexedDB';p.classList.toggle('gold',!!failure);p.closest('.archive-footer').classList.toggle('archive-ok',!pending&&!failure);$('archiveRetry').hidden=!failure||!!failure.conflict||!!pending;});
 $('archiveRetry').onclick=()=>save();
@@ -61,13 +73,11 @@ function render(){
 // Prevent WebView long-press and drag behavior on game scenery, not on editable controls.
 document.addEventListener('contextmenu',e=>{if(e.target instanceof Element&&!e.target.closest('input,textarea,[contenteditable=true],.selectable,a'))e.preventDefault()});
 document.addEventListener('dragstart',e=>{if(e.target instanceof Element&&e.target.closest('img,svg'))e.preventDefault()});
-$('bestiaryCampaigns').onclick=()=>{document.querySelector('nav [data-tab=journal]').click();setJournalView('campaigns')};
 const chroniclerScene=$('chronicler');
 chroniclerScene.classList.add('lc-scene');
 chroniclerScene.prepend(sceneArtwork('archive','edran'));
 $('merchantWorldEntry').onclick=openMerchant;
 $('toggleOffers').onclick=()=>{
-  boardPage.page=0;
   $('guildBoardStatus').textContent='';
   renderBoard();
   $('guildBoard').showModal();
@@ -109,16 +119,17 @@ function renderBestiary(){
  }
 }
 function reports(){return data.reports||(data.reports=[])}
-function showReport(){let root=$('reportResult');root.replaceChildren();$('reportInput').hidden=false;try{let r=parseReport($('reportText').value);let narrative=el('article',undefined,'report-narrative');narrative.append(el('small','KRONIKA · OPOWIEŚĆ','gold'),el('h2','Rozdział wędrowca'));const prose=el('div');narrative.append(prose);viewPages(prose,textPages(r.story,180).map(part=>el('p',part,'story')),1);const edit=action('Zmień raport',()=>{$('reportInput').hidden=false;root.replaceChildren();$('chronicler').scrollTop=0});const panels=[narrative,el('p','Nie dodawaj ponownie aktywności już rozliczonych w dzienniku. Anonimizuj dane innych osób przed przekazaniem tekstu do AI.')];let world=[];for(let [items,campaign] of [[r.beasts,false],[r.campaigns,true]])for(let item of items){let label=el('label'),check=el('input');check.type='checkbox';check.checked=true;check.style.width='auto';label.append(check,document.createTextNode(' '+(campaign?'Kampania: ':'Bestiariusz: ')+item.name+' · '+item.status));panels.push(label,...textPages(item.description,180).map(part=>el('p',part,'muted')));world.push({item,campaign,check})}let rows=[];for(let a of r.activities){let box=el('section'),check=el('input'),xp=el('input'),label=el('label');check.type='checkbox';check.checked=!data.log.some(l=>day(l.time)===day()&&canonical(l.name)===canonical(a.name));check.style.width='auto';label.append(check,document.createTextNode(' '+a.name+(check.checked?'':' · możliwy duplikat')));xp.type='number';xp.min=1;xp.max=1000;xp.value=a.xp;box.append(label,el('small',a.indices.map(i=>stats[i]).join(' · ')),xp);panels.push(box);rows.push({a,check,xp})}let total=el('p',undefined,'gold');let update=()=>{let sum=rows.filter(x=>x.check.checked).reduce((n,x)=>n+(Number.isInteger(+x.xp.value)&&+x.xp.value>0&&+x.xp.value<=1000?+x.xp.value:0),0);total.textContent='Nagroda: '+sum+' EXP · po długu: '+Math.max(0,sum-debt())+' EXP'};rows.forEach(x=>{x.check.onchange=update;x.xp.oninput=update});update();const reportPages=el('div');root.append(reportPages,edit,total,action('Zapisz w kronice i odbierz EXP',async()=>{if(restoring)return;try{parseReport($('reportText').value);let selected=rows.filter(x=>x.check.checked);if((!selected.length&&!world.some(w=>w.check.checked)&&!r.story.trim())||selected.some(x=>!Number.isInteger(+x.xp.value)||+x.xp.value<1||+x.xp.value>1000))throw Error('Wybierz aktywności i popraw EXP.');if(!confirm('Zatwierdzić raport?'))return;settleExpired();let before=progressSnapshot(),remaining=debt(),earned=0,time=Date.now(),next=JSON.parse(JSON.stringify(data));selected.forEach((x,i)=>{let gross=+x.xp.value,withheld=Math.min(remaining,gross);remaining-=withheld;earned+=gross-withheld;next.log.push({id:'report:'+r.id+':'+i,name:x.a.name,stat:x.a.indices[0],extra:x.a.indices.slice(1),xp:gross-withheld,withheld,time})});for(let w of world.filter(w=>w.check.checked)){let previous=w.campaign?next.campaigns?.find(c=>c.id===w.item.id)?.status:null;mergeWorld(next,w.item,w.campaign,time);if(w.campaign&&previous!=='completed'&&w.item.status==='completed')rewardCampaign(next,w.item,time)}(next.reports||(next.reports=[])).push({id:r.id,story:r.story,time});restoring=true;try{await flushArchive();await persist(next);data=next;}finally{restoring=false;}normalizeOrigins(data);$('reportText').value='';$('reportInput').hidden=false;root.replaceChildren();$('chronicler').close();render();announce(before,earned)}catch(e){alert(e.message)}},'primary'));viewPages(reportPages,panels,1);$('reportInput').hidden=true;$('chronicler').scrollTop=0}catch(e){$('reportInput').hidden=false;root.append(el('p',e.message,'muted'))}}
-$('storyPrompt').onclick=async()=>{let msg='Stwórz raport JSON zgodny z pathfinder-report-v1 na podstawie wydarzeń, które opiszę poniżej. Napisz rozbudowaną, klimatyczną opowieść dark fantasy w trzeciej osobie (około 400–650 słów, maksymalnie 8000 znaków), w kilku akapitach oddzielonych pustym wierszem. Nie dopisuj faktycznych zdarzeń ani danych osobowych. Następnie activities z nazwą czynności (name), xp (1–1000), stats (polskie nazwy: '+stats.join(', ')+'). Nie naliczaj ponownie nagród za wcześniej wykonane zadania. Opcjonalnie beasts: id, name, description, threat (1–5), status (active/retreat/defeated), abilities, weaknesses, note, opcjonalnie rarity (common/rare/elite/legendary/boss), campaignId (ID istniejącej kampanii lub pusty). Przy kolejnych spotkaniach użyj dokładnie tego samego id stworzenia, aktualizuj zagrożenie i status tylko na podstawie wydarzeń, zachowaj znane słabości; kampanie: id, name, description, status (active/completed/paused), note, steps [{name,done}]. W razie braku zmian użyj pustych tablic. Zachowaj fikcyjne archetypy, bez danych innych osób. Zwróć wyłącznie JSON z schema, unikalnym id, story, activities, beasts, campaigns.\nMoje wydarzenia:\n';try{await navigator.clipboard.writeText(msg);$('storyPromptStatus').textContent='Skopiowano. Wklej do ChatGPT i opisz wydarzenia bez danych poufnych.'}catch{$('storyPromptStatus').textContent='Nie udało się skopiować polecenia.'}};$('chroniclerOpen').onclick=()=>$('chronicler').showModal();$('chroniclerClose').onclick=()=>$('chronicler').close();$('reportPreview').onclick=showReport;$('reportText').oninput=()=>$('reportResult').replaceChildren();$('reportFile').onchange=async()=>{try{let f=$('reportFile').files[0];if(!f)return;if(f.size>100000)throw Error('Raport jest za duży.');$('reportText').value=await f.text();showReport()}catch(e){alert(e.message)}finally{$('reportFile').value=''}};
+function showReport(){let root=$('reportResult');root.replaceChildren();$('reportInput').hidden=false;try{let r=parseReport($('reportText').value);let narrative=el('article',undefined,'report-narrative');narrative.append(el('small','KRONIKA · OPOWIEŚĆ','gold'),el('h2','Rozdział wędrowca'));const prose=el('div');narrative.append(prose);viewPages(prose,textPages(r.story,180).map(part=>el('p',part,'story')),1);const edit=action('Zmień raport',()=>{$('reportInput').hidden=false;root.replaceChildren();$('chronicler').scrollTop=0});const panels=[narrative,el('p','Nie dodawaj ponownie aktywności już rozliczonych w dzienniku. Anonimizuj dane innych osób przed przekazaniem tekstu do AI.')];let world=[];for(let [items,campaign] of [[r.campaigns,true]])for(let item of items){let label=el('label'),check=el('input');check.type='checkbox';check.checked=true;check.style.width='auto';label.append(check,document.createTextNode(' '+(campaign?'Kampania: ':'Bestiariusz: ')+item.name+' · '+item.status));panels.push(label,...textPages(item.description,180).map(part=>el('p',part,'muted')));world.push({item,campaign,check})}let rows=[];for(let a of r.activities){let box=el('section'),check=el('input'),xp=el('input'),label=el('label');check.type='checkbox';check.checked=!data.log.some(l=>day(l.time)===day()&&canonical(l.name)===canonical(a.name));check.style.width='auto';label.append(check,document.createTextNode(' '+a.name+(check.checked?'':' · możliwy duplikat')));xp.type='number';xp.min=1;xp.max=1000;xp.value=a.xp;box.append(label,el('small',a.indices.map(i=>stats[i]).join(' · ')),xp);panels.push(box);rows.push({a,check,xp})}let total=el('p',undefined,'gold');let update=()=>{let sum=rows.filter(x=>x.check.checked).reduce((n,x)=>n+(Number.isInteger(+x.xp.value)&&+x.xp.value>0&&+x.xp.value<=1000?+x.xp.value:0),0);total.textContent='Nagroda: '+sum+' EXP · po długu: '+Math.max(0,sum-debt())+' EXP'};rows.forEach(x=>{x.check.onchange=update;x.xp.oninput=update});update();const reportPages=el('div');root.append(reportPages,edit,total,action('Zapisz w kronice i odbierz EXP',async()=>{if(restoring)return;try{parseReport($('reportText').value);let selected=rows.filter(x=>x.check.checked);if((!selected.length&&!world.some(w=>w.check.checked)&&!r.story.trim())||selected.some(x=>!Number.isInteger(+x.xp.value)||+x.xp.value<1||+x.xp.value>1000))throw Error('Wybierz aktywności i popraw EXP.');if(!confirm('Zatwierdzić raport?'))return;settleExpired();let before=progressSnapshot(),remaining=debt(),earned=0,time=Date.now(),next=JSON.parse(JSON.stringify(data));selected.forEach((x,i)=>{let gross=+x.xp.value,withheld=Math.min(remaining,gross);remaining-=withheld;earned+=gross-withheld;next.log.push({id:'report:'+r.id+':'+i,name:x.a.name,stat:x.a.indices[0],extra:x.a.indices.slice(1),xp:gross-withheld,withheld,time})});for(let w of world.filter(w=>w.check.checked)){let previous=w.campaign?next.campaigns?.find(c=>c.id===w.item.id)?.status:null;mergeWorld(next,w.item,w.campaign,time);if(w.campaign&&previous!=='completed'&&w.item.status==='completed')rewardCampaign(next,w.item,time)}(next.reports||(next.reports=[])).push({id:r.id,story:r.story,time});restoring=true;try{await flushArchive();await persist(next);data=next;}finally{restoring=false;}normalizeOrigins(data);$('reportText').value='';$('reportInput').hidden=false;root.replaceChildren();$('chronicler').close();render();announce(before,earned)}catch(e){alert(e.message)}},'primary'));viewPages(reportPages,panels,1);$('reportInput').hidden=true;$('chronicler').scrollTop=0}catch(e){$('reportInput').hidden=false;root.append(el('p',e.message,'muted'))}}
+$('storyPrompt').onclick=async()=>{let msg='Stwórz raport JSON zgodny z pathfinder-report-v1 na podstawie wydarzeń, które opiszę poniżej. Napisz rozbudowaną, klimatyczną opowieść dark fantasy w trzeciej osobie (około 400–650 słów, maksymalnie 8000 znaków), w kilku akapitach oddzielonych pustym wierszem. Nie dopisuj faktycznych zdarzeń ani danych osobowych. Następnie activities z nazwą czynności (name), xp (1–1000), stats (polskie nazwy: '+stats.join(', ')+'). Nie naliczaj ponownie nagród za wcześniej wykonane zadania. Opcjonalnie kampanie: id, name, description, status (active/completed/paused), note, steps [{name,done}]. W razie braku zmian użyj pustych tablic. Zachowaj fikcyjne archetypy, bez danych innych osób. Zwróć wyłącznie JSON z schema, unikalnym id, story, activities, campaigns.\nMoje wydarzenia:\n';try{await navigator.clipboard.writeText(msg);$('storyPromptStatus').textContent='Skopiowano. Wklej do ChatGPT i opisz wydarzenia bez danych poufnych.'}catch{$('storyPromptStatus').textContent='Nie udało się skopiować polecenia.'}};$('chroniclerOpen').onclick=()=>$('chronicler').showModal();$('chroniclerClose').onclick=()=>$('chronicler').close();$('reportPreview').onclick=showReport;$('reportText').oninput=()=>$('reportResult').replaceChildren();$('reportFile').onchange=async()=>{try{let f=$('reportFile').files[0];if(!f)return;if(f.size>100000)throw Error('Raport jest za duży.');$('reportText').value=await f.text();showReport()}catch(e){alert(e.message)}finally{$('reportFile').value=''}};
 function clearForm(){editing=null;$('honorLabel').hidden=true;$('form').reset();$('dateLabel').hidden=true;$('template').value='';$('submit').textContent='Dodaj zadanie';$('cancel').hidden=true;for(let c of $('extras').querySelectorAll('input'))c.checked=false}
 function editQuest(q){editing=q.id;$('name').value=q.name;$('stat').value=q.stat;$('type').value=q.type;$('honorLabel').hidden=q.type!=='contract';$('honor').value='day';$('dateLabel').hidden=true;$('xp').value=q.xp;$('steps').value=q.steps.map(s=>s.name).join('\n');for(let c of $('extras').querySelectorAll('input'))c.checked=q.extra.includes(+c.value);$('submit').textContent='Zapisz zmiany';$('cancel').hidden=false;if(!$('editor').open)$('editor').showModal()}
-stats.forEach((s,i)=>{ $('stat').add(new Option(s,i));let l=el('label'),c=el('input');c.type='checkbox';c.value=i;c.style.width='auto';l.append(c,document.createTextNode(' '+s));$('extras').append(l)});templates.forEach((t,i)=>$('template').add(new Option(t[0],i)));$('template').onchange=()=>{if($('template').value==='')return;let t=templates[+$('template').value];$('name').value=t[0];$('stat').value=t[1];$('difficulty').value=t[2];$('xp').value=t[2]};$('difficulty').onchange=()=>{$('xp').value=$('difficulty').value};$('cancel').onclick=()=>{clearForm();$('editor').close()};$('form').onsubmit=e=>{e.preventDefault();let n=$('name').value.trim();if(!n)return;let old=data.quests.find(q=>q.id===editing),stat=+$('stat').value,type=$('type').value;if(!Number.isInteger(+$('xp').value)||+$('xp').value<1||+$('xp').value>1000){alert('EXP musi być liczbą całkowitą od 1 do 1000.');return}if(old&&old.type!==type&&data.log.some(l=>l.id===old.id)){alert('Nie można zmienić rodzaju zadania po zdobyciu EXP. Utwórz nowe zadanie.');return}let deadline=type==='contract'?(old?.type==='contract'?old.deadline:chosenDeadline()):null;if(type==='contract'&&!(old?.type==='contract')&&(!Number.isFinite(deadline)||deadline<=Date.now())){alert('Wybierz przyszły termin.');return}let q={story:old?.story||'',id:old?.id||Date.now().toString(36)+Math.random().toString(36).slice(2),name:n,stat,type,xp:+$('xp').value,extra:[...$('extras').querySelectorAll('input:checked')].map(c=>+c.value).filter(i=>i!==stat),steps:$('steps').value.split('\n').map(x=>x.trim()).filter(Boolean).map(name=>({name,done:old?.steps.some(s=>s.name===name&&s.done)||false})),stepDay:day(),deadline};if(old)data.quests[data.quests.indexOf(old)]=q;else data.quests.push(q);save();clearForm();$('editor').close();render()};document.querySelectorAll('nav [data-tab], #settingsOpen').forEach(b=>b.onclick=()=>{['journal','character','history','bestiary','world','settingsDialog'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));$(b.dataset.tab).scrollTop=0;window.scrollTo(0,0)});document.querySelector('nav button').classList.add('active');function validPortrait(f){return ['image/jpeg','image/png','image/webp'].includes(f.type)&&f.size>0&&f.size<=15000000}
-function backupPassword(repeat){return new Promise(resolve=>{let dialog=el('dialog'),form=el('form'),a=el('input'),b=el('input');a.type=b.type='password';a.autocomplete=b.autocomplete=repeat?'new-password':'current-password';a.required=true;let label=el('label','Hasło kopii');label.append(a);form.append(label);if(repeat){let l=el('label','Powtórz hasło (min. 12 znaków)');b.required=true;l.append(b);form.append(l)}let ok=el('button','Zatwierdź'),cancel=el('button','Anuluj');cancel.type='button';form.append(ok,cancel);dialog.append(form);document.body.append(dialog);let result=null;form.onsubmit=e=>{e.preventDefault();if(repeat&&(a.value.length<12||a.value!==b.value)){alert('Hasła muszą być identyczne i mieć minimum 12 znaków.');return}result=a.value;dialog.close()};cancel.onclick=()=>dialog.close();dialog.onclose=()=>{a.value=b.value='';dialog.remove();resolve(result)};dialog.showModal()})}
+stats.forEach((s,i)=>{ $('stat').add(new Option(s,i));let l=el('label'),c=el('input');c.type='checkbox';c.value=i;c.style.width='auto';l.append(c,document.createTextNode(' '+s));$('extras').append(l)});templates.forEach((t,i)=>$('template').add(new Option(t[0],i)));$('template').onchange=()=>{if($('template').value==='')return;let t=templates[+$('template').value];$('name').value=t[0];$('stat').value=t[1];$('difficulty').value=t[2];$('xp').value=t[2]};$('difficulty').onchange=()=>{$('xp').value=$('difficulty').value};$('cancel').onclick=()=>{clearForm();$('editor').close()};$('form').onsubmit=e=>{e.preventDefault();let n=$('name').value.trim();if(!n)return;let old=data.quests.find(q=>q.id===editing),stat=+$('stat').value,type=$('type').value;if(!Number.isInteger(+$('xp').value)||+$('xp').value<1||+$('xp').value>1000){alert('EXP musi być liczbą całkowitą od 1 do 1000.');return}if(old&&old.type!==type&&data.log.some(l=>l.id===old.id)){alert('Nie można zmienić rodzaju zadania po zdobyciu EXP. Utwórz nowe zadanie.');return}let deadline=type==='contract'?(old?.type==='contract'?old.deadline:chosenDeadline()):null;if(type==='contract'&&!(old?.type==='contract')&&(!Number.isFinite(deadline)||deadline<=Date.now())){alert('Wybierz przyszły termin.');return}let q={story:old?.story||'',id:old?.id||Date.now().toString(36)+Math.random().toString(36).slice(2),name:n,stat,type,xp:+$('xp').value,extra:[...$('extras').querySelectorAll('input:checked')].map(c=>+c.value).filter(i=>i!==stat),steps:$('steps').value.split('\n').map(x=>x.trim()).filter(Boolean).map(name=>({name,done:old?.steps.some(s=>s.name===name&&s.done)||false})),stepDay:day(),deadline};if(old)data.quests[data.quests.indexOf(old)]=q;else data.quests.push(q);save();clearForm();$('editor').close();render()};document.querySelectorAll('nav [data-tab], #settingsOpen').forEach(b=>b.onclick=()=>{['journal','character','history','bestiary','world','settingsDialog'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));document.querySelectorAll('nav [data-tab]').forEach(x=>{x.classList.toggle('active',x===b);if(x===b)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});$(b.dataset.tab).scrollTop=0;window.scrollTo(0,0)});document.querySelector('nav button').classList.add('active');function validPortrait(f){return ['image/jpeg','image/png','image/webp'].includes(f.type)&&f.size>0&&f.size<=15000000}
+function backupPassword(repeat){return new Promise(resolve=>{let dialog=el('dialog'),form=el('form'),a=el('input'),b=el('input');dialog.className='settings-backup-password';a.type=b.type='password';a.autocomplete=b.autocomplete=repeat?'new-password':'current-password';a.required=true;let label=el('label','Hasło kopii');label.append(a);form.append(label);if(repeat){let l=el('label','Powtórz hasło (min. 12 znaków)');b.required=true;l.append(b);form.append(l)}let ok=el('button','Zatwierdź'),cancel=el('button','Anuluj');cancel.type='button';form.append(ok,cancel);dialog.append(form);document.body.append(dialog);let result=null;form.onsubmit=e=>{e.preventDefault();if(repeat&&(a.value.length<12||a.value!==b.value)){alert('Hasła muszą być identyczne i mieć minimum 12 znaków.');return}result=a.value;dialog.close()};cancel.onclick=()=>dialog.close();dialog.onclose=()=>{a.value=b.value='';dialog.remove();resolve(result)};dialog.showModal()})}
 // PF_ANDROID_BACKUP_FIX_1
 function backupErrorLabel(e){let name=typeof e?.name==='string'?e.name:'Error';if(!/^[A-Za-z]{1,50}$/.test(name))name='Error';let code=['size','base64','format'].includes(e?.message)?' / '+e.message:'';return name+code}
 $('export').onclick=async()=>{let button=$('export');button.disabled=true;let stage='hasło';try{let password=await backupPassword(true);if(password===null)return;stage='szyfrowanie';let encrypted=await encryptBackup(data,password),text=JSON.stringify(encrypted);if(window.Capacitor?.isNativePlatform?.()){stage='moduły Android';let {Filesystem,Share}=window.Capacitor.Plugins||{};if(!Filesystem?.writeFile||!Share?.share)throw Error('Native plugins unavailable');stage='zapis pliku';let name='pathfinder-backup-'+Date.now()+'.json';let result=await Filesystem.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});stage='udostępnianie pliku';await Share.share({files:[result.uri],dialogTitle:'Zachowaj zaszyfrowaną kopię Pathfinder'});}else{stage='pobieranie';let u=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=el('a');a.href=u;a.download='pathfinder-backup-encrypted.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}}catch(e){alert('Eksport: '+stage+' / '+backupErrorLabel(e)+'. Zapis gry nie został zmieniony.')}finally{button.disabled=false}};
-$('import').onchange=async()=>{let input=$('import');input.disabled=true;let stage='wybór pliku';try{let f=input.files[0];if(!f)return;stage='rozmiar pliku';if(f.size>14000000)throw Error('size');stage='odczyt pliku';let text=await f.text();stage='format JSON';let raw=JSON.parse(text.replace(/^\uFEFF/,''));if(raw?.schema===backupSchema){stage='hasło';let password=await backupPassword(false);if(password===null)return;stage='odszyfrowanie';raw=await decryptBackup(raw,password)}else if(f.size>backupLimit)throw Error('size');stage='walidacja danych';let d=validateBackup(raw);stage='potwierdzenie';if(confirm('Zastąpić obecny postęp kopią?')){let main=document.querySelector('main');main.inert=true;restoring=true;try{stage='oczekujące zapisy';await flushArchive();stage='zapis archiwum';await persist(d);stage='odświeżenie interfejsu';data=d;clearForm();fillProfile()}finally{restoring=false;main.inert=false;render()}}}catch(e){alert('Import: '+stage+' / '+backupErrorLabel(e)+'.')}finally{input.value='';input.disabled=false}};
+let failedBackupRestore;
+$('import').onchange=async()=>{let input=$('import');input.disabled=true;let stage='wybór pliku';try{let f=input.files[0];if(!f)return;stage='rozmiar pliku';if(f.size>14000000)throw Error('size');stage='odczyt pliku';let text=await f.text();stage='format JSON';let raw=JSON.parse(text.replace(/^\uFEFF/,''));if(raw?.schema===backupSchema){stage='hasło';let password=await backupPassword(false);if(password===null)return;stage='odszyfrowanie';raw=await decryptBackup(raw,password)}else if(f.size>backupLimit)throw Error('size');stage='walidacja danych';let d=validateBackup(raw);stage='potwierdzenie';if(confirm('Zastąpić obecny postęp kopią?')){let main=document.querySelector('main');main.inert=true;restoring=true;try{stage='oczekujące zapisy';await flushArchive().catch(error=>{if(error!==failedBackupRestore||error.conflict)throw error});stage='zapis archiwum';try{await persist(d)}catch(error){failedBackupRestore=error;throw error}failedBackupRestore=undefined;stage='odświeżenie interfejsu';data=d;document.dispatchEvent(new Event('pathfinder-backup-restored'));clearForm();fillProfile()}finally{restoring=false;main.inert=false;render()}}}catch(e){alert('Import: '+stage+' / '+backupErrorLabel(e)+'.')}finally{input.value='';input.disabled=false}};
 const glyphPaths=["M3 9h3v6H3z M18 9h3v6h-3z M6 12h12 M8 7v10 M16 7v10", "M13 2 5 14h6l-1 8 9-12h-6z", "M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 2-4-4-9-2z M12 7v14", "M12 2 21 6v7q-2 6-9 9-7-3-9-9V6z M8 12l3 3 5-6", "M12 2 16 9 23 10 18 16 19 22 12 19 5 22 6 16 1 10 8 9z", "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5", "M12 20 3 11Q0 4 7 4l5 4 5-4q7 0 4 7z", "M3 4h18v12H10l-6 5v-5H3z M7 9h10 M7 12h7", "M12 2q8 4 8 11t-8 9q-8-2-8-9t8-11z M12 6v12 M8 10l4 3 4-3", "M5 3v7q0 3 3 3v9 M11 3v7q0 3-3 3 M19 3q-5 5-5 10h5v9z", "M12 2 22 12 12 22 2 12z M15 8l-2 5-5 3 2-5z", "M12 12Q1 11 4 5t8 7Q13 1 19 4t-7 8Q23 13 20 19t-8-7Q11 23 5 20t7-8 M12 12v10"]; function glyph(i){let n=document.createElementNS("http://www.w3.org/2000/svg","svg");n.setAttribute("viewBox","0 0 24 24");n.setAttribute("class","glyph");n.setAttribute("aria-hidden","true");let p=document.createElementNS(n.namespaceURI,"path");p.setAttribute("d",glyphPaths[i]);p.setAttribute("fill","none");p.setAttribute("stroke","currentColor");p.setAttribute("stroke-width","1.5");p.setAttribute("stroke-linejoin","round");n.append(p);return attributeIcon(i,n)} const icons=['💪','🏃','📚','⚔️','⚽','📋','🤝','🗣️','🧠','🍳','🧭','🍀'];
 const talents=[['Silne ramię','Żelazny chwyt','Tytan'],['Wędrowiec','Niezłomny','Maratończyk'],['Uczeń','Badacz','Mędrzec'],['Wytrwały','Strażnik przysięgi','Żelazna wola'],['Zawodnik','Atleta','Mistrz areny'],['Planista','Strateg','Architekt'],['Towarzysz','Sojusznik','Filary wspólnoty'],['Rozmówca','Mediator','Dyplomata'],['Uważność','Troska o siebie','Wewnętrzna równowaga'],['Kucharz','Alchemik smaku','Mistrz kuchni'],['Odkrywca','Podróżnik','Pionier'],['Szczęśliwy traf','Ulubieniec losu','Dziecko fortuny']];
 const awards=[['Pierwszy krok','Ukończ 1 zadanie',d=>d.log.length>=1],['Łowca kontraktów','Ukończ 10 zadań dowolnego rodzaju',d=>d.log.length>=10],['Doświadczony','Zdobądź 500 EXP',d=>d.log.reduce((a,l)=>a+l.xp,0)>=500],['Legenda szlaku','Zdobądź 1000 EXP',d=>d.log.reduce((a,l)=>a+l.xp,0)>=1000],['Wszechstronny','Rozwiń 6 różnych atrybutów',d=>stats.filter((_,i)=>d.log.some(l=>allocation(l,i)>0)).length>=6],['Siedem rozdziałów','Wykonuj zadania w 7 różnych dniach',d=>new Set(d.log.map(l=>day(l.time))).size>=7]];
@@ -129,8 +140,17 @@ let forgeURL='';function forgePreview(){let f=$('portraitFile').files[0],p=clean
 $('portraitFile').addEventListener('change',forgePreview);$('heroArchetype').addEventListener('change',forgePreview);async function forgeCopy(selfie){let prompt=(selfie?'Przekształć załączone selfie, zachowując rozpoznawalne rysy twarzy. ':'Stwórz fikcyjnego bohatera na podstawie opisu. ')+'Pathfinder: pełna sylwetka, dark fantasy manga seinen, szczegółowa kreska tuszem, przygaszone brązy, czerń i złoto, średniowieczny strój, pionowa kompozycja 2:3, bez tekstu. '+$('heroName').value+' '+$('heroTitle').value+' '+$('heroDescription').value;try{await navigator.clipboard.writeText(prompt);$('forgeStatus').textContent='Polecenie skopiowane. Wklej je do ChatGPT.'}catch{window.prompt('Skopiuj polecenie:',prompt)}}$('forgePrompt').onclick=()=>forgeCopy(false);$('forgeSelfie').onclick=()=>forgeCopy(true);
 
 // Character views are independent of the archive and reward rules.
-let characterView='overview';
-function setCharacterView(view,scroll=true){characterView=view;for(let id of ['overview','equipment','development','titles','achievements','story','stats'])$('c-'+id).hidden=id!==view;document.querySelectorAll('[data-cview]').forEach(b=>{b.classList.toggle('selected',b.dataset.cview===view);b.setAttribute('aria-pressed',String(b.dataset.cview===view))});if(scroll)$('character').scrollTop=0}
+let characterView='overview', resetCharacterAttributes;
+const characterLandscape=window.matchMedia('(orientation: landscape) and (min-width:600px)');
+function placeCharacterAttributes(){
+ const inOverview=characterLandscape.matches&&characterView==='overview';
+ const target=$(inOverview?'c-overview':'c-stats');
+ if($('stats').parentElement!==target)target.append($('stats'));
+ if(inOverview)resetCharacterAttributes?.();
+}
+characterLandscape.addEventListener('change',placeCharacterAttributes);
+placeCharacterAttributes();
+function setCharacterView(view,scroll=true){characterView=view;placeCharacterAttributes();for(let id of ['overview','equipment','development','titles','achievements','story','stats'])$('c-'+id).hidden=id!==view;document.querySelectorAll('[data-cview]').forEach(b=>{b.classList.toggle('selected',b.dataset.cview===view);b.setAttribute('aria-pressed',String(b.dataset.cview===view))});if(scroll)$('character').scrollTop=0}
 export function backCharacterPage(){
  const back=$('c-'+characterView)?.querySelector('[data-wanderer-back]');
  if(back){back.click();return true;}
@@ -143,6 +163,7 @@ function infoButton(title,fn){let b=action('i',fn,'info-dot');b.setAttribute('ar
 async function copyCharacterText(text){try{await navigator.clipboard.writeText(text);alert('Skopiowano. Wklej do wybranego AI.')}catch{window.prompt('Skopiuj tekst:',text)}}
 const titlePage={page:0}, achievementPage={page:0};
 function playerPortrait(p=cleanProfile(data.profile)){
+ if(p.hybrid)return hybridPortrait(p.hybrid,data.economy?.equipped);
  const image=el('img',undefined,'character-portrait');
  image.src=p.portrait||(p.archetype?forgeArt(p.archetype):'./overhaul-art/wanderer.webp');
  image.alt='Portret Wędrowca';
@@ -183,7 +204,7 @@ function renderCharacter(){
  if(currentTitle&&currentTitle!==rank)hero.append(el('small',currentTitle,'muted'));
  description.replaceChildren(characterLink('Pochodzenie','story'));
  if(p.description)description.append(action('Opis postaci',()=>infoDialog('Opis postaci',[p.description])));
- drawAttributeSheet($('stats'),{el,action,glyph,bar,values,log:data.log,talents});
+ resetCharacterAttributes=drawAttributeSheet($('stats'),{el,action,glyph,bar,values,log:data.log,talents,onSelect:()=>setCharacterView('stats')});
  drawProgress($('wandererProgress'),{el,action,exp:total,bar,log:data.log,campaigns:data.campaigns??[],
   awards:data.economy.campaignAwards,reports:data.reports??[],
   links:[characterLink('Tytuły','titles'),characterLink('Osiągnięcia','achievements')]});
@@ -209,7 +230,7 @@ setCharacterView('overview',false);
 $('forgeClose').onclick=()=>$('forgeDialog').close();
 $('titlesInfo').onclick=()=>infoDialog('Tytuły',['Wyświetlamy tylko zdobyte tytuły. Zależą od aktualnego globalnego EXP i mogą się zmienić po cofnięciu aktywności. W Kuźni możesz ustawić własny przydomek.']);
 function fillProfile(){let p=cleanProfile(data.profile);$('heroName').value=p.name;$('heroTitle').value=p.title;$('portraitFile').value='';$('heroDescription').value=p.description;$('heroArchetype').value=p.archetype;forgePreview()}
-$('profileForm').onsubmit=async e=>{e.preventDefault();let p=cleanProfile(data.profile),f=$('portraitFile').files[0];try{if(f)p.portrait=await readPlayerPortrait(f);p.description=$('heroDescription').value.trim();p.archetype=$('heroArchetype').value;p.name=$('heroName').value.trim();p.title=$('heroTitle').value.trim();data.profile=p;save();fillProfile();render();$('forgeDialog').close()}catch(e){alert('Nie udało się wczytać portretu. Wybierz mniejszy obraz.')}};$('removePortrait').onclick=()=>{data.profile=cleanProfile(data.profile);data.profile.portrait='';$('portraitFile').value='';save();fillProfile();render()};
+$('profileForm').onsubmit=async e=>{e.preventDefault();let p=cleanProfile(data.profile),f=$('portraitFile').files[0];try{if(f)p.portrait=await readPlayerPortrait(f);const archetype=$('heroArchetype').value;if(f||p.archetype!==archetype)delete p.hybrid;p.description=$('heroDescription').value.trim();p.archetype=archetype;p.name=$('heroName').value.trim();p.title=$('heroTitle').value.trim();data.profile=p;save();fillProfile();render();$('forgeDialog').close()}catch(e){alert('Nie udało się wczytać portretu. Wybierz mniejszy obraz.')}};$('removePortrait').onclick=()=>{data.profile=cleanProfile(data.profile);data.profile.portrait='';$('portraitFile').value='';save();fillProfile();render()};
 const lore=[['Tajemnica pradawnych run','W ruinach skryptorium znaleziono znaki, których nikt nie potrafi odczytać. Zgłęb ich znaczenie.',0],['Nauki starego mistrza','Mistrz czeka w bibliotece. Wysłuchaj jego nauk i zachowaj je w pamięci.',1],['Próba żelaza','Cień bezczynności krąży po szlaku. Zahartuj ciało, by stawić mu czoła.',2],['Plugastwo w kwaterze','Domowe licho zagnieździło się pośród rzeczy. Przywróć porządek w swojej siedzibie.',3],['Kuźnia przeznaczenia','Nieznany szlak wymaga odwagi. Poczynij krok w stronę własnego dzieła.',4],['Szlakiem leśnych duchów','Leśne ścieżki wzywają. Wyrusz na wędrówkę.',5],['Uczta alchemika','Kocioł czeka na składniki. Przygotuj posiłek godny wędrowca.',6]];
 const artPaths=['M18 66 Q8 45 24 25 L40 12 55 25 Q72 45 62 66 L52 57 40 75 28 57Z M26 40l10 6-10 4 M54 40l-10 6 10 4 M32 59h16 M40 12V4','M12 65L40 9 68 65Z M20 57h40 M40 20v34 M29 38h22','M15 70L62 12 68 18 21 76Z M12 52l22 20 M65 70L18 12 12 18 59 76Z M68 52L46 72','M13 64Q8 38 30 25L25 8 40 20 55 8 50 25Q72 38 67 64L55 57 40 72 25 57Z M25 42l9 5-9 3 M55 42l-9 5 9 3','M40 7L67 21V50L40 74 13 50V21Z M40 18v44 M25 37h30','M40 5L18 32h12L10 57h25v17h10V57h25L50 32h12Z','M12 35h56L60 65Q40 80 20 65Z M20 35Q10 15 30 10 M40 30Q55 17 40 5 M60 35Q72 20 60 12'];
 function art(i){let n=document.createElementNS('http://www.w3.org/2000/svg','svg');n.setAttribute('viewBox','0 0 80 80');n.setAttribute('class','contractart');n.setAttribute('aria-hidden','true');let c=document.createElementNS(n.namespaceURI,'circle');c.setAttribute('cx',40);c.setAttribute('cy',40);c.setAttribute('r',37);c.setAttribute('fill','none');c.setAttribute('stroke','currentColor');c.setAttribute('stroke-dasharray','1 4');let p=document.createElementNS(n.namespaceURI,'path');p.setAttribute('d',artPaths[i%7]);p.setAttribute('fill','none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.7');let hatch=document.createElementNS(n.namespaceURI,'path');hatch.setAttribute('d','M13 52L23 62 M12 57L20 65 M57 18L65 26 M60 15L68 23 M15 40L19 44 M61 43L67 49 M26 70H54 M30 73H50 M26 10H54');hatch.setAttribute('stroke','currentColor');hatch.setAttribute('stroke-width','.65');hatch.setAttribute('opacity','.65');hatch.setAttribute('fill','none');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');n.append(c,hatch,p);return n}
@@ -255,7 +276,28 @@ function showOffer(i){
   'Nagroda: '+t[2]+' EXP · '+contractGold(t[2])+' złota',
  ],accept,{el,action});
 }
-function renderQuestDetails(q,root,pageState){let done=completion(q),l=questLore(q);root.replaceChildren();const title=textPages(l[0],56);const a=paper(title.length===1?l[0]:textPages(l[0],32)[0].trimEnd()+'…',types[q.type],q.xp,q.stat);a.classList.add('journal-detail-paper');const content=el('div');const pages=[...(title.length===1?[]:title.map(part=>el('p',part,'quest-full-title'))),...textPages(l[1],130).filter(Boolean).map(part=>el('p',part,'story')),questInstructions(q.name,q.stat,q.steps),el('p','Cel: '+q.name),el('p',[q.stat,...q.extra].map(i=>stats[i]).join(' · '))];if(q.type==='contract'&&!done)pages.push(el('p','Nagroda gildii: '+contractGold(q.xp)+' złota','gold'));if(q.deadline&&!done)pages.push(timer(q),el('p','Kara: '+Math.ceil(q.xp*.2)+' EXP z przyszłych nagród'));for(let step of q.steps){let label=el('label'),ch=el('input');ch.type='checkbox';ch.checked=step.done;ch.disabled=!!done;ch.onchange=()=>{step.done=ch.checked;save();render()};label.append(ch,document.createTextNode(' '+step.name));pages.push(label)}a.append(content);viewPages(content,pages,playerPageSize(78,1,4),pageState);let finish=action(done?'Cofnij ukończenie':'Odbierz nagrodę',async()=>{
+function renderQuestDetails(q,root,reading){
+ const done=completion(q),l=questLore(q);
+ root.replaceChildren();
+ const a=paper(l[0],types[q.type],q.xp,q.stat);
+ a.classList.add('journal-detail-paper');
+ const content=el('div',undefined,'journal-quest-body');
+ content.tabIndex=0;
+ content.setAttribute('role','region');
+ content.setAttribute('aria-label','Treść zlecenia');
+ content.append(...a.children,el('p',l[1],'story'),questInstructions(q.name,q.stat,q.steps),
+  el('p','Cel: '+q.name),el('p',[q.stat,...q.extra].map(i=>stats[i]).join(' · ')));
+ if(q.type==='contract'&&!done)content.append(el('p','Nagroda gildii: '+contractGold(q.xp)+' złota','gold'));
+ if(q.deadline&&!done)content.append(timer(q),el('p','Kara: '+Math.ceil(q.xp*.2)+' EXP z przyszłych nagród'));
+ for(const step of q.steps){
+  const label=el('label'),check=el('input');
+  check.type='checkbox';check.checked=step.done;check.disabled=!!done;
+  check.onchange=()=>{reading.scroll=content.scrollTop;step.done=check.checked;save();render()};
+  label.append(check,document.createTextNode(' '+step.name));
+  content.append(label);
+ }
+ a.append(content);
+ let finish=action(done?'Cofnij ukończenie':'Odbierz nagrodę',async()=>{
  if(finish.disabled||restoring||!data.quests.includes(q)||completion(q)!==done)return;
  if(done&&!confirm(done.guildGold===undefined?'Cofnąć nagrodę EXP?':'Cofnąć EXP i nagrody gildii?'))return;
  if(done&&!canUndo(data,done)){alert('Nie można cofnąć: część nagrody została już wydana.');return;}
@@ -275,7 +317,7 @@ function renderQuestDetails(q,root,pageState){let done=completion(q),l=questLore
   if(!done)announce(before,earned);
  }catch{alert('Nie zapisano nagrody. Spróbuj ponownie.');}
  finally{finish.disabled=false;}
-},done?'primary':'primary visual-confirm');finish.disabled=!done&&q.steps.some(s=>!s.done);const actions=el('div',undefined,'paged-actions');a.append(actions);actions.append(finish);if(q.type!=='contract')actions.append(action('Edytuj',()=>{editQuest(q)}));actions.append(action(q.type==='contract'&&!done?'Anuluj kontrakt':'Usuń',()=>{if(confirm(q.deadline&&!done?'Zwolnić z przysięgi bez kary?':'Usunąć zadanie? Zdobyte EXP pozostanie w kronice.')){if(q.deadline&&!done)events().push({id:q.id,name:q.name,time:Date.now(),penalty:0,cancelled:true});data.quests=data.quests.filter(x=>x!==q);save();render()}},'visual-danger'));root.append(a);tick()}
+},done?'primary':'primary visual-confirm');finish.disabled=!done&&q.steps.some(s=>!s.done);const actions=el('div',undefined,'paged-actions');a.append(actions);actions.append(finish);if(q.type!=='contract')actions.append(action('Edytuj',()=>{editQuest(q)}));actions.append(action(q.type==='contract'&&!done?'Anuluj kontrakt':'Usuń',()=>{if(confirm(q.deadline&&!done?'Zwolnić z przysięgi bez kary?':'Usunąć zadanie? Zdobyte EXP pozostanie w kronice.')){if(q.deadline&&!done)events().push({id:q.id,name:q.name,time:Date.now(),penalty:0,cancelled:true});data.quests=data.quests.filter(x=>x!==q);save();render()}},'visual-danger'));root.append(a);content.scrollTop=reading.scroll;content.onscroll=()=>{reading.scroll=content.scrollTop};tick()}
 let journalView='quests';function setJournalView(view,scroll=true){journalView=view;$('journalQuestPreview').hidden=view!=='quests';if(view!=='quests')$('journal').classList.remove('journal-detail-open');for(const id of ['quests','journey','campaigns'])$(id).hidden=id!==view;$('customQuestAction').hidden=view!=='quests';document.querySelectorAll('[data-jview]').forEach(b=>{b.classList.toggle('selected',b.dataset.jview===view);b.setAttribute('aria-pressed',String(b.dataset.jview===view))});if(scroll){$('journal').scrollTop=0;window.scrollTo(0,0)}}export function drawGuildBalances(grid,w=wallet(data)){
  grid.replaceChildren();
  for(const [icon,symbol,label,value] of [['gold','◈','Złoto',w.gold],['seal','✦','Pieczęcie',w.seals],['shard','◇','Odłamki',w.shards]]){
@@ -286,8 +328,7 @@ let journalView='quests';function setJournalView(view,scroll=true){journalView=v
  }
 }
 function renderWallet(force=false){
- const w=wallet(data),balance=$('hudGold');
- if(balance)balance.textContent=String(w.gold);
+ const w=wallet(data);
  if(!force&&!$('guildWalletDialog').open)return;
  const root=$('guildWallet');
  root.replaceChildren();
@@ -420,7 +461,14 @@ function renderBoard(){
  renderJournalContracts();
 }
 let selectedJournalQuest=null;
-let journalDetailPage={page:0};
+let journalReading={scroll:0};
+let journalListScroll=0, journalOrder=[];
+const journalList=$('quests');
+journalList.addEventListener('scroll',()=>{
+ if(journalList.clientHeight)journalListScroll=journalList.scrollTop;
+});
+function restoreJournalList(){journalList.scrollTop=journalListScroll;}
+window.matchMedia('(orientation: landscape)').addEventListener('change',restoreJournalList);
 function previewJournalQuest(quest){
  const preview=$('journalQuestPreview');
  if(!quest){
@@ -428,10 +476,11 @@ function previewJournalQuest(quest){
   $('journal').classList.remove('journal-detail-open');
   return;
  }
- renderQuestDetails(quest,preview,journalDetailPage);
+ renderQuestDetails(quest,preview,journalReading);
  const back=action('‹',()=>{
   $('journal').classList.remove('journal-detail-open');
-  $('quests').querySelector('[data-journal-selected]')?.focus();
+  restoreJournalList();
+  $('quests').querySelector('[data-journal-selected]')?.focus({preventScroll:true});
  },'round-control journal-return');
  back.setAttribute('aria-label','Wróć do listy zleceń');
  preview.prepend(back);
@@ -440,11 +489,12 @@ function currentBrzezinyOffers(){
  const progress=data.authoredCampaign;
  return progress?.graphVersion===2?brzezinyOfferStates(progress,campaignPosition(progress,true)):[];
 }
-const journalPages=new Map(), storyJournalPage={page:0};
+const storyJournalPage={page:0};
 function renderJournalContracts(){
  const root=$('quests');
  const previousGroup=root.querySelector('details[open]')?.dataset.group;
  const hasGroups=root.querySelector('details')!==null;
+ const listScroll=root.clientHeight?root.scrollTop:journalListScroll;
  root.replaceChildren();
  const storyOffers=currentBrzezinyOffers().filter(offer=>offer.status!=='available');
  if(storyOffers.length){
@@ -476,28 +526,36 @@ function renderJournalContracts(){
  const timed=active.filter(({quest})=>Number.isFinite(quest.deadline)).sort((a,b)=>a.quest.deadline-b.quest.deadline);
  const free=active.filter(({quest})=>!Number.isFinite(quest.deadline));
  const done=entries.filter(entry=>entry.record).sort((a,b)=>b.record.time-a.record.time);
- const selected=entries.find(({quest})=>quest.id===selectedJournalQuest)?.quest??timed[0]?.quest??free[0]?.quest??null;
- if(selectedJournalQuest!==selected?.id)journalDetailPage={page:0};
+ const ordered=[...timed,...free,...done].map(({quest})=>quest);
+ const previousIndex=journalOrder.indexOf(selectedJournalQuest);
+ const selected=ordered.find(quest=>quest.id===selectedJournalQuest)??
+  ordered[Math.min(Math.max(0,previousIndex),ordered.length-1)]??null;
+ journalOrder=ordered.map(quest=>quest.id);
+ const journalGroups=[['Najbliższe terminy',timed,false],['Aktywne bez terminu',free,false],['Ukończone zadania',done,true]];
+ const replacementGroup=journalGroups.find(([,rows])=>rows.some(({quest})=>quest===selected))?.[0];
+ const retainedGroup=journalGroups.find(([title,rows])=>title===previousGroup&&rows.length)?.[0];
+ const activeGroup=previousGroup==='story'&&storyOffers.length?'story':retainedGroup??replacementGroup;
+ if(selectedJournalQuest!==selected?.id)journalReading={scroll:0};
  selectedJournalQuest=selected?.id??null;
  previewJournalQuest(selected);
- for(const [title,list,finished] of [['Najbliższe terminy',timed,false],['Aktywne bez terminu',free,false],['Ukończone zadania',done,true]]){
+ for(const [title,list,finished] of journalGroups){
   if(!list.length)continue;
   const group=el('details',undefined,finished?'journal-contract-group journal-completed':'journal-contract-group');
   group.name='journal-contract-groups';group.dataset.group=title;
-  group.open=previousGroup===title||(!hasGroups&&!finished&&!root.querySelector('details[open]'));
+  group.open=activeGroup===title&&!root.querySelector('details[open]');
   group.append(el('summary',title+' · '+list.length));
   const rows=el('div',undefined,'journal-contract-rows');
   for(const {quest:q,record} of list){
    const title=questLore(q)[0];
    const row=action('',()=>{
-    if(selectedJournalQuest!==q.id)journalDetailPage={page:0};
+    if(selectedJournalQuest!==q.id)journalReading={scroll:0};
     selectedJournalQuest=q.id;
     for(const item of root.querySelectorAll('[data-journal-selected]'))item.removeAttribute('data-journal-selected');
     row.dataset.journalSelected='';
+    journalListScroll=root.scrollTop;
     $('journal').classList.add('journal-detail-open');
     previewJournalQuest(q);
-    $('journal').scrollTop=0;
-    if(innerWidth<=innerHeight)$('journalQuestPreview').querySelector('.journal-return').focus();
+    if(!characterLandscape.matches)$('journalQuestPreview').querySelector('.journal-return').focus();
    },'journal-contract-row');
    const summary=el('div',undefined,'journal-contract-copy');
    summary.append(el('h4',title));
@@ -513,8 +571,6 @@ function renderJournalContracts(){
    row.append(questArt(q.stat),summary);
    rows.append(row);
   }
-  if(!journalPages.has(title))journalPages.set(title,{page:0});
-  viewPages(rows,[...rows.children],playerPageSize(74,1,6),journalPages.get(title));
   group.append(rows);
   root.append(group);
  }
@@ -522,6 +578,8 @@ function renderJournalContracts(){
   const empty=el('p','Brak aktywnych zleceń. Zapisz własne lub odwiedź Salę Gildii.','journal-empty');
   root.prepend(empty);
  }
+ journalListScroll=listScroll;
+ restoreJournalList();
 }
 $('honor').onchange=()=>{$('dateLabel').hidden=$('honor').value!=='custom'};$('type').onchange=()=>{$('honorLabel').hidden=$('type').value!=='contract'};$('newQuest').onclick=()=>{clearForm();$('editor').showModal()};$('closeEditor').onclick=()=>{clearForm();$('editor').close()};document.querySelectorAll('[data-jview]').forEach(b=>b.onclick=()=>setJournalView(b.dataset.jview));
 
@@ -598,10 +656,10 @@ async function creatorCommit(update){
 function launchCreator(first=false,onDone){
  openCreator({first,profile:cleanProfile(data.profile),origins:normalizeOrigins(data),progress:creatorProgress(),
   portraitUrl:p=>p.portrait||(p.archetype?forgeArt(p.archetype):'./overhaul-art/wanderer.webp'),
-  upload:readPlayerPortrait,
+  upload:readPlayerPortrait,equipped:data.economy?.equipped,
   save:draft=>creatorCommit(next=>{
    next.profile=cleanProfile({...next.profile,name:draft.name.trim(),description:draft.description.trim(),
-    portrait:draft.portrait,archetype:draft.archetype});
+    portrait:draft.portrait,archetype:draft.archetype,hybrid:draft.hybrid});
    const origins=normalizeOrigins(next);
    if(draft.narrativeEdited)origins.narrative=draft.narrative.trim();
    Object.assign(origins,{context:draft.context.trim(),currentGoals:draft.currentGoals.trim(),
@@ -671,15 +729,18 @@ async function readPlayerPortrait(file){
 }
 
 fillProfile();let lastDay=day();setInterval(()=>{if(day()!==lastDay){lastDay=day();render()}},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});render();tick();setInterval(tick,1000);
-export function readyStart(onArrival){
-renderWallet();
+export function readyStart(onArrival,onResume){
+showHudValues(hudValues(data));
 const start=$('startContinue');
+const splash=$('splash');
+$('startLoading').hidden=true;
 start.hidden=false;
 start.focus();
-start.addEventListener('click',()=>{
+splash.addEventListener('click',()=>{
  const main=document.querySelector('main');
  main.inert=false;
- $('splash').remove();
+ splash.remove();
+ $('hudStatus').hidden=false;
  const world=document.querySelector('nav [data-tab=world]');
  world.click();
  world.focus();
@@ -687,6 +748,7 @@ start.addEventListener('click',()=>{
   !data.authoredCampaign?.trail?.length&&!data.authoredCampaign?.line&&
   data.storyWorld?.node==='arrival'&&!data.storyWorld?.line;
  if(untouched)launchCreator(true,onArrival);
+ else onResume?.();
 },{once:true});
 }
 
@@ -706,8 +768,7 @@ export function kaelProfileDraft(){
 }
 export function kaelHistory(){const clip=s=>String(s||'').slice(0,100);return {active:data.quests.filter(q=>!completion(q)).slice(-4).map(q=>clip(q.name)),completed:[...data.log].sort((a,b)=>b.time-a.time).slice(0,4).map(q=>clip(q.name))}}
 export async function writeKaelMemory(value){
- if(restoring)throw Error('archive_busy');restoring=true;
- try{await flushArchive();const next=validateBackup({...structuredClone(data),kaelMemory:{...value}});await persist(next);data=next;}finally{restoring=false;}
+ await economyCommit(next=>{next.kaelMemory={...value};return true;});
 }
 
 // The same archive transaction serves purchases, equipment and reward settlement.
@@ -726,9 +787,17 @@ async function economyCommit(mutate){
  finally{restoring=false;}
  try{render()}catch(e){console.error('Economy: saved, redraw failed',e?.name||'Error')}
 }
+export function hasBestiaryHandover(){return data.bestiaryHandover===true;}
+export function recordBestiaryHandover(){
+ if(hasBestiaryHandover())return Promise.resolve();
+ return economyCommit(next=>{
+  next.bestiaryHandover=true;
+  return true;
+ });
+}
 export function chroniclerContext(){
  return {
-  beasts:(data.beasts??[]).filter(personalBeast).map(({id,name,archetype})=>({id,name,archetype:archetype??''})),
+  beasts:(data.beasts??[]).filter(personalBeast).map(({id,name,archetype,danger,abilities,description,weaknesses})=>({id,name,archetype:archetype??'',danger,abilities,description,weaknesses})),
   continuity:((data.reports??[]).filter(row=>personalReport(row)&&row.story).at(-1)?.story??latestApprovedChapter()?.prose??'').slice(0,500),
  };
 }

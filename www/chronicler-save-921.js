@@ -18,7 +18,7 @@ export function applyPersonalReport(data, id, report, references, time, mergeWor
     const name = normalizeName(beast.name);
     if (name === 'złotnica') throw Error('canonical_beast');
     const sameName = local.find(row => normalizeName(row.name) === name);
-    const target = beast.target ? local.find(row => row.id === references[beast.target]) : sameName;
+    const target = beast.target ? local.find(row => row.id === references[beast.target]) : undefined;
     if ((beast.target && !target) || (sameName && target !== sameName)) throw Error('beast_conflict');
     const beastId = target?.id ?? 'ai-' + id + '-' + index;
     if (touched.has(beastId) || (!target && data.beasts.some(row => normalizeName(row.name) === name))) {
@@ -28,7 +28,7 @@ export function applyPersonalReport(data, id, report, references, time, mergeWor
     mergeWorld(data,{
       id:beastId,name:beast.name,archetype:beast.archetype,
       description:beast.appearance,abilities:beast.behavior,danger:beast.danger,threat:beast.threat,
-      status:beast.status,weaknesses:beast.weaknesses,note:beast.encounter,
+      status:target?.status??'active',weaknesses:beast.weaknesses,note:beast.encounter,
     },false,time);
   }
   const notes = [...new Set(deeds.map(row => row.title))];

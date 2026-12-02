@@ -75,3 +75,16 @@ dialog.character-creator {
   color: #dbc198;
   font-size: .85rem;
 }
+.creator-portrait .creator-hybrid-figure {
+ width: clamp(88px, 23vw, 210px); height: min(43dvh, 235px);
+ object-fit: contain; object-position: center top; pointer-events: none;
+}
+.creator-portrait:has(> .creator-hybrid-fields) .creator-hybrid-figure { height: min(66dvh,280px); }
+.creator-hybrid-fields {
+ display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 8px;
+}
+.creator-hybrid-fields select { min-width: 0; width: 100%; }
+#equipmentList .hybrid-figure {
+ width: 100%; height: min(42dvh,210px); object-fit: contain;
+}
+#character #c-overview #profile:has(.hybrid-figure) { mask-image: none; }

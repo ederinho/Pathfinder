@@ -1,14 +1,15 @@
+import {bestiaryHandover} from './bestiary-handover-921.js';
 import {mountChronicler} from './chronicler-ui-921.js';
 import {playNpcLine} from './living-audio-921.js';
-import {mountDialoguePages} from './dialogue-layout-921.js';
+import {dialogueAdvance,mountDialoguePages} from './dialogue-layout-921.js';
 import {viewPages} from './view-pages-921.js';
 import {narrativeBackdrop} from './immersion-art-921.js';
 import {campaignEnded,campaignMenu} from './authored-campaign-921.js';
 import {hallConversation} from './living-world-data-921.js';
 import {supplyConversation} from './first-journey-interludes-921.js';
 import {openRoom} from './beyond-ui-921.js';
-import {sceneArtwork} from './awakening-art-921.js';
-import {readAuthoredCampaign,advanceAuthoredCampaign,readLocalWorld,recordLocalConversation,canSpeakLocally,readConversationOptions,readAvailableOverheard,readAuthoredOffer,openAuthoredRitual,hasAuthoredRitual} from './app-921.js';
+import {conversationBackdrop,sceneArtwork} from './awakening-art-921.js';
+import {readAuthoredCampaign,advanceAuthoredCampaign,readLocalWorld,recordLocalConversation,canSpeakLocally,readConversationOptions,readAvailableOverheard,hasBestiaryHandover,recordBestiaryHandover,readAuthoredOffer,openAuthoredRitual,hasAuthoredRitual} from './app-921.js';
 import {availableConversation} from './authored-story-921.js';
 
 function node(tag, text, className) {
@@ -16,6 +17,23 @@ function node(tag, text, className) {
   if (text) element.textContent = text;
   if (className) element.className = className;
   return element;
+}
+
+function continueButton(dialog,label,callback) {
+  const control=choiceButton(dialog,label,callback);
+  control.dataset.dialogueContinue='';
+  return control;
+}
+
+function choiceButton(dialog,label,callback) {
+  return button(label,dialogueAdvance(dialog,callback));
+}
+
+function clickContinuation(actions) {
+  return event=>{
+    const control=actions.querySelector('[data-dialogue-continue]:enabled');
+    if(!actions.hidden)control?.onclick(event);
+  };
 }
 
 function button(label, callback) {
@@ -35,7 +53,7 @@ export function showAuthoredCampaign(onClose) {
   dialog.addEventListener('cancel',event => { if (busy) event.preventDefault(); });
   header.append(node('span', 'Kroniki Zapomnianych Dróg', 'vn-location'), exit);
   let stage = sceneArtwork('road');
-  const panel = node('section', '', 'vn-panel');
+  const panel = node('section', '', 'vn-panel dialogue-progress');
   dialog.append(header, stage, panel);
   document.body.append(dialog);
 
@@ -68,8 +86,7 @@ export function showAuthoredCampaign(onClose) {
     async function next(choice,detail) {
       if (busy) return;
       busy = true;
-      const controls = [...dialog.querySelectorAll('button')];
-      const enabled=controls.filter(control=>!control.disabled);
+      const enabled=[...dialog.querySelectorAll('button:enabled:not(.dialogue-pages button)')];
       enabled.forEach(control => control.disabled = true);
       try {
         await advanceAuthoredCampaign({line:progress.line,length:progress.trail.length,...detail},choice);
@@ -82,7 +99,7 @@ export function showAuthoredCampaign(onClose) {
       }
     }
     if (progress.line + 1 < scene.lines.length) {
-      actions.append(button('Dalej', () => next(null)));
+      actions.append(continueButton(dialog,'Dalej', () => next(null)));
     } else {
       const nameChoice = state.id==='I.02';
       if(nameChoice) {
@@ -92,7 +109,7 @@ export function showAuthoredCampaign(onClose) {
         input.autocomplete = 'off';
         label.append(input);
         actions.append(label);
-        for (const choice of state.choices) actions.append(button(choice.label, () => {
+        for (const choice of state.choices) actions.append(choiceButton(dialog,choice.label, () => {
           if (choice.id === 'name' && !input.value.trim()) {
             status.textContent = 'Wpisz imię lub wybierz pozostanie bezimiennym.';
             input.focus();
@@ -108,7 +125,7 @@ export function showAuthoredCampaign(onClose) {
         input.value=progress.oathDraft??'';
         label.append(input);
         actions.append(label);
-        for(const choice of state.choices)actions.append(button(choice.label,()=>{
+        for(const choice of state.choices)actions.append(choiceButton(dialog,choice.label,()=>{
           if(choice.id==='save'&&!input.value.trim()){input.focus();return;}
           next(choice.id,{oath:input.value});
         }));
@@ -118,7 +135,7 @@ export function showAuthoredCampaign(onClose) {
         for (const choice of choices) {
           if(state.id==='II.16' && (['fits','hard'].includes(choice.id) ? !hasAuthoredRitual() : choice.id==='none' && hasAuthoredRitual()))continue;
           const label=choice.locked ? choice.label+' · zablokowane (poziom '+choice.level+')' : choice.label;
-          const control=button(label, () => next(choice.id));
+          const control=choiceButton(dialog,label, () => next(choice.id));
           control.disabled=Boolean(choice.locked);
           actions.append(control);
         }
@@ -144,7 +161,7 @@ export function showAuthoredCampaign(onClose) {
     pager?.stop();
     panel.replaceChildren(title,text,actions,status);
     if(dialog.open)playNpcLine(dialog,state.id+':'+dialog.dataset.position,line?.type==='direction'?null:speaker,line?.text);
-    pager=mountDialoguePages(text,line?.text??'',{animate:true,final:visible=>{actions.hidden=!visible;}});
+    pager=mountDialoguePages(text,line?.text??'',{animate:true,locked:()=>busy,onContinue:clickContinuation(actions),final:visible=>{actions.hidden=!visible;}});
     panel.scrollTop = 0;
     title.focus();
   }
@@ -175,7 +192,7 @@ export async function showLocalConversation(npc,onClose,services=[]) {
   leave.classList.add('round-control');
   leave.setAttribute('aria-label','Wróć do świata');
   header.append(node('span',profile.name,'vn-location'),leave);
-  const panel = node('section','','vn-panel');
+  const panel = node('section','','vn-panel dialogue-progress');
   const status = node('p','','muted');
   status.setAttribute('role','status');
   const actions = node('div','','vn-choices');
@@ -185,7 +202,7 @@ export async function showLocalConversation(npc,onClose,services=[]) {
   async function save(id,after) {
     if (busy) return;
     busy = true;
-    const controls = [...dialog.querySelectorAll('button')];
+    const controls = [...dialog.querySelectorAll('button:enabled:not(.dialogue-pages button)')];
     controls.forEach(control => control.disabled = true);
     try { await recordLocalConversation(npc,id); after(); }
     catch { status.textContent = 'Nie udało się zapisać rozmowy.'; }
@@ -195,7 +212,7 @@ export async function showLocalConversation(npc,onClose,services=[]) {
     line.style.fontStyle='';title.textContent=speaker;panel.scrollTop=0;
     pager?.stop();
     playNpcLine(dialog,speaker+'|'+value,value==='…'?null:speaker,value);
-    pager=mountDialoguePages(line,value,{animate:true,compact:true,final:visible=>{actions.hidden=!visible;}});
+    pager=mountDialoguePages(line,value,{animate:true,locked:()=>busy,compact:true,onContinue:clickContinuation(actions),final:visible=>{actions.hidden=!visible;}});
   }
   function choices(...controls) {
     if(controls.length>4){
@@ -209,7 +226,7 @@ export async function showLocalConversation(npc,onClose,services=[]) {
     if(!actions.hidden)actions.querySelector('button')?.focus();
   }
   function forward(callback,label='Dalej'){
-    const control=button('›',callback);
+    const control=continueButton(dialog,'›',callback);
     control.classList.add('round-control');control.setAttribute('aria-label',label);
     return control;
   }
@@ -236,7 +253,7 @@ export async function showLocalConversation(npc,onClose,services=[]) {
   }
   function options(items,after) {
     return items.map((item,index) => {
-      const control=button(item.label,() => {
+      const control=choiceButton(dialog,item.label,() => {
       if (item.service) { document.getElementById(item.service)?.click(); return; }
       text(item.reply.startsWith('— ')?item.reply:'— '+item.reply,item.speaker??profile.name);
       const continuation=forward(after);
@@ -266,13 +283,13 @@ export async function showLocalConversation(npc,onClose,services=[]) {
       }),button('Wróć do rozmowy',menu));
     })] : [];
     if(formalVisit){choices(...serviceChoices(),...legacy,button('Zakończ rozmowę',()=>dialog.close()));return;}
-    choices(...readConversationOptions(npc).topics.map(topic => button(topic.label,() => showLines(topic.lines,() => {
+    choices(...readConversationOptions(npc).topics.map(topic => choiceButton(dialog,topic.label,() => showLines(topic.lines,() => {
       const end = () => {
         if (readLocalWorld().npcs[npc]?.topics.includes(topic.id)) menu();
         else save(topic.id,menu);
       };
       choices(...options(topic.options,end),button('Wróć do tematów',end));
-    }))),...serviceChoices(),...legacy,button('Pożegnaj się',finish));
+    }))),...serviceChoices(),...legacy,choiceButton(dialog,'Pożegnaj się',finish));
   }
   function showLines(lines,done,index=0) {
     const row = lines[index];
@@ -282,13 +299,50 @@ export async function showLocalConversation(npc,onClose,services=[]) {
   }
   panel.append(title,line,actions,status);
   const portrait = npc;
-  const theme = document.getElementById('world')?.dataset.location || ({torven:'workshop',mira:'herbalist'}[npc] ?? profile.location);
-  dialog.append(header,sceneArtwork(theme,portrait),panel);
+  const theme = conversationBackdrop(({torven:'workshop',mira:'herbalist'}[npc] ?? profile.location));
+  const artwork=sceneArtwork(theme,portrait);
+  dialog.append(header,artwork,panel);
   dialog.addEventListener('cancel',event => { if (busy) event.preventDefault(); });
   dialog.addEventListener('close',() => {pager?.stop();dialog.remove();onClose?.();},{once:true});
   document.body.append(dialog);
   dialog.showModal();
-  if (formalVisit) {
+  if(chronicler&&!formalVisit&&!hasBestiaryHandover()){
+    showLines(bestiaryHandover,()=>{
+      const receive=forward(async()=>{
+        if(busy)return;
+        busy=true;
+        receive.disabled=true;
+        try{
+          await recordBestiaryHandover();
+          status.textContent='';
+          pager?.stop();
+          dialog.classList.add('bestiary-handover');
+          header.hidden=true;
+          const frame=node('img','','bestiary-reward-art');
+          frame.src='./bestiary-art/edran_handover.webp';
+          frame.alt='Edran podaje Wędrowcowi zamknięty Bestiariusz';
+          const shade=node('div','','bestiary-reward-shade');
+          shade.setAttribute('aria-hidden','true');
+          artwork.replaceWith(frame,shade);
+          const reward=node('section','','bestiary-reward');
+          const open=button('Otwórz Bestiariusz',()=>{
+            dialog.close();
+            document.querySelector('#pathfinderHud [data-tab=bestiary]').click();
+          });
+          reward.append(node('p','Otrzymano przedmiot','bestiary-reward-label'),
+            node('h2','Bestiariusz Wędrowca'),node('p','Nie każda droga prowadzi przez te same ciemności.'),
+            open);
+          panel.replaceWith(reward);
+          open.focus({preventScroll:true});
+        }catch{
+          status.textContent='Nie zapisano wręczenia Bestiariusza. Spróbuj ponownie.';
+          receive.disabled=false;
+        }finally{busy=false;}
+      },'Przyjmij Bestiariusz');
+      choices(receive);
+      receive.textContent='Przyjmij Bestiariusz';
+    });
+  } else if (formalVisit) {
     text('— Jeśli chcesz, opowiedz mi o swojej drodze.');
     menu();
   } else if (ambient) {
@@ -297,7 +351,7 @@ export async function showLocalConversation(npc,onClose,services=[]) {
     text(greeting.text);
     const start = () => {
       status.textContent='';
-      choices(...serviceChoices(),...options(greeting.options,menu),button('Przejdź do rozmowy',menu),button('Pożegnaj się',finish));
+      choices(...serviceChoices(),...options(greeting.options,menu),choiceButton(dialog,'Przejdź do rozmowy',menu),choiceButton(dialog,'Pożegnaj się',finish));
     };
     save(greeting.id,start).then(()=>{
       if(!actions.children.length){

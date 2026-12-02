@@ -1,6 +1,6 @@
 import {mountDialoguePages} from './dialogue-layout-921.js';
 // Shared consultation scene primitives. No transport, persistence or rewards.
-import {sceneArtwork} from './awakening-art-921.js';
+import {refreshConversationBackdrop,sceneArtwork} from './awakening-art-921.js';
 import {dialogueIcon,KAEL_REVEAL_MS} from './dialogue-pilot-921.js';
 export const personas={
  kael:{name:'Kael',location:'Ostatnia Latarnia · Sala Gildii',theme:'hall',greeting:'Zanim ruszysz w drogę, wybierz jeden krok, któremu naprawdę możesz podołać.',choices:['Pomóż mi wybrać najważniejsze zadanie.','Chcę ruszyć z miejsca, choć trudno mi zacząć.','Mam trochę czasu. Znajdźmy sensowny kontrakt.']},
@@ -9,28 +9,24 @@ export const personas={
 export function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
 export function button(text,fn,cls){const b=node('button',text,cls);b.type='button';b.onclick=fn;return b}
 export function setupScene(d,npc){const p=personas[npc];d.classList.add('lc-scene','dialogue-experience');if(npc==='kael')d.classList.add('pf-dialog-pilot');d.dataset.theme=p.theme;const stage=sceneArtwork(p.theme,npc);stage.classList.add('lc-stage');return stage}
-export function heading(npc,close){const p=personas[npc],h=node('header',undefined,'lc-heading'),text=node('div');text.append(node('small',p.location),node('h3',p.name));if(npc==='kael'){close.classList.add('pilot-exit');close.textContent='Wyjdź';close.setAttribute('aria-label','Opuść rozmowę i wróć do świata')}h.append(text,close);return h}
-const timers=new WeakMap();
-export function reveal(line,text,skip,slow=false){stopReveal(line);line.textContent=text;line.setAttribute('aria-label',text);skip.hidden=true;if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('text-fx-off')||document.body.classList.contains('living-battery'))return;
- const chars=Array.from(text);let n=0;line.textContent='';skip.hidden=false;function finish(){stopReveal(line);line.textContent=text;skip.hidden=true}skip.onclick=finish;const id=setInterval(()=>{if(!line.isConnected){stopReveal(line);return}n=Math.min(n+(slow?1:5),chars.length);line.textContent=chars.slice(0,n).join('');if(n===chars.length)finish()},slow?KAEL_REVEAL_MS:20);timers.set(line,id);
+export function openConsultationScene(dialog,npc){
+  refreshConversationBackdrop(dialog.querySelector('.lc-stage'),personas[npc].theme);
+  dialog.showModal();
 }
-export function stopReveal(line){const id=timers.get(line);if(id!==undefined)clearInterval(id);timers.delete(line)}
+export function heading(npc,close){const p=personas[npc],h=node('header',undefined,'lc-heading'),text=node('div');text.append(node('small',p.location),node('h3',p.name));if(npc==='kael'){close.classList.add('pilot-exit');close.textContent='Wyjdź';close.setAttribute('aria-label','Opuść rozmowę i wróć do świata')}h.append(text,close);return h}
 if(globalThis.customElements)customElements.define('pf-speech',class extends HTMLElement {
  connectedCallback(){this.disposeDialogue=this.mountDialogue?.();}
  disconnectedCallback(){this.disposeDialogue?.();}
 });
 export function speech(npc,text,animate=false){
- const a=node('pf-speech',undefined,'lc-speech'),line=node('p',text,'lc-line'),skip=button('Pokaż całą wypowiedź',()=>{},'lc-skip');skip.hidden=true;a.append(node('small',personas[npc].name,'lc-speaker'),line,skip);
+ const a=node('pf-speech',undefined,'lc-speech'),line=node('p',text,'lc-line');
+ a.append(node('small',personas[npc].name,'lc-speaker'),line);
  a.mountDialogue=()=>{
   const pager=mountDialoguePages(line,text,{
-   previousLabel:'‹ Wstecz',nextLabel:'Dalej ›',
-   display(value,animated){
-    if(animated)reveal(line,value,skip,npc==='kael');
-    else{stopReveal(line);line.textContent=value;line.setAttribute('aria-label',value);skip.hidden=true;}
-   }
+   previousLabel:'‹ Wstecz',nextLabel:'Dalej ›',animate,
+   interval:npc==='kael'?KAEL_REVEAL_MS:20,step:npc==='kael'?1:5
   });
-  if(animate)reveal(line,line.textContent,skip,npc==='kael');
-  return ()=>{pager.stop();stopReveal(line);};
+  return ()=>pager.stop();
  };
  return a;
 }

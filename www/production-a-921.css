@@ -7,6 +7,8 @@
 #splash #startContinue[hidden], body.production-hud > main > [hidden] { display: none !important; }
 
 body.production-hud {
+  --hud-ink:#f2e6d3;
+  --hud-accent:#e0bb7e;
   --hud-width: clamp(118px,16vw,172px);
   --hud-safe: env(safe-area-inset-left,0px);
   overflow: hidden;
@@ -65,7 +67,8 @@ body.production-hud > main > nav.shared-hud {
   margin: 0;
   padding: calc(4px + env(safe-area-inset-top)) 9px calc(4px + env(safe-area-inset-bottom)) calc(8px + var(--hud-safe));
   overflow: auto;
-  background: linear-gradient(90deg,#100c09fa 0%,#17110de8 68%,#1a130d82 89%,transparent);
+  background: linear-gradient(90deg,#100c09 0%,#17110df5 76%,#17110d00);
+  pointer-events:none;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -74,62 +77,71 @@ body.production-hud > main > nav.shared-hud {
 .hud-brand { display: flex; align-items: center; gap: 5px; min-height: 30px; }
 .hud-brand h1 { font: 700 .85rem Georgia,serif; margin: 0; letter-spacing: .045em; }
 .hud-brand :is(.visual-brand,.emblem) { width: 25px; height: 25px; flex: none; margin: 0; }
-.hud-gold { display: flex; align-items:center; gap: 4px; color: #e7c78c; margin: 2px 0 4px; }
-body.production-hud > main > nav.shared-hud > button[data-tab],
-body.production-hud > main > nav.shared-hud > #settingsOpen {
-  --icon-color:#d5b389;
-  position: relative;
-  inset: auto;
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
-  width: 100%;
-  height: auto;
-  min-height: 44px;
-  margin: 0;
-  padding: 4px;
-  color: #ebd8b9;
-  text-align: start;
-  font: inherit;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+body.production-hud > main > nav.shared-hud > [data-tab] {
+  position:relative;
+  inset:auto;
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:flex-start;
+  width:100%;
+  height:auto;
+  min-height:44px;
+  margin:0;
+  padding:4px;
+  color:var(--hud-ink);
+  text-align:start;
+  font:inherit;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  pointer-events:auto;
 }
-body.production-hud > main > nav.shared-hud > button[data-tab]::after,
-body.production-hud > main > nav.shared-hud > #settingsOpen::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 1px;
-  background: linear-gradient(90deg,#c093514f,transparent);
+#pathfinderHud > [data-tab] > .hud-label {
+  display:block;
+  flex:0 1 auto;
+  width:auto;
+  height:auto;
+  font:inherit;
 }
-body.production-hud > main > nav.shared-hud > button[data-tab] > span {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  margin: 0;
-  color: var(--icon-color);
-  filter: drop-shadow(0 0 3px color-mix(in srgb,var(--icon-color),transparent 65%));
+#pathfinderHud > [data-tab] > :not(.hud-label) { display:none; }
+#pathfinderHud > [data-tab][aria-current=page] .hud-label {
+  text-decoration:underline 2px var(--hud-accent);
+  text-underline-offset:.42em;
+  font-weight:700;
 }
-body.production-hud > main > nav.shared-hud > [data-tab=journal] { --icon-color:#bfa17a; }
-body.production-hud > main > nav.shared-hud > [data-tab=character] { --icon-color:#a9b6bd; }
-body.production-hud > main > nav.shared-hud > [data-tab=world] { --icon-color:#a5ad82; }
-body.production-hud > main > nav.shared-hud > [data-tab=history] { --icon-color:#9caac7; }
-body.production-hud > main > nav.shared-hud > [data-tab=bestiary] { --icon-color:#c59a92; }
-body.production-hud > main > nav.shared-hud > button[data-tab].active {
-  color:#ffe8ac;
-  background:linear-gradient(90deg,#ab793a59,transparent);
-  text-shadow:0 0 8px #ba813a;
+#pathfinderHud > [data-tab]:focus-visible {
+  outline:2px solid var(--hud-accent);
+  outline-offset:-2px;
+  background:#30261c;
 }
-body.production-hud > main > nav.shared-hud > button[data-tab].active > span {
-  filter:drop-shadow(0 0 5px #d4a151);
+#pathfinderHud > [data-tab]:active:not(:disabled) { background:#433326; }
+#pathfinderHud > [data-tab]:disabled { opacity:.55; cursor:default; }
+
+.hud-status {
+  position:fixed;
+  z-index:12;
+  inset:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) auto auto;
+  display:flex;
+  flex-wrap:wrap;
+  gap:2px 10px;
+  justify-content:flex-end;
+  max-width:min(65vw,18rem);
+  margin:0;
+  padding:4px 8px;
+  color:var(--hud-ink);
+  background:linear-gradient(90deg,#231a12,#15110f);
+  box-shadow:inset 0 -1px #b69a623b;
+  border-radius:3px;
+  font: .8rem/1.35 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  pointer-events:none;
 }
-#pathfinderHud #settingsOpen svg, #pathfinderHud #settingsOpen img { width: 22px; height: 22px; }
+.hud-status :is(#hudGold,#hudDay) { color:var(--hud-accent); }
+@media (orientation:landscape) and (min-width:600px) {
+  #world #sanctuary-title { top:calc(37px + env(safe-area-inset-top)); }
+}
 .round-control {
   box-sizing: border-box;
   min-width: 44px;
@@ -159,17 +171,17 @@ body.production-hud > main > :is(.hud-toggle,.hud-back) {
   body.production-hud { --hud-width: 63px; }
   .hud-brand { justify-content: center; }
   .hud-brand h1 { display:none; }
-  .hud-caption { position:absolute; clip-path:inset(50%); }
-  body.production-hud > main > nav.shared-hud { padding-inline-end: 4px; }
-  body.production-hud > main > nav.shared-hud > button[data-tab] {
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    font-size: .62rem;
-    padding-inline: 1px;
-    white-space: normal;
+  body.production-hud > main > nav.shared-hud {
+    padding-inline:calc(2px + var(--hud-safe)) 2px;
+    background:linear-gradient(90deg,#100c09 0%,#17110df5 94%,#17110d00);
   }
-  body.production-hud > main > nav.shared-hud > #settingsOpen { justify-content: center; }
+  body.production-hud > main > nav.shared-hud > [data-tab] {
+    justify-content:center;
+    padding-inline:0;
+    font-size:.65rem;
+    white-space:normal;
+    overflow-wrap:normal;
+  }
   #world .sanctuary-controls { bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
 #splash:has(#startContinue) {
@@ -183,4 +195,8 @@ body.production-hud > main > :is(.hud-toggle,.hud-back) {
   text-align: center;
   animation: none;
   opacity: 1;
+  pointer-events:auto;
 }
+
+/* The award/status message must not intercept taps on the active screen. */
+body.production-hud #notice[role=status] { pointer-events:none; }

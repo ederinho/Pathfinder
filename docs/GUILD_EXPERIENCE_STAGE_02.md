@@ -38,3 +38,43 @@ Pozycje odłożone do końcowego dopracowania, bez przypisywania ich do zakresu 
 ## Bramka odbiorowa
 
 Etap 02 obejmuje Tablicę, pergamin i Skarbiec w Pathfinder Dev 0.25.3 (2503). Odbiór obejmuje porównanie Tablicy z referencją, dostęp do funkcji, stronicowanie, odłożenie i przyjęcie oferty po zapisie oraz regresję offline. Pełnoekranowa Sala Gildii i pozostałe sceny należą do etapu 03 i wymagają wcześniejszego odbioru etapu 02.
+
+## Backlog wizualny Kroniki po P0-06
+
+- Nadać Księdze Wędrowca wygląd fizycznej księgi przygód.
+- Zastosować postarzany pergamin, skórzane oprawy, subtelne ilustracje i ornamenty.
+- Nadać Kronikom Zapomnianych Dróg, Księdze Dokonań i Prywatnemu Archiwum wygląd trzech osobnych tomów.
+- Zachować surową estetykę dark fantasy ze stonowanymi złotymi akcentami.
+- Lepiej wykorzystać przestrzeń ekranu w orientacji poziomej i pionowej.
+
+## P0-06 · odbiór przeglądarkowy zamknięty
+
+Użytkownik zaakceptował wszystkie sześć zrzutów produkcyjnych po korekcie wizualnej. Zatwierdzony wzorzec artystyczny Kroniki stanowi aktualna implementacja otwartej księgi na panoramie Sali Gildii, ze wspólnym HUD-em, czterema tomami i czytnikiem na dwóch stronach. Wersja odbioru to 0.27.0 (2700).
+
+### Zbiorczy Visual Polish
+
+- Odsunąć numerację rozkładówek od dolnej krawędzi papieru.
+- Poprawić widoczność strzałek zmiany rozkładówki.
+- Dopracować stylistycznie licznik złota i dnia fabularnego.
+
+### Otwarte etapy roadmapy
+
+- Odbiór na fizycznym Androidzie, w tym orientacja po wznowieniu, obsługa dotyku i przywracanie pozycji lektury.
+- Generator PDF jako nagroda po ukończeniu całej kampanii. Dawne zadanie sprawdzenia natywnego eksportu TXT/HTML jest nieaktualne po usunięciu tych akcji z Kroniki.
+- P0-07 — Bestiariusz. Implementacja wymaga wcześniejszej akceptacji koncepcji funkcjonalnej i wizualnej.
+
+## P0-07 · odbiór przeglądarkowy zamknięty
+
+Użytkownik zaakceptował układ Bestiariusza. Końcowa korekta przywróciła zatwierdzony kadr Edrana podającego zamkniętą księgę, dopracowała strzałki i położenie numeracji oraz wprowadziła zatwierdzoną adnotację. Regresja przeglądarkowa przeszła w czterech rozdzielczościach poziomych. Wersja 0.27.0 (2700).
+
+- Visual Polish — uniwersalna rycina nieznanego stworzenia.
+- Późniejszy odbiór — fizyczny Android oraz rzeczywisty dostawca AI.
+- Następny etap — [audyt P0-08 Ustawienia](P0_08_SETTINGS_AUDIT.md).
+
+## P0-08 · odbiór warunkowy
+
+Użytkownik przyjął raport wdrożenia ustawień. Fizyczny odbiór obejmuje natywną klawiaturę, Keystore i udostępnianie plików. Orientacja pozioma i Zero-scroll ekranów głównych pozostają wymaganiami. Następny etap to Living Books zgodnie z kolejnością uzgodnioną po P0-08.
+
+## Living Books · odbiór przeglądarkowy warunkowy
+
+W Visual Polish sprawdzić nieprzezroczystą okładkę, ruch obu kierunków względem grzbietu, kolejność tekstu, pergaminu i okładki, przenikanie warstw, subtelne cienie oraz synchronizację szelestu papieru. Zachować zatwierdzone układy, ustawienia efektów, baterii i ograniczenia ruchu. Odsłuch i płynność na fizycznym Androidzie pozostają osobnym odbiorem.

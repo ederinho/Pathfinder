@@ -7,12 +7,12 @@ const visuals={
   door:{file:'ui/hotspot-rune.webp',label:'Sala Gildii'},
 };
 
-export function sanctuaryPilot({oracle,books,door,atlas}) {
+export function sanctuaryPilot({oracle,books,door,openMap}) {
   return locationScene({name:'Sanktuarium Wyroczni',key:'sanctuary',
-    spots:Object.entries({oracle,books,door}).map(([id,actions])=>({id,actions,...visuals[id],file:asset+visuals[id].file})),atlas});
+    spots:Object.entries({oracle,books,door}).map(([id,actions])=>({id,actions,...visuals[id],file:asset+visuals[id].file})),openMap});
 }
 
-export function locationScene({name,key,art,spots,atlas,balances}) {
+export function locationScene({name,key,art,spots,openMap,balances}) {
   const scene=document.createElement('section');
   scene.className='sanctuary-pilot'+(key==='hall'?' guild-hall-scene':'');
   if(art)scene.style.setProperty('--art','url('+art+')');
@@ -46,7 +46,7 @@ export function locationScene({name,key,art,spots,atlas,balances}) {
   const toolbar=document.createElement('div');
   toolbar.className='sanctuary-controls';
   const map=document.createElement('button');
-  map.type='button';map.textContent='Atlas';map.onclick=atlas;
+  map.type='button';map.textContent='Mapa świata';map.onclick=openMap;
   const reveal=document.createElement('button');
   reveal.type='button';reveal.textContent='✧';reveal.setAttribute('aria-label','Podświetl interakcje');
   let timeout;

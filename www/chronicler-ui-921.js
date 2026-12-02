@@ -1,3 +1,4 @@
+import {beastCandidates,needsPrivacyReview} from './chronicler-review-921.js';
 import {chroniclerContext,saveChroniclerReport} from './app-921.js';
 import {activeOrigin,consultationToken} from './server-921.js';
 import {anonymize,reportInput,reportResult,responseVersion} from './chronicler-report-921.mjs';
@@ -104,8 +105,8 @@ export function mountChronicler(dialog,panel,back,{biography=false,seed='',repla
       ...report.deeds.map(value=>({group:'Dokonania',value,fields:{title:['Nazwa dokonania',120]}})),
       ...report.beasts.map(value=>({group:'Bestiariusz',value,fields:{
         name:['Nazwa',100],archetype:['Archetyp',80],appearance:['Wygląd',440],behavior:['Zachowanie',440],
-        danger:['Zagrożenie',380],threat:['Poziom zagrożenia',5],weaknesses:['Słabości',500],
-        encounter:['Spotkanie',500],status:['Status',0],
+        danger:['Opis trudności',380],weaknesses:['Słabości',500],
+        encounter:['Spotkanie',500],
       }})),
     ];
   }
@@ -196,7 +197,7 @@ export function mountChronicler(dialog,panel,back,{biography=false,seed='',repla
     if (inFlight) return;
     try { reportInput(input); }
     catch { status='Sprawdź treść szkicu i długość zaznaczonych danych.';draw();return; }
-    if (JSON.stringify(input) !== anonymize(JSON.stringify(input))) {
+    if ([input.message,input.continuity,...input.beasts.flatMap(row=>[row.name,row.archetype])].some(needsPrivacyReview)) {
       status='Usuń rozpoznane dane identyfikujące z wiadomości lub kontekstu.';
       draw();
       return;
@@ -263,25 +264,25 @@ export function mountChronicler(dialog,panel,back,{biography=false,seed='',repla
       finish.disabled = !review.selected.length;
     };
     const caption = `${entry.group} ${state.index+1}/${all.length}${review.mode==='mock'?' · MOCK':''}`;
-    const target = entry.group==='Bestiariusz' ? (entry.value.target?'Uzupełnienie istniejącego wpisu':'Nowe stworzenie lub dopasowanie nazwy') : '';
     const fieldPicker = label(caption,fieldSelect);
     fieldPicker.className = 'chronicler-fields';
-    content.append(el('small',counts+(target?' · '+target:'')),fieldPicker);
+    content.append(el('small',counts),fieldPicker);
     const update = value => {entry.value[field]=value;write();};
-    if (field === 'status') {
-      const select = el('select');
-      for (const [id,title] of [['active','Aktywne'],['retreat','W odwrocie'],['defeated','Pokonane']]) select.append(new Option(title,id));
-      select.value = entry.value.status;
-      select.onchange = () => update(select.value);
-      content.append(label('Zmień status',select));
-    } else if (field === 'threat') {
-      const select = el('select');
-      for (let i=1;i<=5;i++) select.append(new Option(String(i),String(i)));
-      select.value = String(entry.value.threat);
-      select.onchange = () => update(Number(select.value));
-      content.append(label('Zmień poziom zagrożenia',select));
-    } else {
-      content.append(label('Treść propozycji',editor(entry.value[field],entry.fields[field][1],update)));
+    content.append(label('Treść propozycji',editor(entry.value[field],entry.fields[field][1],update)));
+    if(entry.group==='Bestiariusz'){
+      const index=review.report.beasts.indexOf(entry.value);
+      const candidates=candidatesFor(review,entry.value);
+      if(candidates.length){
+        const select=el('select');
+        select.append(new Option('Zdecyduj przed zapisem',''),new Option('Utwórz odrębny wpis','new'));
+        for(const row of candidates)select.append(new Option('Uzupełnij: '+row.name+' · '+row.reason,row.id));
+        select.value=review.links?.[index]??'';
+        select.onchange=()=>{
+          (review.links??={})[index]=select.value;
+          write();
+        };
+        content.append(label('Możliwe powtórne spotkanie',select));
+      }
     }
     content.append(label('Uwzględnij tę propozycję',selected));
     function move(to) {state.index=to;field='';write();draw();}
@@ -300,6 +301,9 @@ export function mountChronicler(dialog,panel,back,{biography=false,seed='',repla
     finish.disabled = !review.selected.length || saving;
     controls.append(prev,next,discard,finish);
   }
+  function candidatesFor(review,beast){
+    return beastCandidates(beast,chroniclerContext().beasts,review.references[beast.target]);
+  }
   async function commit(review) {
     if (saving || !review.selected.length) return;
     let slot=1;
@@ -316,11 +320,41 @@ export function mountChronicler(dialog,panel,back,{biography=false,seed='',repla
       draw();
       return;
     }
+    const visibleFields=[filtered.title,filtered.story,...filtered.deeds.map(row=>row.title),
+      ...filtered.beasts.flatMap(row=>[row.name,row.archetype,row.appearance,row.behavior,row.danger,row.weaknesses,row.encounter])];
+    if(visibleFields.some(needsPrivacyReview)){
+      status='Usuń rozpoznane nazwiska, adresy lub inne dane identyfikujące z wybranych treści.';
+      draw();
+      return;
+    }
+    const references=Object.create(null);
+    const beasts=[];
+    for(const beast of filtered.beasts){
+      const index=report.beasts.indexOf(beast);
+      const candidates=candidatesFor(review,beast);
+      const choice=review.links?.[index];
+      const target=candidates.find(row=>row.id===choice);
+      if(candidates.length&&choice!=='new'&&!target){
+        status='W podglądzie rozstrzygnij, czy propozycja opisuje powtórne spotkanie.';
+        state.index=1+report.deeds.length+index;
+        draw();
+        return;
+      }
+      if(choice==='new'&&candidates.some(row=>row.reason==='ta sama nazwa')){
+        status='Użyj innej nazwy dla odrębnego wpisu albo wybierz istniejące stworzenie.';
+        state.index=1+report.deeds.length+index;
+        draw();
+        return;
+      }
+      const ref=target?'local-'+index:'';
+      if(target)references[ref]=target.id;
+      beasts.push({...beast,target:ref});
+    }
     if (biography && includeStory && replace() && !confirm('Zastąpić poprzednią zatwierdzoną biografię i uwzględnić nową w Księdze?')) return;
     saving = true;
     for (const control of root.querySelectorAll('button,textarea,input,select')) control.disabled=true;
     try {
-      await saveChroniclerReport(review.id,filtered,review.references,{biography});
+      await saveChroniclerReport(review.id,{...filtered,beasts},references,{biography});
       state=initialState();
       status='Wybrane elementy zapisano w grze. Bez dodatkowego EXP.';
       write();

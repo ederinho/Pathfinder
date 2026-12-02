@@ -55,9 +55,12 @@ def visit(page):
     skip = page.get_by_role('button', name='Pomiń na razie')
     if skip.is_visible():
         skip.click()
-    page.locator('[data-dest=guild]').click()
-    page.locator('[data-hotspot=archive]').click()
-    page.locator('[data-hotspot=edran]').click()
+    edran = page.locator('[data-hotspot=edran]')
+    if not edran.is_visible():
+        page.locator('#pathfinderHud [data-tab=world]').click()
+        page.locator('[data-dest=guild]').click()
+        page.locator('[data-hotspot=archive]').click()
+    edran.click()
     page.get_by_role('button', name='Opowiedz o swojej drodze').click()
     return page.locator('.chronicler-workspace')
 
@@ -85,7 +88,7 @@ def send(ui):
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path='/usr/bin/chromium')
-    for w,h in [(640,360),(869,400),(900,400),(1024,600),(360,800)]:
+    for w,h in [(640,360),(869,400),(900,400),(1024,600)]:
         size = f'{w}x{h}'
         context = browser.new_context(viewport={'width':w,'height':h}, reduced_motion='reduce', service_workers='block',accept_downloads=True)
         context.add_init_script('window.testReport='+json.dumps(report)+';('+wire+')();')
@@ -107,6 +110,13 @@ with sync_playwright() as playwright:
         page.goto(args.url)
         ui = visit(page)
         before = page.evaluate(read)
+        if w==640:
+            draft(ui,'Anna Testowska, ul. Fikcyjna 42, nr sprawy: FIK-123')
+            send(ui)
+            expect(ui.get_by_role('status')).to_contain_text('Usuń rozpoznane dane')
+            assert page.evaluate('testCalls.length')==0
+            ui.get_by_role('button',name='Wróć do edycji').click()
+            ui.get_by_role('button',name='Szkic',exact=True).click()
         ui.locator('textarea').fill('Syntetyczny szkic qa@example.test')
         ui.get_by_role('button',name='Usuń rozpoznane dane').click()
         expect(ui.locator('textarea')).to_have_value('Syntetyczny szkic [usunięto]')
@@ -135,6 +145,13 @@ with sync_playwright() as playwright:
         shot(page,'06-bestiariusz',size)
         ui.get_by_role('checkbox').check()
         if w==640:
+            ui.locator('select').first.select_option('encounter')
+            encounter=ui.locator('textarea').input_value()
+            ui.locator('textarea').fill('Ulica Fikcyjna 42, nr sprawy: FIK-123.')
+            ui.get_by_role('button',name='Zapisz wybrane').click()
+            expect(ui.get_by_role('status')).to_contain_text('dane identyfikujące')
+            assert page.evaluate(read).get('reports',[])==before.get('reports',[])
+            ui.locator('textarea').fill(encounter)
             page.evaluate("""() => {
              const put=IDBObjectStore.prototype.put;
              IDBObjectStore.prototype.put=function(...args){
@@ -167,9 +184,12 @@ with sync_playwright() as playwright:
                 ui.get_by_role('button',name='Następna propozycja').click()
             ui.get_by_role('checkbox').check()
             ui.get_by_role('button',name='Zapisz wybrane').click()
+            expect(ui.get_by_role('status')).to_contain_text('rozstrzygnij')
+            ui.get_by_label('Możliwe powtórne spotkanie').select_option(old_beast['id'])
+            ui.get_by_role('button',name='Zapisz wybrane').click()
             expect(ui.get_by_role('status')).to_contain_text('Wybrane elementy zapisano')
             updated=page.evaluate(read)['beasts'][-1]
-            assert updated['id']==old_beast['id'] and len(updated['history'])==2 and updated['status']=='retreat'
+            assert updated['id']==old_beast['id'] and len(updated['history'])==2 and updated['status']==old_beast['status']
             draft(ui)
             page.evaluate("mode='valid'")
             send(ui)
@@ -177,6 +197,9 @@ with sync_playwright() as playwright:
             ui.get_by_role('button',name='Następna propozycja').click()
             ui.get_by_role('button',name='Następna propozycja').click()
             ui.get_by_role('checkbox').check()
+            ui.get_by_role('button',name='Zapisz wybrane').click()
+            expect(ui.get_by_role('status')).to_contain_text('rozstrzygnij')
+            ui.get_by_label('Możliwe powtórne spotkanie').select_option(old_beast['id'])
             ui.get_by_role('button',name='Zapisz wybrane').click()
             expect(ui.get_by_role('status')).to_contain_text('Wybrane elementy zapisano')
             dedup=page.evaluate(read)
@@ -210,21 +233,20 @@ with sync_playwright() as playwright:
         if w==640:
             ui.get_by_role('button',name='Wróć do rozmowy').click()
             page.get_by_role('button',name='Zajrzyj do Kroniki').click()
-            page.locator('[data-book=personal]').click()
             expect(page.locator('.book-chapter').filter(has_text='Edytowany szlak')).to_be_visible()
-            # Use the real website export path for the browser download assertion.
-            page.evaluate('Capacitor.isNativePlatform=()=>false')
-            for fmt in ['TXT','HTML']:
-                with page.expect_download() as download:
-                    page.get_by_role('button',name='Eksport '+fmt).click()
-                content=download.value.path().read_text()
-                assert 'Edytowany szlak' in content and report['story'] in content
-                assert 'Syntetyczny szkic' not in content and 'PRYWATNY-NIE-EKSPORTUJ' not in content
-            page.locator('[data-tab=world]').click()
+            page.locator('.book-chapter').filter(has_text='Edytowany szlak').click()
+            reader=page.locator('.chronicle-reader')
+            expect(reader).to_contain_text('Edytowany szlak')
+            expect(reader).not_to_contain_text('PRYWATNY-NIE-EKSPORTUJ')
+            expect(reader).not_to_contain_text('Syntetyczny szkic')
+            reader.get_by_role('button',name='Spis tomów').click()
+            assert page.evaluate('window.pathfinderBack()')
             page.locator('[data-hotspot=edran]').click()
             page.get_by_role('button',name='Opowiedz o swojej drodze').click()
         ui.locator('textarea').fill('Szkic zachowany po restarcie')
         page.set_viewport_size({'width':h,'height':w})
+        expect(page.locator('#landscape-required')).to_be_visible()
+        page.set_viewport_size({'width':w,'height':h})
         expect(ui.locator('textarea')).to_have_value('Szkic zachowany po restarcie')
         page.reload()
         ui=visit(page)

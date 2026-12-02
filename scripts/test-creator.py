@@ -23,7 +23,7 @@ read = """() => new Promise((resolve,reject)=>{
  r.onsuccess=()=>{const db=r.result;const req=db.transaction('snapshots').objectStore('snapshots').get('current');
  req.onsuccess=()=>{db.close();resolve(req.result.data)};};
 })"""
-sizes = [(640,360),(869,400),(900,400),(1024,600),(360,800)]
+sizes = [(640,360),(869,400),(900,400),(1024,600)]
 
 def start(page):
     page.locator('#startContinue').click()
@@ -203,12 +203,17 @@ with sync_playwright() as p:
     assert result['log']==before['log'] and not result.get('beasts')
     workspace.get_by_role('button',name='Wróć do rozmowy').click()
     page.locator('nav [data-tab=history]').click()
-    page.locator('[data-book=personal]').click()
     expect(page.locator('.book-chapter').filter(has_text='Pochodzenie')).to_be_visible()
-    page.evaluate('Capacitor.isNativePlatform=()=>false')
-    for fmt in ['TXT','HTML']:
-        with page.expect_download() as task:
-            page.get_by_role('button',name='Eksport '+fmt).click()
-        content=task.value.path().read_text()
-        assert change in content and 'PRYWATNY-QA' not in content and 'Prywatny szkic QA' not in content
-    print('PASS legacy save, authored progress and historical EXP, explicit AI input, rejection, edited biography and private export',flush=True)
+    page.locator('.book-chapter').filter(has_text='Pochodzenie').click()
+    reader=page.locator('.chronicle-reader')
+    pieces=[]
+    forward=reader.get_by_role('button',name='Następna rozkładówka')
+    while True:
+        pieces.extend(reader.locator('.chronicle-leaf-text').all_text_contents())
+        if forward.is_disabled():
+            break
+        forward.click()
+    assert ''.join(pieces)==change
+    assert 'PRYWATNY-QA' not in ''.join(pieces)
+    assert 'Prywatny szkic QA' not in ''.join(pieces)
+    print('PASS legacy save, authored progress, explicit AI input and approved biography in the Chronicle',flush=True)

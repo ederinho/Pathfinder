@@ -99,7 +99,7 @@ with sync_playwright() as p:
             shot(key)
             page.get_by_role('button',name='Wstecz',exact=True).tap()
             room('hall')
-        page.get_by_role('button',name='Atlas',exact=True).tap()
+        page.get_by_role('button',name='Mapa świata',exact=True).tap()
         page.locator('[data-dest=road]').tap()
         room('road')
         shot('road')

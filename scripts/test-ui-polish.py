@@ -10,7 +10,7 @@ if out:
  out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium')
- for w,h in [(640,360),(900,400),(360,800)]:
+ for w,h in [(640,360),(900,400)]:
   c=b.new_context(viewport={'width':w,'height':h},reduced_motion='reduce')
   q=c.new_page()
   errors=[]
@@ -47,14 +47,14 @@ with sync_playwright() as p:
     expect(dialogue).not_to_have_attribute('data-position',position)
   dialogue.get_by_role('button',name='Wróć do świata').click()
   q.locator('[data-tab=history]').click()
-  q.get_by_role('button',name='Kroniki Zapomnianych Dróg Poznana fabuła i wybory').click()
+  q.get_by_role('button',name='Kroniki Zapomnianych Dróg').click()
   world=q.locator('.book-volume').first
   world.get_by_role('button',name='Dzień 1',exact=True).click()
   reader=q.locator('.chronicle-reader')
   expect(reader).to_be_visible()
-  expect(reader.locator('article p').first).not_to_be_empty()
+  expect(reader.locator('.chronicle-leaf-text').first).not_to_be_empty()
   if out:q.screenshot(path=out/f'czytnik-{w}x{h}.png')
-  reader.get_by_role('button',name='Zamknij czytnik').click()
+  reader.get_by_role('button',name='Spis tomów').click()
   expect(world).to_have_attribute('open','')
   q.locator('[data-tab=world]').click()
   q.get_by_role('button',name='Tablica Gildii',exact=True).click()

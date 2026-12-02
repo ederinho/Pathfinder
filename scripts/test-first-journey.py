@@ -8,7 +8,7 @@ web = Path(__file__).resolve().parents[1] / 'www'
 origin = 'http://pathfinder.test'
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path='/usr/bin/chromium')
-    for width, height in [(844,390), (390,844)]:
+    for width, height in [(844,390), (900,400)]:
         context = browser.new_context(offline=True,reduced_motion='reduce',viewport={'width':width,'height':height})
         def assets(route):
             target = urlsplit(route.request.url)
@@ -195,7 +195,6 @@ with sync_playwright() as p:
                     page.locator('#guildMerchant').get_by_role('button',name='Zamknij',exact=True).click()
                     expect(dialogue).to_have_attribute('data-scene','I.10.insufficient')
                     dialogue.get_by_role('button',name='Wróć do świata').click()
-                    page.locator('[data-tab=world]').click()
                     page.locator('[data-hotspot=market]').click()
                     page.locator('#world [data-hotspot=rovan]').click()
                     def local_action(label):
@@ -242,9 +241,6 @@ with sync_playwright() as p:
         page.locator('[data-tab=bestiary]').click()
         expect(page.locator('#beasts [data-knowledge=observed]')).to_contain_text('Złotnica')
         page.locator('[data-tab=world]').click()
-        atlas=page.locator('#world').get_by_role('button',name='Atlas',exact=True)
-        if atlas.is_visible():
-            atlas.click()
         if page.locator('[data-dest=guild]').is_visible():
             page.locator('[data-dest=guild]').click()
         page.get_by_role('button',name='Spotkania w Gildii').click()

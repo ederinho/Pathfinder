@@ -23,3 +23,15 @@ setup('forgeDialog','profileForm',[
   ['Opis','heroDescription','forgePrompt','forgeSelfie'],
   ['Portret','portraitFile','removePortrait','forgePreview','forgeStatus'],
 ]);
+
+function keepEditorFieldVisible() {
+  const field=document.activeElement;
+  const viewport=window.visualViewport;
+  if(viewport && viewport.scale!==1)return;
+  if(field?.matches('input,textarea,select') && field.closest('#editor[open],#forgeDialog[open]')){
+    field.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+}
+
+window.addEventListener('resize',keepEditorFieldVisible);
+window.visualViewport?.addEventListener('resize',keepEditorFieldVisible);

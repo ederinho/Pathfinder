@@ -198,3 +198,134 @@ dialog#guildMerchant.rovan-shop .guild-merchant-item img { max-height:none; }
  dialog#guildMerchant.rovan-shop .guild-merchant-item img { height:50px; }
  dialog#guildMerchant.rovan-shop .guild-merchant-item p { font-size:.78rem; }
 }
+
+/* The speech, pagination and replies are independent of the legacy two-column grid. */
+dialog.dialogue-experience .vn-panel.dialogue-progress {
+ display:flex; flex-direction:column; gap:4px;
+ height:auto; box-sizing:border-box;
+}
+dialog.dialogue-experience .dialogue-progress > :is(.vn-line,.vn-speaker,.dialogue-pages,.dialogue-reveal) {
+ flex:none;
+}
+dialog.dialogue-experience .dialogue-progress > .vn-line {
+ min-height:1.32em; overflow:visible; cursor:pointer;
+}
+dialog.dialogue-experience .dialogue-progress > .vn-choices {
+ min-height:0; max-height:34dvh; overflow:auto;
+}
+dialog.dialogue-experience .dialogue-progress > .vn-choices > :is(button,label,.view-page-content,.view-page-controls) {
+ flex-shrink:0;
+}
+dialog.npc-conversation .dialogue-progress > .vn-choices {
+ align-items:start; align-content:start;
+}
+dialog.dialogue-experience .dialogue-progress > [role=status]:empty { display:none; }
+
+/* Keep reply navigation in reach when the choice list fills the speech panel. */
+dialog.npc-conversation .dialogue-progress > .vn-choices:has(> .view-page-controls:not([hidden])) {
+ display:grid;
+ grid-template-rows:minmax(0,1fr) auto;
+ overflow:visible;
+}
+dialog.npc-conversation .vn-choices:has(> .view-page-controls:not([hidden])) > .view-page-content {
+ min-height:0;
+ overflow:auto;
+ overscroll-behavior:contain;
+}
+dialog.npc-conversation .vn-choices > .view-page-controls {
+ align-self:start;
+ margin:0;
+}
+
+/* Common illustrated stage and dialogue shelf. Dialogue controls stay above the artwork. */
+dialog.dialogue-experience:is(.pf-vn,.lc-scene)[open] {
+ display:flex;
+ flex-direction:column;
+}
+dialog.dialogue-experience:is(.pf-vn,.lc-scene) .vn-stage.awakening-stage {
+ position:absolute;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+}
+dialog.dialogue-experience:is(.pf-vn,.lc-scene) .vn-stage.awakening-stage::after {
+ content:'';
+ position:absolute;
+ inset:0;
+ background:linear-gradient(to top,#130e12a6,transparent 58%);
+ pointer-events:none;
+}
+dialog.dialogue-experience:is(.pf-vn,.lc-scene) .vn-stage.awakening-stage .awakening-portrait {
+ display:block;
+ position:absolute;
+ inset:auto auto max(8%,env(safe-area-inset-bottom)) max(4%,env(safe-area-inset-left));
+ width:38%;
+ height:84%;
+ object-fit:contain;
+ object-position:center bottom;
+ transform:none;
+ border:0;
+ border-radius:0;
+ box-shadow:none;
+ background:none;
+}
+dialog.dialogue-experience:is(.pf-vn,.lc-scene) .awakening-stage .living-portrait {
+ mask-image:radial-gradient(ellipse closest-side,#000 74%,transparent 100%);
+}
+dialog.dialogue-experience.pf-vn .vn-panel.dialogue-progress,
+dialog.dialogue-experience.lc-scene[open] > .lc-stage + section {
+ position:relative;
+ align-self:center;
+ width:min(calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)),900px);
+ height:auto;
+ max-height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ margin:auto auto calc(10px + env(safe-area-inset-bottom));
+ padding:8px clamp(12px,2vw,20px);
+ border:1px solid #ac8d6273;
+ border-radius:5px;
+ background:linear-gradient(105deg,#201714,#171116);
+ color:#f2e4d2;
+}
+dialog.dialogue-experience.lc-scene[open] > .lc-stage + section {
+ flex:0 1 auto;
+ max-height:calc(80dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+dialog.dialogue-experience.lc-scene[open] .lc-heading {
+ position:sticky;
+ top:0;
+ z-index:2;
+ background:#201714;
+}
+dialog.dialogue-experience .vn-panel.dialogue-progress .vn-line {
+ padding:0;
+ color:#f2e4d2;
+ text-shadow:none;
+ background:none;
+ border:none;
+ box-shadow:none;
+}
+dialog.dialogue-experience .vn-panel.dialogue-progress .vn-line::after { display:none; }
+@media (orientation:portrait) {
+ dialog.dialogue-experience:is(.pf-vn,.lc-scene) .vn-stage.awakening-stage .awakening-portrait {
+  inset:8% auto auto 12%;
+  width:76%;
+  height:52%;
+ }
+ dialog.dialogue-experience.pf-vn .vn-panel.dialogue-progress {
+  max-height:calc(56dvh - env(safe-area-inset-bottom));
+ }
+}
+
+dialog.dialogue-experience.pf-vn .vn-top > button,
+dialog.dialogue-experience.lc-scene .lc-heading > button {
+ flex:none;
+ min-width:44px;
+ min-height:44px;
+ color:#f2e4d2;
+ background:#251b19;
+ border:1px solid #aa8b61;
+ box-shadow:none;
+}
+dialog.dialogue-experience.pf-vn .dialogue-progress::before,
+dialog.dialogue-experience.lc-scene > .lc-stage + section::before { content:none; }
+dialog.dialogue-experience.pf-vn .vn-top > .round-control { font-size:1.4rem; }

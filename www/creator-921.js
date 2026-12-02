@@ -1,3 +1,4 @@
+import {cleanHybrid,hybridBodyOptions,hybridDefault,hybridIdentityOptions,hybridPortrait} from './hybrid-character-921.js';
 const onboardingKey = 'pathfinder-creator-v1';
 const editingKey = 'pathfinder-creator-edit-v1';
 const limits = {name:40,description:1200,context:6000,currentGoals:3000,preferences:400,narrative:12000};
@@ -22,7 +23,7 @@ function label(text,control) {
   return node;
 }
 
-export function openCreator({first,profile,origins,progress,portraitUrl,upload,save,skip,onDone}) {
+export function openCreator({first,profile,origins,progress,portraitUrl,upload,equipped,save,skip,onDone}) {
   if (document.getElementById('characterCreator')) return;
   const initial = {...profile,context:origins.context,currentGoals:origins.currentGoals,
     preferences:origins.preferences??'',narrative:origins.narrative,narrativeEdited:false,publish:origins.publish===true,step:first?0:1};
@@ -30,6 +31,7 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,s
   let saved;
   try { saved = JSON.parse(localStorage.getItem(draftKey)); } catch {}
   const draft = {...initial};
+  if(saved&&Object.hasOwn(saved,'hybrid'))draft.hybrid=cleanHybrid(saved.hybrid)??null;
   for (const [key,limit] of Object.entries(limits)) {
     if (key==='narrative'&&!saved?.narrativeEdited)continue;
     if (typeof saved?.[key] === 'string') draft[key] = saved[key].slice(0,limit);
@@ -86,12 +88,38 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,s
     return label(text,input);
   }
   function image() {
+    if(draft.hybrid)return hybridPortrait(draft.hybrid,equipped,'creator-hybrid-figure');
     const img = el('img');
     img.src = portraitUrl(draft);
     img.alt = 'Portret Wędrowca';
     return img;
   }
+  function showHybrid() {
+    const look=draft.hybrid??hybridDefault(hybridBodyOptions()[0]);
+    const layout=el('div');layout.className='creator-portrait';
+    const controls=el('div');controls.className='creator-hybrid-fields';
+    layout.append(hybridPortrait(look,equipped,'creator-hybrid-figure'),controls);
+    function choice(name,options,value,change){
+      const select=el('select');
+      for(const [id,title] of options)select.add(new Option(title,id??''));
+      select.value=value??'';
+      select.onchange=()=>{
+        change(select.value||null);persistDraft();draw();
+        [...stage.querySelectorAll('select')][[...controls.querySelectorAll('select')].indexOf(select)]?.focus();
+      };
+      controls.append(label(name,select));
+    }
+    choice('Sylwetka',hybridBodyOptions().map(id=>[id,id]),look.body,id=>{draft.hybrid=hybridDefault(id);});
+    for(const [slot,name,none] of [['face','Twarz','Bazowa'],['hair','Włosy','Bez włosów'],['beard','Zarost','Bez zarostu']]){
+      const variants=hybridIdentityOptions(look,slot);
+      choice(name,[[null,none],...variants.map((id,index)=>[id,'Wariant '+(index+1)])],
+       look[slot],id=>{draft.hybrid={...look,[slot]:id};});
+    }
+    stage.append(layout);
+    actions.append(button('Użyj tej sylwetki',()=>{draft.hybrid=look;identity='profile';persistDraft();draw();}));
+  }
   function showIdentity() {
+    if(identity==='hybrid'){showHybrid();return;}
     if (identity==='portrait') {
       const choice = el('select');
       for (const [key,name] of [['','Portret Wędrowca'],['wanderer','Symbol szlaku'],['guardian','Symbol tarczy'],
@@ -99,6 +127,7 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,s
       if (draft.portrait) choice.add(new Option('Własny portret','custom'));
       choice.value = draft.portrait?'custom':draft.archetype;
       choice.onchange = () => {
+        draft.hybrid=null;
         if (choice.value!=='custom') {draft.archetype=choice.value;draft.portrait='';}
         persistDraft();
         draw();
@@ -117,7 +146,7 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,s
         if (!file.files.length || uploading) return;
         uploading = true;
         for (const node of dialog.querySelectorAll('button,input,select')) node.disabled=true;
-        try {draft.portrait=await upload(file.files[0]);persistDraft();}
+        try {draft.portrait=await upload(file.files[0]);draft.hybrid=null;persistDraft();}
         catch {status.textContent='Wybierz poprawny plik JPG, PNG lub WebP w mniejszym rozmiarze.';}
         finally {uploading=false;draw();}
       };
@@ -204,14 +233,17 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,s
       stage.append(field('currentGoals','Cele, umiejętności lub nawyki'),field('preferences','Preferencje i ograniczenia'));
     } else showReview();
     const goBack = button('‹',()=>{
-      if (draft.step===1 && identity==='portrait') {identity='profile';draw();}
+      if (draft.step===1 && identity!=='profile') {identity='profile';draw();}
       else if (draft.step===1 && !first) dialog.close();
       else page(draft.step-1);
     });
     goBack.setAttribute('aria-label','Poprzedni etap');
     actions.append(goBack);
     if (draft.step===1 && identity==='profile') {
+      actions.append(button('Sylwetka 2D',()=>{identity='hybrid';draw();stage.querySelector('select')?.focus();}));
       actions.append(button('Wybierz portret',()=>{identity='portrait';draw();stage.querySelector('select')?.focus();}));
+    } else if(draft.step===1&&identity==='hybrid'){
+      actions.append(button('Dalej',()=>{draft.hybrid??=hybridDefault(hybridBodyOptions()[0]);page(2);}));
     } else if (draft.step<4) {
       if (draft.step===2 || draft.step===3) actions.append(button('Pomiń etap',()=>page(draft.step+1)));
       actions.append(button('Dalej',()=>page(draft.step+1)));

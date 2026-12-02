@@ -66,6 +66,7 @@ with sync_playwright() as runner:
             page.goto(args.url)
             expect(page.locator('#archiveStatus')).to_have_text('Zapis lokalny · IndexedDB')
             page.locator('#startContinue').click()
+            page.locator('[data-tab=world]').click()
             page.locator('[data-dest=guild]').click()
             page.locator('[data-hotspot=board]').click()
             board = page.locator('#guildBoard')
@@ -79,7 +80,7 @@ with sync_playwright() as runner:
                 shot('tablica-jedna')
                 slips.first.click()
                 dialog=page.get_by_role('dialog',name='Wyprawa QA 0')
-                expect(dialog.locator('.guild-contract-pager')).to_be_hidden()
+                assert dialog.locator('.guild-contract-body').evaluate('e=>e.scrollHeight<=e.clientHeight+1')
                 expect(dialog.locator('.guild-contract-body')).to_contain_text('Sprawdź wskazówki')
                 shot('pergamin-krotki')
                 dialog.get_by_role('button',name='Odłóż').click()
@@ -88,30 +89,29 @@ with sync_playwright() as runner:
                 shot('tablica-pelna')
                 slips.nth(1).click()
                 dialog=page.get_by_role('dialog',name='Wyprawa QA 1')
-                expect(dialog.locator('.guild-contract-pager')).to_be_visible()
+                body=dialog.locator('.guild-contract-body')
+                assert body.evaluate('e=>e.scrollHeight>e.clientHeight')
                 shot('pergamin-dlugi')
-                next_text=dialog.get_by_role('button',name='Następna strona kontraktu')
-                for _ in range(30):
-                    if not next_text.is_enabled():
-                        break
-                    next_text.click()
-                expect(dialog.locator('.guild-contract-body')).to_contain_text('Nagroda')
+                body.focus()
+                page.keyboard.press('End')
+                expect(body.get_by_text('Nagroda:',exact=True)).to_be_in_viewport()
                 if width==900:
                     page.set_viewport_size({'width':360,'height':800})
                     page.evaluate('async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}')
-                    for _ in range(30):
-                        if not next_text.is_enabled():
-                            break
-                        next_text.click()
-                    expect(dialog.locator('.guild-contract-body')).to_contain_text('Nagroda')
+                    assert body.evaluate('e=>e.scrollTop>0')
+                    page.keyboard.press('End')
+                    expect(body.get_by_text('Nagroda:',exact=True)).to_be_in_viewport()
                     page.set_viewport_size({'width':width,'height':height})
                 page.evaluate('pathfinderBack()')
                 expect(board.get_by_role('button',name='Odczytaj: '+long_title,exact=True)).to_be_visible()
                 expect(board).to_be_visible()
             if count in (7,30):
                 forward=board.get_by_role('button',name='Następna',exact=True)
+                available=set(slips.evaluate_all('cards=>cards.map(card=>card.dataset.offerKey)'))
                 for _ in range((count-1)//6):
                     forward.click()
+                    available.update(slips.evaluate_all('cards=>cards.map(card=>card.dataset.offerKey)'))
+                assert len(available)==count
                 expect(slips).to_have_count((count-1)%6+1)
                 expect(forward).to_be_disabled()
                 shot(f'tablica-ostatnia-{count}')
@@ -120,6 +120,15 @@ with sync_playwright() as runner:
                 shot('skarbiec')
                 page.evaluate('pathfinderBack()')
                 expect(slips).to_have_count((count-1)%6+1)
+            if count==7:
+                slips.first.click()
+                dialog=page.get_by_role('dialog',name='Wyprawa QA 6')
+                dialog.get_by_role('button',name='Przyjmij kampanię').click()
+                expect(dialog).to_have_count(0)
+                expect(slips).to_have_count(6)
+                expect(board.get_by_role('button',name='Następna',exact=True)).to_be_hidden()
+                board.get_by_role('button',name='Zamknij tablicę').click()
+                expect(page.locator('#world')).to_have_attribute('data-location','hall')
             if count==30:
                 def positions():
                     return slips.evaluate_all(

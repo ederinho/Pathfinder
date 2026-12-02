@@ -88,6 +88,19 @@ with sync_playwright() as p:
         q.locator('[data-tab=character]').click()
         expect(q.locator('#profile')).to_have_attribute('data-stage','Weteran' if w!=869 else 'Nowicjusz')
         expect(q.locator('#hero')).to_contain_text('1510 / 1600 EXP' if w!=869 else '0 / 100 EXP')
+        if w>h:
+            overview=q.locator('#c-overview [data-attribute]')
+            expect(overview).to_have_count(12)
+            for cell in overview.all():
+                assert cell.evaluate("""e=>{
+                  const r=e.getBoundingClientRect();
+                  return r.left>=0 && r.bottom<=innerHeight &&
+                    e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                }"""),cell.inner_text()
+            overview.last.click()
+            expect(q.get_by_role('button',name='Wróć do atrybutów')).to_be_visible()
+            tab(q,'overview')
+            expect(overview).to_have_count(12)
         shot(q,'01-karta',w,h)
         tab(q,'stats')
         shot(q,'02-atrybuty',w,h)
@@ -96,7 +109,7 @@ with sync_playwright() as p:
             buttons=q.locator('#stats [data-attribute]')
             seen.update(buttons.evaluate_all('(rows)=>rows.map(row=>row.dataset.attribute)'))
             nxt=q.locator('#stats').get_by_role('button',name='Następna',exact=True)
-            if nxt.is_disabled():break
+            if not nxt.is_visible() or nxt.is_disabled():break
             nxt.click()
         assert seen==set(map(str,range(12)))
         q.locator('#stats [data-attribute]').last.click()

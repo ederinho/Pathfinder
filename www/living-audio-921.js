@@ -133,6 +133,47 @@ function playEffects(frequencies,length,level,spacing=0){
   uiTimer=setTimeout(()=>{if(!sustained())sync()},1000*(length+spacing*frequencies.length)+80);
  }catch{}
 }
+// Procedural paper on the existing effects bus; no separate player or media file.
+let bookNoise,activeBookSound;
+export function playBookSound(kind,delay){
+ if(!effectsEnabled()||!effectVolume()||!available())return;
+ try{
+  if(!build())return;
+  ctx.resume().catch(()=>{});
+  if(!bookNoise){
+   bookNoise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.23),ctx.sampleRate);
+   const data=bookNoise.getChannelData(0);
+   let smooth=0;
+   for(let i=0;i<data.length;i++){
+    const sample=Math.random()*2-1;
+    smooth=.7*smooth+.3*sample;
+    const t=i/data.length;
+    data[i]=(sample-smooth)*Math.sin(Math.PI*t)*(.65+.35*Math.sin(17*Math.PI*t));
+   }
+  }
+  activeBookSound?.stop();
+  const o=ctx.createBufferSource(),g=ctx.createGain(),now=ctx.currentTime;
+  const isTurn=kind==='turn';
+  o.buffer=bookNoise;
+  o.playbackRate.value=isTurn?1.12:.76;
+  g.gain.value=isTurn?.085:.058;
+  o.connect(g).connect(buses.effect);
+  gain('effect',effectVolume());
+  const note={bus:'effect',o,g};
+  notes.add(note);
+  o.onended=()=>{
+   notes.delete(note);o.disconnect();g.disconnect();
+   if(activeBookSound===o)activeBookSound=undefined;
+  };
+  o.start(now+delay);
+  activeBookSound=o;
+  clearTimeout(uiTimer);
+  uiTimer=setTimeout(()=>{if(!sustained())sync()},420+delay*1000);
+  return ()=>{
+   if(activeBookSound===o)o.stop();
+  };
+ }catch{}
+}
 export function playRewardChime(special){
  playEffects(special?[261.63,329.63,392,523.25]:[392,523.25],.36,.07,.13);
 }

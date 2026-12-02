@@ -38,7 +38,7 @@ def visible_dialog(page):
 
 with sync_playwright() as runner:
     browser=runner.chromium.launch(executable_path='/usr/bin/chromium')
-    for width,height in [(640,360),(900,400),(360,800),(1024,600)]:
+    for width,height in [(640,360),(869,400),(900,400),(360,800),(1024,600)]:
         context=browser.new_context(viewport={'width':width,'height':height},
             service_workers='block',reduced_motion='reduce')
         page=context.new_page()
@@ -169,7 +169,14 @@ with sync_playwright() as runner:
                 assert len(page.evaluate('qaRequests'))==count
                 print('PASS zapis odpowiedzi '+npc+' po błędzie IndexedDB, bez ponownego żądania',flush=True)
             expect(dialogue.locator('.lc-line').filter(has_text='To próbna odpowiedź narracyjna.').first).to_be_visible()
-            expect(dialogue.get_by_role('button',name='Dalej ›').first).to_be_visible()
+            response = dialogue.locator('.lc-line').filter(has_text='To próbna odpowiedź narracyjna.').first
+            pager = response.locator('..').locator('.dialogue-pages')
+            forward = pager.get_by_role('button', name='Dalej ›', exact=True)
+            expect(forward).to_be_visible()
+            old_page = pager.locator('[aria-live]').inner_text()
+            forward.click()
+            expect(pager.locator('[aria-live]')).not_to_have_text(old_page)
+            expect(response).to_be_visible()
             shot('rozmowa-'+npc)
             if npc=='oracle':
                 dialogue.get_by_role('button',name='Historia',exact=True).click()

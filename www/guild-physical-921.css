@@ -1,7 +1,8 @@
 #guildBoard[open] {
   position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
   padding:0; border:0; border-radius:0; display:grid; place-items:center; overflow:clip;
-  background:radial-gradient(ellipse at center,#342014,#160e0c 78%);
+  background:radial-gradient(ellipse at center,#190e0855,#160e0ce8 88%),
+    #160e0c url('./living-locations-v1/scenes/guild-hall.webp') center/cover no-repeat;
   color:#f6dfb6; box-shadow:none; font-family:Georgia,serif;
 }
 #guildBoard > .physical-guild-board {
@@ -70,26 +71,31 @@
 #guildWalletDialog h2,#guildWalletDialog h3 { margin:4px 0; }
 
 dialog.guild-contract-dialog[open],#contractDetail.guild-contract-dialog[open] {
-  width:min(calc(100vw - 20px),470px); height:min(calc(100dvh - 18px),490px);
+  width:min(calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)),620px);
+  height:min(calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),490px);
   max-width:none; max-height:none; padding:0; display:block; border:0; box-shadow:none;
   background:none; color:#301a0d; overflow:clip;
 }
 .guild-contract-dialog .guild-contract {
-  box-sizing:border-box; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:3px;
-  width:100%; height:100%; margin:0; padding:clamp(13px,4.3dvh,30px) clamp(26px,9vw,49px);
-  border:0; color:#301a0d; background:#e4c89b url('./visual-guild-v01/board/contract-large.webp') center/cover;
+  box-sizing:border-box; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:3px;
+  width:100%; height:100%; margin:0; padding:clamp(13px,3.8dvh,26px) clamp(22px,6vw,42px);
+  border:0; color:#301a0d; background:linear-gradient(#f5dfb6b8,#f5dfb6b8), #e4c89b url('./visual-guild-v01/board/contract-large.webp') center/cover;
   clip-path:polygon(1% 3%,23% 1%,61% 2%,98% 0,99% 28%,99% 74%,98% 98%,63% 99%,35% 98%,2% 100%,1% 55%);
 }
-.guild-contract-dialog .guild-contract h3 {
+.guild-contract-dialog .guild-contract h3, #contractDetail.guild-contract-dialog .guild-contract h3 {
   color:#301a0d; text-shadow:none; margin:0; padding:0; font:700 clamp(1rem,3.8dvh,1.6rem)/1.12 Georgia,serif;
   overflow-wrap:anywhere;
 }
 .guild-contract-dialog .guild-contract-body {
-  min-width:0; min-height:0; overflow:hidden; white-space:pre-line; overflow-wrap:anywhere;
+  min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; white-space:pre-line; overflow-wrap:break-word;
   font:clamp(.87rem,3.65dvh,1.04rem)/1.28 Georgia,serif; color:#301a0d;
 }
-.guild-contract-pager,.guild-contract footer { display:flex; align-items:center; justify-content:center; gap:6px; }
-.guild-contract-pager[hidden] { display:none; }
+.guild-contract footer { display:flex; align-items:center; justify-content:center; gap:6px; }
+.guild-contract-body p { margin:0 0 .25em; }
+.guild-contract-body p:last-child { margin-bottom:0; }
+.guild-contract-dialog :is(h3,.guild-contract-body) { hyphens:auto; }
+.guild-contract-dialog .guild-contract > header { max-height:24dvh; overflow:auto; }
+.guild-contract-body:focus-visible { outline:2px solid #634226; outline-offset:1px; }
 .guild-contract-dialog .guild-contract button {
   min-height:44px; min-width:44px; margin:0; border:0; background:transparent
     url('./living-locations-v1/ui/button-normal.webp') center / 100% 100% no-repeat;
@@ -127,7 +133,7 @@ dialog.guild-contract-dialog[open],#contractDetail.guild-contract-dialog[open] {
   position:static; min-height:0; padding:0; background:none; border:0; box-shadow:none;
 }
 #contractDetail.guild-contract-dialog .guild-contract button,
-dialog.guild-contract-dialog .guild-contract :is(footer,.guild-contract-pager) button {
+dialog.guild-contract-dialog .guild-contract footer button {
   padding-inline:14px; filter:none; box-shadow:none; color:#ffebc2;
   background:transparent url('./living-locations-v1/ui/button-normal.webp') center/100% 100% no-repeat;
 }
@@ -147,4 +153,19 @@ dialog.guild-contract-dialog .guild-contract button.round-control {
 dialog.guild-contract-dialog .guild-contract footer .primary { min-width:0; }
 @media (orientation:landscape) {
  #guildBoard #offers .view-page-controls:not([hidden]) { bottom:-24px; }
+}
+
+@media (orientation:portrait) {
+  dialog.guild-contract-dialog[open], #contractDetail.guild-contract-dialog[open] {
+    height:min(calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),640px);
+  }
+}
+
+#guildBoard .noticeboard-slip :is(.guild-slip-title,.guild-slip-kind,.guild-slip-reward) {
+  position:relative;
+  z-index:1;
+  background:#efd2a8ef;
+  padding-inline:2px;
+  border-radius:2px;
+  text-shadow:none;
 }

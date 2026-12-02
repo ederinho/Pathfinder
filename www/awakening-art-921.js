@@ -1,17 +1,34 @@
 import {panorama,silhouette} from './immersion-art-921.js';
 
-const themes = new Set(['hall','market','sanctuary','archive','road','chamber','guild','village']);
 const painted = new Set(['kael','rovan','oracle','edran']);
 const portraits = new Set(['kael','rovan','oracle','edran','silas','morrigan','alden']);
+
+export function conversationBackdrop(fallback){
+  const room=document.getElementById('world')?.dataset.location;
+  return panorama(room)?room:fallback;
+}
+
+function backdropFor(theme){
+  const room=theme==='village'?'road':theme==='guild'?'hall':theme;
+  if(room==='hall')return './living-locations-v1/scenes/guild-hall.webp';
+  if(room==='sanctuary')return './living-locations-v1/scenes/oracle-sanctuary.webp';
+  return panorama(room);
+}
+
+export function refreshConversationBackdrop(stage,fallback){
+  const theme=conversationBackdrop(fallback);
+  const art=stage.querySelector('.immersion-vn-background');
+  const source=backdropFor(theme);
+  if(art&&source&&art.getAttribute('src')!==source)art.src=source;
+  stage.dataset.art=theme;
+}
 
 export function sceneArtwork(theme,portrait){
   const stage=document.createElement('div');
   stage.className='vn-stage awakening-stage';
-  stage.dataset.art=themes.has(theme)?theme:'hall';
+  stage.dataset.art=theme;
   stage.setAttribute('aria-hidden','true');
-  const room=theme==='village'?'road':theme==='guild'?'hall':theme;
-  const backdrop={hall:'./living-locations-v1/scenes/guild-hall.webp',
-    sanctuary:'./living-locations-v1/scenes/oracle-sanctuary.webp'}[room]??panorama(room);
+  const backdrop=backdropFor(theme);
   if(backdrop){
     const art=document.createElement('img');
     art.src=backdrop;
