@@ -182,28 +182,29 @@ function renderCharacter(){
  const root=$('profile'),hero=$('hero'),description=$('characterDescription');
  root.dataset.stage=rank;
  root.replaceChildren(playerPortrait(p));
+ const currentTitle=p.title||asc.titles.filter(t=>t.unlocked).at(-1)?.name;
  const heading=el('div',undefined,'character-heading');
- heading.append(el('h2',p.name||'Bezimienny wędrowiec'),infoButton('Ustawienia postaci i portretu',()=>{
+ heading.append(el('h2',p.name||'Bezimienny wędrowiec'));
+ const characterInfo=infoButton('Ustawienia postaci i portretu',()=>{
   const edit=action('Edytuj Kartę Wędrowca',()=>{dialog.close();launchCreator()});
   const forge=action('Otwórz Kuźnię bohaterów',()=>{dialog.close();fillProfile();$('forgeDialog').showModal()});
   const copy=action('Kopiuj opis awansu',()=>copyCharacterText(evolutionPrompt(asc,level)));
   const paths=action('Ścieżki klas',()=>{dialog.close();infoDialog('Dawne ścieżki symboliczne',
    ascClasses.map(([name,i,j])=>name+' · '+stats[i]+' '+values[i]+' / '+stats[j]+' EXP'))});
-  const dialog=infoDialog('Informacje o postaci',['Rangi i relikty odzwierciedlają rozliczone aktywności.',edit,forge,copy,paths]);
- }));
- const currentTitle=p.title||asc.titles.filter(t=>t.unlocked).at(-1)?.name;
+  const descriptionLink=p.description?action('Opis postaci',()=>{dialog.close();infoDialog('Opis postaci',[p.description])}):null;
+  const dialog=infoDialog('Informacje o postaci',[currentTitle?[p.name||'Bezimienny wędrowiec',currentTitle].join(' · '):(p.name||'Bezimienny wędrowiec'),'Rangi i relikty odzwierciedlają rozliczone aktywności.',edit,forge,copy,paths,...(descriptionLink?[descriptionLink]:[])]);
+ });
  const ranks=el('div',undefined,'character-rankline');
- ranks.append(el('span','Ranga Gildii · '+rank,'gold'),el('strong','Poziom '+level));
+ ranks.append(el('span',rank,'gold'),el('strong','Poziom '+level));
  const experience=bar(total);
  experience.setAttribute('aria-label','Postęp do następnego poziomu');
  const equipped=shop.find(item=>item.id===data.economy.equipped);
  const slot=el('div',undefined,'wanderer-equipped');
  if(equipped)slot.append(cloakImage(equipped));
- slot.append(el('span',equipped?'Założony · '+equipped.name:'Slot płaszcza · pusty'));
+ slot.append(el('span',equipped?equipped.name:'Slot płaszcza · pusty'));
  hero.replaceChildren(heading,ranks,experience,el('p',total+' / '+(level*100)+' EXP do progu','gold'),slot);
  if(currentTitle&&currentTitle!==rank)hero.append(el('small',currentTitle,'muted'));
- description.replaceChildren(characterLink('Pochodzenie','story'));
- if(p.description)description.append(action('Opis postaci',()=>infoDialog('Opis postaci',[p.description])));
+ description.replaceChildren(characterLink('Pochodzenie','story'),characterInfo);
  resetCharacterAttributes=drawAttributeSheet($('stats'),{el,action,glyph,bar,values,log:data.log,talents,onSelect:()=>setCharacterView('stats')});
  drawProgress($('wandererProgress'),{el,action,exp:total,bar,log:data.log,campaigns:data.campaigns??[],
   awards:data.economy.campaignAwards,reports:data.reports??[],

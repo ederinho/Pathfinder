@@ -188,3 +188,201 @@ body.production-hud.player-interface-active > main > #character {
   padding:5px;
 }
 #character #hero::before { content:none; }
+
+/* WI-04 — chamber composition, with compact text tabs shared by all card views. */
+#character .character-nav {
+  margin: 0;
+  gap: 3px;
+  border-bottom: 1px solid #ba9a6348;
+}
+#character .character-nav button[data-cview] {
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 0;
+  padding: 3px 4px;
+  background: transparent;
+  box-shadow: none;
+  color: #e3d3b8;
+  font: clamp(.72rem,1.55vw,.96rem) Georgia,serif;
+}
+#character .character-nav button[data-cview]::after { content: none; }
+#character .character-nav button[data-cview][aria-pressed=true] {
+  color: #f2d9a7;
+  background: transparent;
+  outline: 0;
+  box-shadow: inset 0 -2px #ad8c56;
+}
+#character .character-nav button[data-cview] :is(img,svg) { width: 18px; height: 18px; }
+#character :is(.character-nav,#c-overview) button:focus-visible {
+  outline: 2px solid #d6b278;
+  outline-offset: -2px;
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  body.production-hud.player-interface-active > main > #character:has(#c-overview:not([hidden])) {
+    padding-block: 0;
+    background: linear-gradient(90deg,#140f0bf5,#1e150de0 44%,#1e150d69 63%,transparent 84%),
+      linear-gradient(0deg,#100c08a2,transparent 36%),
+      url('./immersion-art/locations/04_komnata_wedrowca.webp') center 66% / cover;
+  }
+  #character:has(#c-overview:not([hidden])) > .overhaul-section-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  #character:has(#c-overview:not([hidden])) > .character-nav { padding-inline-end: 114px; }
+  body:has(#character:not([hidden]) #c-overview:not([hidden])) > main > .hud-toggle {
+    font-size: 0;
+  }
+  body:has(#character:not([hidden]) #c-overview:not([hidden])) > main > .hud-toggle::before {
+    content: '☰';
+    font: 1rem Georgia,serif;
+  }
+  #character #c-overview:has(> #stats):not([hidden]) {
+    position: relative;
+    grid-template-columns: minmax(0,57fr) minmax(0,43fr);
+    grid-template-rows: 49px auto;
+    gap: 0 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #character #c-overview > #profile {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: stretch;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    mask-image: none;
+  }
+  #character #c-overview > #profile::before,
+  #character #c-overview > #profile::after { content: none; }
+  #character #c-overview > #profile:has(.hybrid-figure)::after {
+    content: '';
+    position: absolute;
+    inset: auto 21% 1% 21%;
+    height: 7%;
+    background: radial-gradient(ellipse,#0e0a07bb,transparent 70%);
+    pointer-events: none;
+  }
+  #character #c-overview > #profile .character-portrait {
+    position: absolute;
+    inset: 3px 0 7px;
+    z-index: 1;
+    width: 100%;
+    height: calc(100% - 10px);
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+  #character #c-overview > #hero {
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
+    grid-template-rows: 22px 13px 13px;
+    gap: 0 5px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #character #c-overview > #hero .character-heading {
+    display: block;
+    grid-area: 1 / 1 / 2 / 3;
+    min-height: 0;
+    border: 0;
+    background: none;
+  }
+  #character #c-overview > #hero h2 {
+    font: clamp(1.34rem,3vw,2rem)/1 Georgia,serif;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #character #c-overview > #hero > .character-rankline {
+    grid-area: 2 / 1;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 7px;
+    margin: 0;
+    font: .69rem/1.1 Georgia,serif;
+    white-space: nowrap;
+  }
+  #character #c-overview > #hero > .character-rankline :is(span,strong) {
+    flex: none;
+    width: auto;
+    font: inherit;
+  }
+  #character #c-overview > #hero > progress {
+    grid-area: 3 / 1;
+    align-self: center;
+    width: 100%;
+    max-width: 270px;
+    height: 6px;
+    margin: 0;
+    accent-color: #b69a66;
+  }
+  #character #c-overview > #hero > p.gold { grid-area: 2 / 2; font: .69rem/1.1 Georgia,serif; }
+  #character #c-overview > #hero > .wanderer-equipped {
+    grid-area: 3 / 2;
+    min-height: 0;
+    font: .68rem/1 Georgia,serif;
+  }
+  #character #c-overview > #hero .wanderer-equipped img { display: none; }
+  #character #c-overview > #hero > small { grid-area: 1 / 2; justify-self: end; align-self: center; display: none; }
+  #character #c-overview > #characterDescription {
+    grid-area: 1 / 2;
+    justify-self: stretch;
+    align-self: start;
+    justify-content: space-between;
+    z-index: 2;
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+  #character #c-overview > #characterDescription button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 3px;
+    border: 0;
+    background: linear-gradient(90deg,#21150dc4,transparent);
+    box-shadow: none;
+    font: .76rem Georgia,serif;
+  }
+  #character #c-overview > #stats { grid-area: 2 / 1; padding: 0; }
+  #character #c-overview .wanderer-attributes > .view-page-content {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-rows: repeat(6,minmax(44px,calc((100dvh - 94px)/6)));
+    grid-auto-flow: column;
+    gap: 0 6px;
+  }
+  #character #c-overview .wanderer-attribute {
+    grid-template-columns: 21px minmax(0,1fr) auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 2px 3px;
+    border: 0;
+    border-bottom: 1px solid #bc9a633d;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font: clamp(.73rem,1.55vw,1rem)/1.1 Georgia,serif;
+  }
+  #character #c-overview .wanderer-attribute strong { color: #f3dbac; font-size: 1.08em; }
+  #character #c-overview .wanderer-attribute :is(img,svg,.visual-attribute) { width: 21px; height: 21px; }
+}
+@media (orientation: landscape) and (min-width: 800px) {
+  #character #c-overview > #hero { grid-template-rows: 25px 12px 11px; }
+}

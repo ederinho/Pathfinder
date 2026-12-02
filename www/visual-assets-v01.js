@@ -155,6 +155,7 @@ export function applyStaticArtwork() {
     '[data-cview=achievements]': 'navigation-achievements',
     '[data-cview=story]': 'navigation-chronicle',
     '[data-cview=stats]': 'navigation-progress',
+    '[data-cview=development]': 'navigation-achievements',
     '#gearInfo': 'system-info',
     '#titlesInfo': 'system-info',
     '#closeEditor': 'system-close',
