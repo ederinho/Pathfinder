@@ -231,9 +231,13 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
       row.append(heading,previous,current,next);
       target.append(row);
     }
+    const next = button('Dalej',()=>showControls(mirrorViews[mirrorViews.indexOf(mirrorView)+1]));
+    next.className = 'creator-scene-next';
+    actions.append(next);
     function showControls(view) {
       const bodyView = view==='body';
       mirrorView = view;
+      next.hidden = view==='identity';
       const index = mirrorViews.indexOf(view);
       for (const [i,control] of [silhouette,appearance,clothing,profile].entries()) {
         control.setAttribute('aria-current',i===index?'step':'false');
@@ -266,13 +270,46 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
           outfitDescription(id);
         });
         outfitDescription(look.starterOutfit??'linen');
-        const note = el('p','Wariant wyglądu.');
-        note.className = 'creator-outfit-note';
-        options.append(description,note);
+        options.append(description);
         return;
       }
       if (view==='identity') {
-        options.append(field('name','Imię lub pseudonim',false),field('description','Krótka charakterystyka (opcjonalnie)'));
+        const parchment = el('form');
+        parchment.className = 'creator-identity-parchment';
+        parchment.noValidate = true;
+        const name = field('name','Imię Wędrowca',false);
+        const input = name.querySelector('input');
+        input.autocomplete = 'off';
+        input.required = true;
+        const feedback = el('p');
+        feedback.className = 'creator-identity-feedback';
+        feedback.setAttribute('role','alert');
+        input.oninput = () => {
+          draft.name = input.value;
+          input.removeAttribute('aria-invalid');
+          feedback.textContent = '';
+          persistDraft();
+        };
+        const confirm = el('button','Zatwierdź tożsamość');
+        confirm.type = 'submit';
+        parchment.append(el('h3','Tożsamość Wędrowca'),name,
+          el('p','Nie ma znaczenia, kim byłeś przed przekroczeniem progu Latarni. Od tej chwili sam zdecydujesz, kim się staniesz.'),
+          feedback,confirm);
+        parchment.onsubmit = event=>{
+          event.preventDefault();
+          const chosenName = input.value.trim();
+          if (!chosenName || chosenName.length>limits.name || /[\u0000-\u001f\u007f-\u009f]/.test(chosenName)) {
+            input.setAttribute('aria-invalid','true');
+            feedback.textContent = 'Wpisz imię do 40 znaków.';
+            input.focus({preventScroll:true});
+            return;
+          }
+          draft.name = chosenName;
+          draft.hybrid = look;
+          persistDraft();
+          void finish({fade:true});
+        };
+        options.append(parchment);
         return;
       }
       options.append(el('h3','Wygląd Wędrowca'));
@@ -331,13 +368,6 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
     }
     showControls(mirrorView);
     paint();
-    const next = button('Dalej',()=>{
-      if (mirrorView==='body'||mirrorView==='appearance') {
-        showControls(mirrorViews[mirrorViews.indexOf(mirrorView)+1]);
-      } else accept();
-    });
-    next.className = 'creator-scene-next';
-    actions.append(next);
     return ()=>{
       const index = mirrorViews.indexOf(mirrorView);
       if (index>0) showControls(mirrorViews[index-1]);
@@ -412,14 +442,19 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
       stage.append(label(review==='context'?'Zapis pochodzenia':'Cele i preferencje',output));
     }
   }
-  async function finish() {
+  async function finish({fade=false}={}) {
     if (saving || uploading) return;
     saving = true;
     for (const node of dialog.querySelectorAll('button,textarea,input,select')) node.disabled=true;
     try {
       await save(draft);
       try {localStorage.removeItem(draftKey);} catch {}
+      if (fade && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+          !document.body.classList.contains('fx-off') && !document.body.classList.contains('living-battery')) {
+        await surface.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out',fill:'forwards'}).finished.catch(()=>{});
+      }
       dialog.close();
+      // The launcher owns the destination. A future authored scene can use the same callback.
       onDone?.();
     } catch {
       status.textContent = 'Nie zapisano postaci. Szkic pozostał dostępny. Spróbuj ponownie.';

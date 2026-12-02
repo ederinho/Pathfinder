@@ -133,7 +133,8 @@ dialog.character-creator {
 }
 .creator-mirror-glass {
   background: linear-gradient(112deg,transparent 46%,#d1c9a60a 49%,transparent 53%,#c2bb9d08 57%,transparent 61%),
-    linear-gradient(180deg,#1a141628,transparent 32%,#1a141615);
+    radial-gradient(ellipse 4% 5% at var(--creator-mirror-axis) 77%,#d1ba8c19,transparent),
+    linear-gradient(180deg,#1a141628,transparent 32%,#1a141609);
 }
 .creator-scene-ground {
   position: absolute;
@@ -326,8 +327,27 @@ body:is(.fx-off,.living-battery) .creator-scene-figure { animation: none; }
   font: normal clamp(.85rem,1.8vw,1.06rem)/1.35 Georgia,serif;
   text-shadow: 0 1px 3px #100c0a;
 }
-.creator-scene-options .creator-outfit-note {
-  margin-top: 8px;
-  color: #cdbb9e;
-  font-size: .75rem;
+#characterCreator.creator-scenic .creator-identity-parchment {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: clamp(8px,1.3vw,14px);
+  border: 1px solid #a68b62;
+  border-radius: 2px 6px 3px 4px;
+  background: linear-gradient(135deg,#d9c399ed,#a98e62f7),
+    url('./visual-v03/journal/journal-parchment-grain.webp') center / 100% auto;
+  color: #2a1c10;
+  box-shadow: 0 7px 22px #08060495;
+  font: normal clamp(.8rem,1.6vw,1rem)/1.28 Georgia,serif;
 }
+#characterCreator .creator-identity-parchment h3 { margin: 0; color: #2a1c10; }
+#characterCreator .creator-identity-parchment input {
+  min-height: 44px;
+  padding: 5px;
+  border: 1px solid #735b3c;
+  background: #f2e3c2;
+  color: #21180f;
+  font: inherit;
+}
+#characterCreator .creator-identity-feedback { color: #752714; }
+#characterCreator .creator-identity-feedback:empty { display: none; }

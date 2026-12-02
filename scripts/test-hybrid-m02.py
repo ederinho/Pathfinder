@@ -44,17 +44,41 @@ with sync_playwright() as pw:
   creator.get_by_role('button',name='Strój — następny wariant').click()
   expect(creator.get_by_text('Strój z kamizelką',exact=True)).to_be_visible()
   creator.get_by_role('button',name='Dalej').click()
-  expect(creator.get_by_label('Imię lub pseudonim')).to_be_visible()
+  name=creator.get_by_label('Imię Wędrowca')
+  name.fill('   ')
+  creator.get_by_role('button',name='Zatwierdź tożsamość').click()
+  expect(creator.get_by_role('alert')).to_be_visible()
+  assert page.evaluate(read)['profile']==before['profile']
+  name.fill('  Żagiew M02  ')
+  creator.get_by_role('button',name='Poprzedni etap').click()
+  expect(creator.get_by_text('Strój z kamizelką',exact=True)).to_be_visible()
   creator.get_by_role('button',name='Dalej').click()
-  for _ in range(2):
-   creator.get_by_role('button',name='Pomiń etap').click()
-  expect(creator.locator('canvas[data-layers]')).to_have_count(1)
-  creator.get_by_role('button',name='Przybądź do Ostatniej Latarni').click()
+  expect(name).to_have_value('  Żagiew M02  ')
+  creator.get_by_role('button',name='Zapisz szkic i wyjdź').click()
+  page.reload()
+  page.locator('#startContinue').click()
+  creator.get_by_role('button',name='Sylwetka 2D').click()
+  expect(name).to_have_value('  Żagiew M02  ')
+  assert creator.evaluate('''d => d.scrollHeight===d.clientHeight && d.scrollWidth===d.clientWidth &&
+    [...d.querySelectorAll('button,input')].filter(e=>e.getClientRects().length).every(e=>{
+      const r=e.getBoundingClientRect();
+      return r.x>=0&&r.right<=innerWidth+.5&&r.y>=0&&r.bottom<=innerHeight+.5;
+    })''')
+  canvas=creator.locator('canvas[data-layers]')
+  expect(canvas).to_have_attribute('data-hybrid-body','M02')
+  expect(canvas).to_have_attribute('data-layers','base face vest boots beard hair')
+  page.screenshot(path=shots/f'{width}-M02-TOZSAMOSC.png')
+  name.press('Enter')
   expect(creator).to_have_count(0)
   expect(page.locator('dialog.authored-scene[open]')).to_have_attribute('data-scene','I.00')
   saved=page.evaluate(read)
+  assert saved['profile']['name']=='Żagiew M02'
   assert saved['profile']['hybrid']=={'body':'M02','face':'FACE-02','hair':'HAIR-02','beard':'BEARD-02','hairColor':'black','starterOutfit':'vest'}
   for key in ('log','quests','economy'): assert saved[key]==before[key]
+  page.reload()
+  page.locator('#startContinue').click()
+  expect(creator).to_have_count(0)
+  assert page.evaluate(read)['profile']==saved['profile']
   context.close()
 
   context=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce',service_workers='block')
