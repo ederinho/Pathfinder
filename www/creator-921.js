@@ -23,7 +23,7 @@ function label(text,control) {
   return node;
 }
 
-export function openCreator({first,profile,origins,progress,portraitUrl,upload,equipped,save,skip,onDone}) {
+export function openCreator({first,profile,origins,progress,portraitUrl,upload,equipped,save,skip,onDone,startInMirror=false}) {
   if (document.getElementById('characterCreator')) return;
   const initial = {...profile,context:origins.context,currentGoals:origins.currentGoals,
     preferences:origins.preferences??'',narrative:origins.narrative,narrativeEdited:false,publish:origins.publish===true,step:first?0:1};
@@ -44,6 +44,8 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
   if (typeof saved?.portrait === 'string' && (saved.portrait === '' ||
       (saved.portrait.length < 500000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(saved.portrait)))) draft.portrait = saved.portrait;
   if (Number.isInteger(saved?.step) && saved.step >= (first?0:1) && saved.step < steps.length) draft.step = saved.step;
+
+  if (startInMirror) draft.step = 1;
 
   const dialog = el('dialog');
   dialog.id = 'characterCreator';
@@ -66,7 +68,7 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
   dialog.append(surface);
   document.body.append(dialog);
   let review = 'overview';
-  let identity = 'profile';
+  let identity = startInMirror?'hybrid':'profile';
   let saving = false;
   let uploading = false;
   function persistDraft() {
@@ -243,7 +245,7 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
         control.setAttribute('aria-current',i===index?'step':'false');
       }
       meter.textContent = 'Krok '+(index+1)+' z 4';
-      setCamera(view==='appearance'?'PORTRAIT':'FULL_BODY');
+      if (view!=='appearance') setCamera('FULL_BODY');
       panel.hidden = bodyView;
       bodyPicker.hidden = !bodyView;
       bodyPicker.replaceChildren();
@@ -322,6 +324,7 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
       const variants = el('div');
       function showVariants([slot,name,none]) {
         appearanceSlot = slot;
+        setCamera(slot==='face'?'FACE_DETAIL':'PORTRAIT');
         for (const tab of tabs.children) tab.setAttribute('aria-pressed',String(tab.dataset.slot===slot));
         variants.replaceChildren();
         const undo = button('Cofnij zmianę',()=>{
@@ -340,7 +343,8 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
             undo.disabled = false;
           },variants);
         if (slot==='hair'||slot==='beard') {
-          selector('Kolor włosów i zarostu',[[null,'Oryginalny'],...hybridHairColors],()=>look.hairColor??null,id=>{
+          const colorLabel = hybridIdentityOptions(look,'beard').length?'Kolor włosów i zarostu':'Kolor włosów';
+          selector(colorLabel,[[null,'Oryginalny'],...hybridHairColors],()=>look.hairColor??null,id=>{
             appearanceHistory.push({slot,look});
             const updated = {...look};
             if (id) updated.hairColor = id;
@@ -455,7 +459,7 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
       }
       dialog.close();
       // The launcher owns the destination. A future authored scene can use the same callback.
-      onDone?.();
+      onDone?.({name:draft.name,hybrid:cleanHybrid(draft.hybrid)});
     } catch {
       status.textContent = 'Nie zapisano postaci. Szkic pozostał dostępny. Spróbuj ponownie.';
     } finally {
@@ -507,7 +511,7 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
     if (scenic) goBack.className = 'creator-scene-back';
     actions.append(goBack);
     if (draft.step===1 && identity==='profile') {
-      actions.append(button('Sylwetka 2D',()=>{identity='hybrid';draw();stage.querySelector('[aria-current=step]')?.focus();}));
+      actions.append(button('Lustro Wędrowca',()=>{identity='hybrid';draw();stage.querySelector('[aria-current=step]')?.focus();}));
       actions.append(button('Wybierz portret',()=>{identity='portrait';draw();stage.querySelector('select')?.focus();}));
       actions.append(button('Dalej',()=>page(2)));
     } else if (!scenic && draft.step<4) {
@@ -521,12 +525,16 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
     if (scenic) saveDraft.className = 'creator-scene-draft';
     actions.append(saveDraft);
   }
-  function size() {
-    const viewport = window.visualViewport;
-    if (viewport) dialog.style.setProperty('--creator-height',viewport.height+'px');
-  }
   const viewport = window.visualViewport;
+  function size() {
+    const height = viewport?.height ?? window.innerHeight;
+    dialog.style.setProperty('--creator-height',height+'px');
+    dialog.style.setProperty('--creator-offset',(viewport?.offsetTop ?? 0)+'px');
+    dialog.classList.toggle('creator-keyboard',height<290);
+  }
   viewport?.addEventListener('resize',size);
+  viewport?.addEventListener('scroll',size);
+  viewport?.addEventListener('scroll',size);
   dialog.addEventListener('cancel',event=>{
     event.preventDefault();
     if(saving||uploading)return;
@@ -535,6 +543,8 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
   });
   dialog.addEventListener('close',()=>{
     viewport?.removeEventListener('resize',size);
+    viewport?.removeEventListener('scroll',size);
+    viewport?.removeEventListener('scroll',size);
     dialog.remove();
   },{once:true});
   draw();

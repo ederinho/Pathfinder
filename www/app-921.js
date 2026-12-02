@@ -653,7 +653,7 @@ async function creatorCommit(update){
  }finally{restoring=false;}
  try{fillProfile();render();}catch{console.error('Karta Wędrowca zapisana. Odświeżenie widoku nie powiodło się.');}
 }
-function launchCreator(first=false,onDone){
+function launchCreator(first=false,onDone,startInMirror=false){
  openCreator({first,profile:cleanProfile(data.profile),origins:normalizeOrigins(data),progress:creatorProgress(),
   portraitUrl:p=>p.portrait||(p.archetype?forgeArt(p.archetype):'./overhaul-art/wanderer.webp'),
   upload:readPlayerPortrait,equipped:data.economy?.equipped,
@@ -666,9 +666,14 @@ function launchCreator(first=false,onDone){
     preferences:draft.preferences.trim(),publish:draft.publish,creatorPending:false,seen:true,updated:Date.now()});
   }),
   skip:()=>creatorCommit(next=>{next.origins.creatorPending=false;}),
-  onDone,
+  onDone,startInMirror,
  });
 }
+// Location actions can open the mirror directly and resume their own flow after a successful save.
+export function openWandererMirror({onDone}={}) {
+ launchCreator(false,onDone,true);
+}
+
 function openBiography(){
  const dialog=el('dialog',undefined,'pf-vn dialogue-experience');
  const anchor=el('section');

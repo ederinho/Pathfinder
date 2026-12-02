@@ -22,7 +22,7 @@ with sync_playwright() as pw:
   creator=page.locator('#characterCreator')
   creator.get_by_role('button',name='Stwórz postać').click()
   creator.get_by_label('Imię lub pseudonim').fill('Wędrowiec M02')
-  creator.get_by_role('button',name='Sylwetka 2D').click()
+  creator.get_by_role('button',name='Lustro Wędrowca').click()
   creator.get_by_role('button',name='Wygląd',exact=True).click()
   creator.get_by_role('button',name='Twarz — następny wariant').click()
   creator.get_by_role('button',name='Fryzura',exact=True).click()
@@ -57,7 +57,7 @@ with sync_playwright() as pw:
   creator.get_by_role('button',name='Zapisz szkic i wyjdź').click()
   page.reload()
   page.locator('#startContinue').click()
-  creator.get_by_role('button',name='Sylwetka 2D').click()
+  creator.get_by_role('button',name='Lustro Wędrowca').click()
   expect(name).to_have_value('  Żagiew M02  ')
   assert creator.evaluate('''d => d.scrollHeight===d.clientHeight && d.scrollWidth===d.clientWidth &&
     [...d.querySelectorAll('button,input')].filter(e=>e.getClientRects().length).every(e=>{

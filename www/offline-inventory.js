@@ -1,5 +1,5 @@
 self.PATHFINDER_OFFLINE = {
-  "revision": "a94daecd97aa853cd969",
+  "revision": "d290d8445302f1a5bffb",
   "files": [
     "app-921.js",
     "archive-921.js",

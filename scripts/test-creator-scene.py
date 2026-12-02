@@ -1,4 +1,5 @@
 """Exercise the production WI-03A scene. Pass the running WWW URL and screenshot directory."""
+import re
 import sys
 from pathlib import Path
 from statistics import median
@@ -16,7 +17,7 @@ with sync_playwright() as pw:
         page.locator('#startContinue').tap()
         ui = page.locator('#characterCreator')
         ui.get_by_role('button', name='Stwórz postać').tap()
-        ui.get_by_role('button', name='Sylwetka 2D').tap()
+        ui.get_by_role('button', name='Lustro Wędrowca').tap()
         expect(ui.get_by_role('group', name='Diagnostyka kadru')).to_have_count(0)
         scene = ui.locator('.creator-scene')
         for body in ('M02','F01'):
@@ -29,7 +30,7 @@ with sync_playwright() as pw:
             ui.locator('.creator-mirror-world').evaluate('node => Promise.all(node.getAnimations().map(anim => anim.finished))')
             page.screenshot(path=shots/f'{width}x{height}-{body}-FULL_BODY.png')
             ui.get_by_role('button',name='Wygląd',exact=True).tap()
-            expect(scene).to_have_attribute('data-camera','PORTRAIT')
+            expect(scene).to_have_attribute('data-camera','FACE_DETAIL')
             ui.locator('.creator-mirror-world').evaluate('node => Promise.all(node.getAnimations().map(anim => anim.finished))')
             categories = ui.get_by_role('group',name='Kategorie wyglądu')
             expected = [('Twarz',3),('Fryzura',4),('Zarost',4)] if body=='M02' else [('Twarz',2),('Fryzura',4)]
@@ -69,19 +70,25 @@ with sync_playwright() as pw:
                 assert fingerprint()!=initial
                 next_variant.tap()
                 assert fingerprint()==initial
-                expect(scene).to_have_attribute('data-camera','PORTRAIT')
+                expect(scene).to_have_attribute('data-camera','FACE_DETAIL' if name=='Twarz' else 'PORTRAIT')
             categories.get_by_role('button',name='Twarz',exact=True).tap()
             ui.get_by_role('button',name='Twarz — następny wariant').tap()
             fingerprint()
+            await_camera = ui.locator('.creator-mirror-world')
+            await_camera.evaluate('node => Promise.all(node.getAnimations().map(anim => anim.finished))')
             page.screenshot(path=shots/f'{width}x{height}-{body}-TWARZ.png')
             categories.get_by_role('button',name='Fryzura',exact=True).tap()
             original = fingerprint()
             color = ui.locator('.creator-scene-options .creator-scene-selector').last.locator('output')
-            next_color = ui.get_by_role('button',name='Kolor włosów i zarostu — następny wariant')
+            color_name = 'Kolor włosów i zarostu' if body=='M02' else 'Kolor włosów'
+            next_color = ui.get_by_role('button',name=f'{color_name} — następny wariant',exact=True)
+            if body=='F01':
+                expect(ui.get_by_role('button',name='Kolor włosów i zarostu — następny wariant')).to_have_count(0)
             for label in ['Czarny','Ciemnobrązowy','Jasnobrązowy','Blond','Rudy','Siwy']:
                 next_color.tap()
                 expect(color).to_have_text(label)
                 assert fingerprint()!=original
+            await_camera.evaluate('node => Promise.all(node.getAnimations().map(anim => anim.finished))')
             page.screenshot(path=shots/f'{width}x{height}-{body}-FRYZURA.png')
             ui.get_by_role('button',name='Cofnij zmianę').tap()
             expect(color).to_have_text('Rudy')
@@ -114,8 +121,26 @@ with sync_playwright() as pw:
             expect(ui.locator('.creator-scene-options output')).to_have_text('Strój z kamizelką')
             outfit.tap()
             assert fingerprint()==original
+            ui.get_by_role('button',name='Strój — poprzedni wariant').tap()
+            expect(ui.locator('.creator-scene-options output')).to_have_text('Strój z kamizelką')
             ui.get_by_role('button',name='Tożsamość',exact=True).tap()
             expect(scene).to_have_attribute('data-camera','FULL_BODY')
+            assert fingerprint()==dressed, (body, 'Ubiór → Tożsamość')
+            name = ui.get_by_role('textbox',name='Imię Wędrowca')
+            name.fill('Aldara' if body=='F01' else 'Żagiew')
+            await_camera.evaluate('node => Promise.all(node.getAnimations().map(anim => anim.finished))')
+            page.screenshot(path=shots/f'{width}x{height}-{body}-TOZSAMOSC.png')
+            name.focus()
+            page.set_viewport_size({'width':width,'height':205})
+            expect(ui).to_have_class(re.compile('creator-keyboard'))
+            submit = ui.get_by_role('button',name='Zatwierdź tożsamość')
+            for control in (name,submit,ui.get_by_role('button',name='Zapisz szkic i wyjdź')):
+                rect=control.bounding_box()
+                assert rect and rect['height']>=44 and rect['y']+rect['height']<=205, (body,rect)
+            assert ui.evaluate('d=>d.scrollHeight<=d.clientHeight')
+            name.fill('Żagiew z Północy')
+            page.set_viewport_size({'width':width,'height':height})
+            expect(name).to_have_value('Żagiew z Północy')
             assert scene.evaluate('''scene => {
                 const world = scene.querySelector('.creator-mirror-world');
                 const [panorama,reflection,frame] = world.children;
@@ -124,13 +149,16 @@ with sync_playwright() as pw:
                        getComputedStyle(reflection).maskImage.includes('wanderer-mirror-mask.png') &&
                        reflection.contains(scene.querySelector('canvas'));
             }''')
+            ui.get_by_role('button',name='Poprzedni etap').tap()
+            outfit.tap()
+            expect(ui.locator('.creator-scene-options output')).to_have_text('Lniany strój')
             ui.get_by_role('button',name='Sylwetka',exact=True).tap()
         ui.get_by_role('button',name='Ubiór',exact=True).tap()
         ui.get_by_role('button',name='Strój — następny wariant').tap()
         ui.get_by_role('button',name='Zapisz szkic i wyjdź',exact=True).tap()
         page.reload()
         page.locator('#startContinue').tap()
-        ui.get_by_role('button',name='Sylwetka 2D').tap()
+        ui.get_by_role('button',name='Lustro Wędrowca').tap()
         expect(ui.locator('.creator-scene-options output')).to_have_text('Strój na szlak')
         expect(scene.locator('canvas[data-layers]')).to_have_attribute('data-hybrid-body','F01')
         expect(scene.locator('canvas[data-layers]')).to_have_attribute('data-layers','base face boots hair')
@@ -140,7 +168,7 @@ with sync_playwright() as pw:
         page.locator('#startContinue').tap()
         ui = page.locator('#characterCreator')
         ui.get_by_role('button', name='Stwórz postać').tap()
-        ui.get_by_role('button', name='Sylwetka 2D').tap()
+        ui.get_by_role('button', name='Lustro Wędrowca').tap()
         expect(ui.locator('select')).to_have_count(0)
         scene = ui.locator('.creator-scene')
         actor = ui.locator('.creator-mirror-world')
