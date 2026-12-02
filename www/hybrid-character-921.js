@@ -2,7 +2,7 @@ import {hybridBodies} from './hybrid-catalog-921.js';
 
 const identitySlots = ['face','hair','beard'];
 const drawOrder = ['cloakBack','base','face','shirt','trousers','vest','armor','boots',
- 'belt','pouch','cloakFront','accessory','beard','hair'];
+ 'belt','pouch','cloakFront','gloves','accessory','compass','amulet','beard','hair'];
 const images = new Map();
 
 export function cleanHybrid(value) {
@@ -25,11 +25,16 @@ export function hybridLayers(look, gear={}) {
  const body = hybridBodies[look.body];
  return drawOrder.flatMap(role => {
   if(role==='base') return [[role, body.base]];
+  if(body.cloaks && (role==='cloakBack'||role==='cloakFront')){
+   const cloak = Object.hasOwn(body.cloaks,gear.cloak) ? body.cloaks[gear.cloak] : null;
+   return cloak ? [[role,cloak[role]]] : [];
+  }
   // A full outer garment replaces the shirt and vest.
   if((role==='shirt'||role==='vest') && Object.hasOwn(body.slots.armor ?? {},gear.armor)) return [];
   const id = identitySlots.includes(role) ? look[role] : gear[role];
   const options = body.slots[role] ?? {};
-  return id && Object.hasOwn(options,id) ? [[role,options[id]]] : [];
+  if(!id || !Object.hasOwn(options,id)) return [];
+  return [options[id]].flat().map(path => [role,path]);
  });
 }
 

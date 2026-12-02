@@ -64,5 +64,68 @@ export const hybridBodies = {
         "cloakFront": "CLOAK-01-FRONT"
       }
     }
+  },
+  "F01": {
+    "canvas": [
+      1024,
+      1536
+    ],
+    "base": "./hybrid-art/F01/base.png",
+    "slots": {
+      "face": {
+        "FACE-02": "./hybrid-art/F01/FACE-02.png"
+      },
+      "hair": {
+        "HAIR-01": "./hybrid-art/F01/HAIR-01.png",
+        "HAIR-02": "./hybrid-art/F01/HAIR-02.png",
+        "HAIR-03": "./hybrid-art/F01/HAIR-03.png"
+      },
+      "shirt": {
+        "SHIRT-01": "./hybrid-art/F01/SHIRT-01.png"
+      },
+      "trousers": {
+        "TROUSERS-01": "./hybrid-art/F01/TROUSERS-01.png"
+      },
+      "vest": {
+        "VEST-01": "./hybrid-art/F01/VEST-01.png"
+      },
+      "boots": {
+        "BOOTS-01": "./hybrid-art/F01/BOOTS-01.png"
+      },
+      "armor": {
+        "ARMOR-01": "./hybrid-art/F01/ARMOR-01.png"
+      },
+      "pouch": {
+        "POUCH-01": "./hybrid-art/F01/POUCH-01.png"
+      },
+      "gloves": {
+        "GLOVES-01": [
+          "./hybrid-art/F01/GLOVES-01-L.png",
+          "./hybrid-art/F01/GLOVES-01-R.png"
+        ]
+      },
+      "compass": {
+        "COMPASS-01": "./hybrid-art/F01/COMPASS-01.png"
+      },
+      "amulet": {
+        "AMULET-01": "./hybrid-art/F01/AMULET-01.png"
+      }
+    },
+    "cloaks": {
+      "CLOAK-01": {
+        "cloakFront": "./hybrid-art/F01/CLOAK-01-FRONT.png",
+        "cloakBack": "./hybrid-art/F01/CLOAK-01-BACK.png"
+      }
+    },
+    "defaults": {
+      "face": null,
+      "hair": "HAIR-01",
+      "beard": null
+    },
+    "ownedEquipment": {
+      "traveller-cloak": {
+        "cloak": "CLOAK-01"
+      }
+    }
   }
 };
