@@ -1,4 +1,4 @@
-import {cleanHybrid,hybridBodyOptions,hybridDefault,hybridHairColors,hybridIdentityOptions,hybridPortrait} from './hybrid-character-921.js';
+import {cleanHybrid,hybridBodyOptions,hybridDefault,hybridHairColors,hybridIdentityOptions,hybridPortrait,hybridStarterOptions} from './hybrid-character-921.js';
 const onboardingKey = 'pathfinder-creator-v1';
 const editingKey = 'pathfinder-creator-edit-v1';
 const limits = {name:40,description:1200,context:6000,currentGoals:3000,preferences:400,narrative:12000};
@@ -32,6 +32,8 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
   try { saved = JSON.parse(localStorage.getItem(draftKey)); } catch {}
   const draft = {...initial};
   if(saved&&Object.hasOwn(saved,'hybrid'))draft.hybrid=cleanHybrid(saved.hybrid)??null;
+  const mirrorViews = ['body','appearance','clothing','identity'];
+  let mirrorView = mirrorViews.includes(saved?.mirrorView)?saved.mirrorView:'body';
   for (const [key,limit] of Object.entries(limits)) {
     if (key==='narrative'&&!saved?.narrativeEdited)continue;
     if (typeof saved?.[key] === 'string') draft[key] = saved[key].slice(0,limit);
@@ -68,7 +70,7 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
   let saving = false;
   let uploading = false;
   function persistDraft() {
-    try { localStorage.setItem(draftKey,JSON.stringify(draft)); }
+    try { localStorage.setItem(draftKey,JSON.stringify({...draft,mirrorView})); }
     catch { status.textContent = 'Szkic pozostanie dostępny do zamknięcia aplikacji.'; }
   }
   function page(step) {
@@ -231,7 +233,8 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
     }
     function showControls(view) {
       const bodyView = view==='body';
-      const index = ['body','appearance','clothing','identity'].indexOf(view);
+      mirrorView = view;
+      const index = mirrorViews.indexOf(view);
       for (const [i,control] of [silhouette,appearance,clothing,profile].entries()) {
         control.setAttribute('aria-current',i===index?'step':'false');
       }
@@ -250,7 +253,22 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
         return;
       }
       if (view==='clothing') {
-        options.append(el('h3','Ubiór'),el('p','Podgląd aktualnego wyposażenia.'));
+        const outfits = hybridStarterOptions(look.body);
+        const description = el('p');
+        description.className = 'creator-outfit-description';
+        description.setAttribute('aria-live','polite');
+        function outfitDescription(id){
+          description.textContent = outfits.find(([key])=>key===id)[1].description;
+        }
+        options.append(el('h3','Strój początkowy'));
+        selector('Strój',outfits.map(([id,outfit])=>[id,outfit.name]),()=>look.starterOutfit??'linen',id=>{
+          choose({...look,starterOutfit:id});
+          outfitDescription(id);
+        });
+        outfitDescription(look.starterOutfit??'linen');
+        const note = el('p','Wariant wyglądu.');
+        note.className = 'creator-outfit-note';
+        options.append(description,note);
         return;
       }
       if (view==='identity') {
@@ -311,14 +329,23 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
       draw();
       title.focus({preventScroll:true});
     }
-    showControls('body');
+    showControls(mirrorView);
     paint();
-    const next = button('Dalej',accept);
+    const next = button('Dalej',()=>{
+      if (mirrorView==='body'||mirrorView==='appearance') {
+        showControls(mirrorViews[mirrorViews.indexOf(mirrorView)+1]);
+      } else accept();
+    });
     next.className = 'creator-scene-next';
     actions.append(next);
+    return ()=>{
+      const index = mirrorViews.indexOf(mirrorView);
+      if (index>0) showControls(mirrorViews[index-1]);
+      else accept();
+    };
   }
   function showIdentity() {
-    if(identity==='hybrid'){showHybrid();return;}
+    if(identity==='hybrid')return showHybrid();
     if (identity==='portrait') {
       const choice = el('select');
       for (const [key,name] of [['','Portret Wędrowca'],['wanderer','Symbol szlaku'],['guardian','Symbol tarczy'],
@@ -421,8 +448,9 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
       }));
       return;
     }
+    let backInMirror;
     if (draft.step===1) {
-      showIdentity();
+      backInMirror = showIdentity();
     } else if (draft.step===2) {
       stage.append(el('p','Każdy Wędrowiec skądś przybywa. Opowiedz, jeśli zechcesz, o swojej przeszłości, pasjach i sprawach, które wciąż czekają na domknięcie.'),
         field('context','Moja dotychczasowa droga'));
@@ -435,7 +463,8 @@ export function openCreator({first,profile,origins,progress,portraitUrl,upload,e
       stage.append(field('currentGoals','Cele, umiejętności lub nawyki'),field('preferences','Preferencje i ograniczenia'));
     } else showReview();
     const goBack = button(scenic?'‹ Wróć':'‹',()=>{
-      if (draft.step===1 && identity!=='profile') {identity='profile';draw();}
+      if (backInMirror) backInMirror();
+      else if (draft.step===1 && identity!=='profile') {identity='profile';draw();}
       else if (draft.step===1 && !first) dialog.close();
       else page(draft.step-1);
     });

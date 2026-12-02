@@ -89,9 +89,33 @@ with sync_playwright() as pw:
             next_color.tap()
             expect(color).to_have_text('Oryginalny')
             assert fingerprint()==original
-            for step in ['Ubiór', 'Tożsamość']:
-                ui.get_by_role('button',name=step,exact=True).tap()
-                expect(scene).to_have_attribute('data-camera','FULL_BODY')
+            original = fingerprint()
+            ui.get_by_role('button',name='Ubiór',exact=True).tap()
+            expect(scene).to_have_attribute('data-camera','FULL_BODY')
+            expect(ui.locator('.creator-scene-options output')).to_have_text('Lniany strój')
+            await_camera = ui.locator('.creator-mirror-world')
+            await_camera.evaluate('node => Promise.all(node.getAnimations().map(anim => anim.finished))')
+            page.screenshot(path=shots/f'{width}x{height}-{body}-UBIOR-LNIANY.png')
+            outfit = ui.get_by_role('button',name='Strój — następny wariant')
+            outfit.tap()
+            expect(ui.locator('.creator-scene-options output')).to_have_text('Strój na szlak')
+            expect(scene.locator('canvas[data-layers]:not([aria-busy])')).to_have_attribute('data-layers','base face boots hair')
+            page.screenshot(path=shots/f'{width}x{height}-{body}-UBIOR-SZLAK.png')
+            outfit.tap()
+            expect(ui.locator('.creator-scene-options output')).to_have_text('Strój z kamizelką')
+            expect(scene.locator('canvas[data-layers]:not([aria-busy])')).to_have_attribute('data-layers','base face vest boots hair')
+            dressed = fingerprint()
+            page.screenshot(path=shots/f'{width}x{height}-{body}-UBIOR-KAMIZELKA.png')
+            ui.get_by_role('button',name='Poprzedni etap').tap()
+            expect(scene).to_have_attribute('data-camera','PORTRAIT')
+            assert fingerprint()==dressed
+            ui.get_by_role('button',name='Dalej').tap()
+            expect(scene).to_have_attribute('data-camera','FULL_BODY')
+            expect(ui.locator('.creator-scene-options output')).to_have_text('Strój z kamizelką')
+            outfit.tap()
+            assert fingerprint()==original
+            ui.get_by_role('button',name='Tożsamość',exact=True).tap()
+            expect(scene).to_have_attribute('data-camera','FULL_BODY')
             assert scene.evaluate('''scene => {
                 const world = scene.querySelector('.creator-mirror-world');
                 const [panorama,reflection,frame] = world.children;
@@ -101,6 +125,15 @@ with sync_playwright() as pw:
                        reflection.contains(scene.querySelector('canvas'));
             }''')
             ui.get_by_role('button',name='Sylwetka',exact=True).tap()
+        ui.get_by_role('button',name='Ubiór',exact=True).tap()
+        ui.get_by_role('button',name='Strój — następny wariant').tap()
+        ui.get_by_role('button',name='Zapisz szkic i wyjdź',exact=True).tap()
+        page.reload()
+        page.locator('#startContinue').tap()
+        ui.get_by_role('button',name='Sylwetka 2D').tap()
+        expect(ui.locator('.creator-scene-options output')).to_have_text('Strój na szlak')
+        expect(scene.locator('canvas[data-layers]')).to_have_attribute('data-hybrid-body','F01')
+        expect(scene.locator('canvas[data-layers]')).to_have_attribute('data-layers','base face boots hair')
         page.close()
         page = browser.new_page(viewport={'width': width, 'height': height}, has_touch=True, service_workers='block')
         page.goto(url+'?creator-debug=1')

@@ -62,6 +62,20 @@ function tintHair(path, image, color) {
  return layer;
 }
 
+// Clothing in the character profile is cosmetic. Equipment ownership is still
+// resolved independently by the inventory and takes precedence when rendered.
+const starterOutfits = {
+ linen: {name:'Lniany strój', description:'Prosta koszula i spodnie z lnu. W sam raz na odpoczynek przy palenisku.', layers:{}},
+ trail: {name:'Strój na szlak', description:'Lniany strój i znoszone trzewiki. Na drogę za mury Latarni.', layers:{boots:'BOOTS-01'}},
+ vest: {name:'Strój z kamizelką', description:'Skórzana kamizelka i trzewiki. Okrycie na chłodny świt przy trakcie.', layers:{vest:'VEST-01',boots:'BOOTS-01'}}
+};
+
+export function hybridStarterOptions(body) {
+ const slots = hybridBodies[body]?.slots;
+ return Object.entries(starterOutfits).filter(([,outfit])=>slots &&
+  Object.entries(outfit.layers).every(([role,id])=>Object.hasOwn(slots[role] ?? {},id)));
+}
+
 export function cleanHybrid(value) {
  const body = value && Object.hasOwn(hybridBodies,value.body) ? hybridBodies[value.body] : null;
  if(!body) return undefined;
@@ -72,6 +86,9 @@ export function cleanHybrid(value) {
   clean[slot] = id === null || Object.hasOwn(options,id) ? id : body.defaults[slot] ?? null;
  }
  if(Object.hasOwn(hairPalette,value.hairColor)) clean.hairColor=value.hairColor;
+ if(value.starterOutfit&&hybridStarterOptions(value.body).some(([id])=>id===value.starterOutfit)){
+  clean.starterOutfit=value.starterOutfit;
+ }
  return clean;
 }
 
@@ -108,7 +125,8 @@ function artwork(path) {
 export function hybridPortrait(look,equipped,className='character-portrait') {
  const body = hybridBodies[look.body];
  const gear = Object.hasOwn(body.ownedEquipment,equipped) ? body.ownedEquipment[equipped] : {};
- return hybridFigure(look,gear,className);
+ const outfit = Object.hasOwn(starterOutfits,look.starterOutfit) ? starterOutfits[look.starterOutfit].layers : {};
+ return hybridFigure(look,{...outfit,...gear},className);
 }
 
 export function hybridFigure(look,gear,className='character-portrait') {

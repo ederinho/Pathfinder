@@ -39,6 +39,11 @@ with sync_playwright() as pw:
   before=page.evaluate(read)
   page.screenshot(path=shots/f'{width}-01-kreator.png')
   creator.get_by_role('button',name='Dalej').click()
+  expect(creator.get_by_text('Strój początkowy',exact=True)).to_be_visible()
+  creator.get_by_role('button',name='Strój — następny wariant').click()
+  creator.get_by_role('button',name='Strój — następny wariant').click()
+  expect(creator.get_by_text('Strój z kamizelką',exact=True)).to_be_visible()
+  creator.get_by_role('button',name='Dalej').click()
   expect(creator.get_by_label('Imię lub pseudonim')).to_be_visible()
   creator.get_by_role('button',name='Dalej').click()
   for _ in range(2):
@@ -48,7 +53,7 @@ with sync_playwright() as pw:
   expect(creator).to_have_count(0)
   expect(page.locator('dialog.authored-scene[open]')).to_have_attribute('data-scene','I.00')
   saved=page.evaluate(read)
-  assert saved['profile']['hybrid']=={'body':'M02','face':'FACE-02','hair':'HAIR-02','beard':'BEARD-02','hairColor':'black'}
+  assert saved['profile']['hybrid']=={'body':'M02','face':'FACE-02','hair':'HAIR-02','beard':'BEARD-02','hairColor':'black','starterOutfit':'vest'}
   for key in ('log','quests','economy'): assert saved[key]==before[key]
   context.close()
 
@@ -80,13 +85,13 @@ with sync_playwright() as pw:
   page.locator('#startContinue').click()
   page.locator('[data-tab=character]').click()
   outline=page.locator('#profile canvas[data-layers]')
-  expect(outline).to_have_attribute('data-layers','base face beard hair')
+  expect(outline).to_have_attribute('data-layers','base face vest boots beard hair')
   page.screenshot(path=shots/f'{width}-02-karta.png')
   page.locator('[data-cview=equipment]').click()
   page.get_by_role('button',name='Płaszcz Wędrowca',exact=True).click()
   page.get_by_role('button',name='Załóż',exact=True).click()
   gear=page.locator('#equipmentList canvas[data-layers]')
-  expect(gear).to_have_attribute('data-layers','cloakBack base face cloakFront beard hair')
+  expect(gear).to_have_attribute('data-layers','cloakBack base face vest boots cloakFront beard hair')
   page.screenshot(path=shots/f'{width}-03-zalozony-plaszcz.png')
   stored=page.evaluate(read)
   assert stored['economy']['equipped']=='traveller-cloak'
@@ -94,11 +99,11 @@ with sync_playwright() as pw:
   page.reload()
   page.locator('#startContinue').click()
   page.locator('[data-tab=character]').click()
-  expect(outline).to_have_attribute('data-layers','cloakBack base face cloakFront beard hair')
+  expect(outline).to_have_attribute('data-layers','cloakBack base face vest boots cloakFront beard hair')
   page.locator('[data-cview=equipment]').click()
   page.get_by_role('button',name='Płaszcz Wędrowca · założony',exact=True).click()
   page.get_by_role('button',name='Zdejmij',exact=True).click()
-  expect(gear).to_have_attribute('data-layers','base face beard hair')
+  expect(gear).to_have_attribute('data-layers','base face vest boots beard hair')
   assert not errors,errors
   print(f'PASS {width}×{height}: creator, actual card, legacy migration, equipment commit and restart',flush=True)
   context.close()

@@ -318,3 +318,16 @@ body:is(.fx-off,.living-battery) .creator-scene-figure { animation: none; }
   margin-top: 6px;
   background: #17110b91;
 }
+
+.creator-scene-options .creator-outfit-description {
+  margin-top: 12px;
+  max-width: 24ch;
+  color: #ead9bc;
+  font: normal clamp(.85rem,1.8vw,1.06rem)/1.35 Georgia,serif;
+  text-shadow: 0 1px 3px #100c0a;
+}
+.creator-scene-options .creator-outfit-note {
+  margin-top: 8px;
+  color: #cdbb9e;
+  font-size: .75rem;
+}
